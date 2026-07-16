@@ -298,7 +298,7 @@ fn main() {
             let _tray = TrayIconBuilder::new()
                 .icon(icon)
                 .tooltip("终末地抽卡助手")
-                .menu_on_left_click(false)
+                .show_menu_on_left_click(false)
                 .on_tray_icon_event(|tray, event| {
                     match event {
                         TrayIconEvent::Click {
