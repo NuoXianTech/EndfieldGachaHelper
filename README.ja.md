@@ -11,9 +11,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/xccccya/EndfieldGachaHelper/releases">
-    <img src="https://img.shields.io/github/v/release/xccccya/EndfieldGachaHelper?style=flat-square" alt="Release"/>
-  </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square" alt="License"/>
   </a>
