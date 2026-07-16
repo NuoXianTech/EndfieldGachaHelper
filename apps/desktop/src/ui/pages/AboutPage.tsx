@@ -141,7 +141,7 @@ export function AboutPage() {
               <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-brand/10 border border-brand/20">
                 <Heart size={14} className="text-brand" />
                 <span className="text-xs text-fg-2">{t('settings.author', '作者')}</span>
-                <span className="text-sm font-medium text-brand">@Yuki</span>
+                <span className="text-sm font-medium text-brand">@nuoxi4n</span>
               </div>
             </div>
           </div>
@@ -283,7 +283,7 @@ export function AboutPage() {
                         {isPortable ? (
                           <>
                             <a
-                              href="https://github.com/xccccya/EndfieldGachaHelper/releases"
+                              href="https://github.com/NuoXianTech/EndfieldGachaHelper/releases"
                               target="_blank"
                               rel="noopener noreferrer"
                             >
@@ -557,7 +557,7 @@ export function AboutPage() {
               <div className="absolute -inset-3 bg-gradient-to-r from-brand/20 via-purple-500/20 to-amber-500/20 rounded-2xl blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               <div className="relative p-3 bg-white rounded-xl shadow-lg border border-border/50 group-hover:border-brand/30 transition-colors">
                 <img
-                  src="/3dc7266d7c084465e28021865519ab53.png"
+                  src="/x.png"
                   alt={t('settings.supportAuthor', '打赏作者')}
                   className="w-40 h-40 object-contain"
                 />
