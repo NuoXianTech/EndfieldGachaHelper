@@ -557,7 +557,7 @@ export function AboutPage() {
               <div className="absolute -inset-3 bg-gradient-to-r from-brand/20 via-purple-500/20 to-amber-500/20 rounded-2xl blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               <div className="relative p-3 bg-white rounded-xl shadow-lg border border-border/50 group-hover:border-brand/30 transition-colors">
                 <img
-                  src="/x.png"
+                  src="/wechat.png"
                   alt={t('settings.supportAuthor', '打赏作者')}
                   className="w-40 h-40 object-contain"
                 />
