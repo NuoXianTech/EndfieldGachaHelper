@@ -17,7 +17,6 @@ import {
   AlertCircle,
   Download,
   Heart,
-  Github,
   Clock,
 } from 'lucide-react';
 import { useUpdate } from '../../hooks/update';
@@ -481,7 +480,7 @@ export function AboutPage() {
           <div className="flex items-center justify-between p-4 rounded-lg bg-gradient-to-r from-brand/5 to-purple-500/5 border border-brand/20">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <Github size={18} className="text-fg-1" />
+                <Code2 size={18} className="text-fg-1" />
                 <span className="text-sm text-fg-1">{t('settings.licenseLabel')}:</span>
                 <span className="text-sm px-2 py-0.5 rounded bg-brand/10 text-brand font-mono font-medium">
                   {t('settings.licenseType', 'Apache-2.0')}
