@@ -48,8 +48,7 @@
       "nsis": {
         "languages": ["SimpChinese", "English"],
         "displayLanguageSelector": true,
-        "installerIcon": "icons/icon.ico",
-        "headerImage": "icons/icon.png"
+        "installerIcon": "icons/icon.ico"
       }
     },
     "createUpdaterArtifacts": true

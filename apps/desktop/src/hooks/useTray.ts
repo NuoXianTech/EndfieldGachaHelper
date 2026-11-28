@@ -5,16 +5,11 @@
 
 import { useEffect, useCallback, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
+import { isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { exit } from '@tauri-apps/plugin-process';
-import {
-  getCloseBehavior,
-  setCloseBehavior,
-  type CloseBehavior,
-} from '../lib/storage';
+import { getCloseBehavior, setCloseBehavior, type CloseBehavior } from '../lib/storage';
 import { updateSyncConfig, getSyncConfig, notifySyncChange } from './sync';
-
-const appWindow = getCurrentWindow();
 
 export type UseTrayOptions = {
   /** 窗口关闭请求回调（当需要显示确认弹窗时） */
@@ -44,7 +39,7 @@ export function useTray(options: UseTrayOptions = {}): UseTrayReturn {
   // 隐藏窗口到托盘
   const hideToTray = useCallback(async () => {
     try {
-      await appWindow.hide();
+      await getCurrentWindow().hide();
     } catch (err) {
       console.error('[useTray] Failed to hide window:', err);
     }
@@ -58,7 +53,7 @@ export function useTray(options: UseTrayOptions = {}): UseTrayReturn {
       console.error('[useTray] Failed to exit:', err);
       // 作为备选，尝试销毁窗口
       try {
-        await appWindow.destroy();
+        await getCurrentWindow().destroy();
       } catch (destroyErr) {
         console.error('[useTray] Failed to destroy window:', destroyErr);
       }
@@ -83,7 +78,7 @@ export function useTray(options: UseTrayOptions = {}): UseTrayReturn {
         await forceQuit();
       }
     },
-    [hideToTray, forceQuit]
+    [hideToTray, forceQuit],
   );
 
   // 处理窗口关闭请求
@@ -134,42 +129,50 @@ export function useTray(options: UseTrayOptions = {}): UseTrayReturn {
 
   // 监听托盘事件（仅在主窗口中监听）
   useEffect(() => {
+    if (!isTauri()) return;
     // 只在主窗口中监听这些事件
-    if (appWindow.label !== 'main') {
+    if (getCurrentWindow().label !== 'main') {
       return;
     }
 
     const unlisteners: (() => void)[] = [];
+    let disposed = false;
+    const register = (unlisten: () => void) => {
+      if (disposed) unlisten();
+      else unlisteners.push(unlisten);
+    };
+    const report = (error: unknown) => console.error('[useTray] Event subscription failed:', error);
 
     // 监听窗口关闭请求
     void listen('window-close-requested', () => {
       void handleCloseRequest();
-    }).then((unlisten) => {
-      unlisteners.push(unlisten);
-    });
+    })
+      .then(register)
+      .catch(report);
 
     // 监听托盘退出事件
     void listen('tray-quit', () => {
       void forceQuit();
-    }).then((unlisten) => {
-      unlisteners.push(unlisten);
-    });
+    })
+      .then(register)
+      .catch(report);
 
     // 监听托盘切换同步状态事件
     void listen('tray-toggle-sync', () => {
       handleToggleSync();
-    }).then((unlisten) => {
-      unlisteners.push(unlisten);
-    });
+    })
+      .then(register)
+      .catch(report);
 
     // 监听托盘设置自动同步事件（带 enabled payload）
     void listen<{ enabled: boolean }>('tray-set-auto-sync', (event) => {
       handleSetAutoSync(!!event.payload?.enabled);
-    }).then((unlisten) => {
-      unlisteners.push(unlisten);
-    });
+    })
+      .then(register)
+      .catch(report);
 
     return () => {
+      disposed = true;
       unlisteners.forEach((unlisten) => unlisten());
     };
   }, [handleCloseRequest, forceQuit, handleToggleSync, handleSetAutoSync]);

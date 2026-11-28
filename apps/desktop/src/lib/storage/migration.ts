@@ -118,7 +118,8 @@ export async function migrateFromLocalStorage(): Promise<{
 
       for (const acc of accounts) {
         if (!acc?.uid || !acc?.channelName) continue;
-        const uidIsLegacyHgUid = typeof acc.uid === 'string' && acc.uid.length > 0 && !acc.uid.includes(':');
+        const uidIsLegacyHgUid =
+          typeof acc.uid === 'string' && acc.uid.length > 0 && !acc.uid.includes(':');
         const hgUid = acc.hgUid ?? (uidIsLegacyHgUid ? acc.uid : null);
         await dbSaveAccount({
           uid: acc.uid,
@@ -248,7 +249,7 @@ export async function migrateAccountKeyFormat(): Promise<void> {
     return;
   }
 
-  let accounts: StoredAccount[] = [];
+  let accounts: StoredAccount[];
   try {
     const parsed: unknown = JSON.parse(rawAccounts);
     accounts = Array.isArray(parsed) ? (parsed as StoredAccount[]) : [];
@@ -323,7 +324,14 @@ export async function migrateAccountKeyFormat(): Promise<void> {
       const hgUidToSave = acc.hgUid ?? oldHgUid;
       await database.execute(
         `INSERT OR REPLACE INTO accounts (uid, hg_uid, provider, channel_name, roles, added_at) VALUES ($1, $2, $3, $4, $5, $6)`,
-        [newUid, hgUidToSave, acc.provider ?? 'hypergryph', acc.channelName, JSON.stringify(acc.roles ?? []), acc.addedAt],
+        [
+          newUid,
+          hgUidToSave,
+          acc.provider ?? 'hypergryph',
+          acc.channelName,
+          JSON.stringify(acc.roles ?? []),
+          acc.addedAt,
+        ],
       );
     }
     await database.execute(`DELETE FROM accounts WHERE uid = $1`, [oldHgUid]);

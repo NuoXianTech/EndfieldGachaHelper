@@ -2,116 +2,13 @@
  * StatsPage 统计相关组件
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RarityBadge } from '../../components';
-import { usePrefersReducedMotion } from '../../lib/usePrefersReducedMotion';
 import type { RarityCountMap } from './types';
-import { easeOutCubic } from './utils';
-
-/** 动画数字组件 */
-export function AnimatedNumber({
-  value,
-  durationMs = 700,
-  className,
-}: {
-  value: number;
-  durationMs?: number;
-  className?: string;
-}) {
-  const prefersReducedMotion = usePrefersReducedMotion();
-  const [display, setDisplay] = useState(0);
-  const rafRef = useRef<number | null>(null);
-  const startRef = useRef<number | null>(null);
-  const fromRef = useRef(0);
-  const toRef = useRef(value);
-
-  useEffect(() => {
-    toRef.current = value;
-
-    if (prefersReducedMotion) {
-      setDisplay(value);
-      return;
-    }
-
-    if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
-    startRef.current = null;
-    fromRef.current = display;
-
-    const tick = (ts: number) => {
-      if (startRef.current == null) startRef.current = ts;
-      const elapsed = ts - startRef.current;
-      const p = Math.min(elapsed / durationMs, 1);
-      const eased = easeOutCubic(p);
-      const next = Math.round(fromRef.current + (toRef.current - fromRef.current) * eased);
-      setDisplay(next);
-      if (p < 1) rafRef.current = requestAnimationFrame(tick);
-    };
-
-    rafRef.current = requestAnimationFrame(tick);
-
-    return () => {
-      if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, durationMs, prefersReducedMotion]);
-
-  return <span className={className}>{display}</span>;
-}
-
-/** 稀有度分布行 */
-export function RarityDistRow({
-  rarity,
-  count,
-  percentage,
-  barClassName,
-  textClassName,
-  unitsLabel,
-}: {
-  rarity: number;
-  count: number;
-  percentage: number;
-  barClassName: string;
-  textClassName: string;
-  unitsLabel: string;
-}) {
-  const prefersReducedMotion = usePrefersReducedMotion();
-  const [animatedPct, setAnimatedPct] = useState(0);
-
-  useEffect(() => {
-    if (prefersReducedMotion) {
-      setAnimatedPct(percentage);
-      return;
-    }
-    const id = window.requestAnimationFrame(() => setAnimatedPct(percentage));
-    return () => window.cancelAnimationFrame(id);
-  }, [percentage, prefersReducedMotion]);
-
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-1">
-        <div className="flex items-center gap-2">
-          <RarityBadge rarity={rarity} />
-          <span className="text-sm text-fg-1">{count} {unitsLabel}</span>
-        </div>
-        <span className={`text-sm font-medium ${textClassName}`}>
-          {percentage.toFixed(2)}%
-        </span>
-      </div>
-      <div className="h-3 bg-bg-3 rounded-sm overflow-hidden">
-        <div
-          className={`h-full ${barClassName} ef-progress-fill`}
-          style={{ width: `${animatedPct}%` }}
-        />
-      </div>
-    </div>
-  );
-}
 
 /** 统计卡片 */
 export function StatCard({
   icon,
-  iconBg,
   iconColor,
   value,
   label,
@@ -125,21 +22,15 @@ export function StatCard({
   subValue?: string;
 }) {
   return (
-    <div className="ef-stat-tile p-4">
-      <div className="flex items-start gap-3">
-        <div className={`w-12 h-12 rounded-md ${iconBg} flex items-center justify-center ${iconColor}`}>
-          {icon}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-2xl font-bold text-fg-0 tabular-nums">
-            {typeof value === 'number' ? <AnimatedNumber value={value} /> : value}
-          </div>
-          <div className="text-sm text-fg-1 truncate">{label}</div>
-          {subValue && (
-            <div className="text-xs text-fg-2 mt-0.5">{subValue}</div>
-          )}
-        </div>
+    <div className="min-w-0 p-4 sm:p-5 lg:px-6 [&:nth-child(even)]:border-l [&:nth-child(n+3)]:border-t [&:nth-child(n+3)]:border-border [&:nth-child(even)]:border-border lg:[&:nth-child(n+3)]:border-t-0 lg:[&:not(:first-child)]:border-l lg:[&:not(:first-child)]:border-border">
+      <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
+        {label}
+        <span className={iconColor}>{icon}</span>
       </div>
+      <div className="my-1 font-display text-4xl font-semibold leading-snug tracking-tight text-fg-0 tabular-nums 2xl:text-[42px]">
+        {value}
+      </div>
+      {subValue ? <p className="text-[10px] leading-relaxed text-fg-2">{subValue}</p> : null}
     </div>
   );
 }
@@ -157,28 +48,39 @@ export function RarityStackBar({
   const { t } = useTranslation();
   const total = counts[6] + counts[5] + counts[4];
   const wrapRef = useRef<HTMLDivElement | null>(null);
-  const [hover, setHover] = useState<null | { rarity: 4 | 5 | 6; count: number; pct: number; left: number }>(null);
+  const [hover, setHover] = useState<null | {
+    rarity: 4 | 5 | 6;
+    count: number;
+    pct: number;
+    left: number;
+  }>(null);
 
   const segments: Array<{ rarity: 4 | 5 | 6; color: string; label: string; count: number }> = [
-    { rarity: 6 as const, color: 'bg-orange-500', label: '6★', count: counts[6] },
-    { rarity: 5 as const, color: 'bg-amber-500', label: '5★', count: counts[5] },
-    { rarity: 4 as const, color: 'bg-purple-500', label: '4★', count: counts[4] },
+    { rarity: 6 as const, color: 'bg-[#d38b43]', label: '6★', count: counts[6] },
+    { rarity: 5 as const, color: 'bg-[#c5ab62]', label: '5★', count: counts[5] },
+    { rarity: 4 as const, color: 'bg-[#a69ab7]', label: '4★', count: counts[4] },
   ].filter((s) => s.count > 0);
 
   if (total <= 0 || segments.length === 0) return null;
 
-  const onEnter = (seg: { rarity: 4 | 5 | 6; count: number; label: string }) => (e: React.MouseEvent<HTMLDivElement>) => {
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    const wrapRect = wrap.getBoundingClientRect();
-    const segRect = e.currentTarget.getBoundingClientRect();
-    const left = segRect.left - wrapRect.left + segRect.width / 2;
-    const pct = (seg.count / total) * 100;
-    setHover({ rarity: seg.rarity, count: seg.count, pct, left });
-  };
+  const onEnter =
+    (seg: { rarity: 4 | 5 | 6; count: number; label: string }) =>
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const wrap = wrapRef.current;
+      if (!wrap) return;
+      const wrapRect = wrap.getBoundingClientRect();
+      const segRect = e.currentTarget.getBoundingClientRect();
+      const left = segRect.left - wrapRect.left + segRect.width / 2;
+      const pct = (seg.count / total) * 100;
+      setHover({ rarity: seg.rarity, count: seg.count, pct, left });
+    };
 
   return (
-    <div ref={wrapRef} className={`relative ${className ?? ''}`} aria-label={t('stats.ui.rarityAria')}>
+    <div
+      ref={wrapRef}
+      className={`relative ${className ?? ''}`}
+      aria-label={t('stats.ui.rarityAria')}
+    >
       {hover && (
         <div
           className="
@@ -190,7 +92,11 @@ export function RarityStackBar({
           "
           style={{ left: hover.left, opacity: 1, backgroundColor: 'var(--bg-1)' }}
         >
-          {t('stats.ui.rarityTooltip', { rarity: hover.rarity, count: hover.count, pct: hover.pct.toFixed(2) })}
+          {t('stats.ui.rarityTooltip', {
+            rarity: hover.rarity,
+            count: hover.count,
+            pct: hover.pct.toFixed(2),
+          })}
         </div>
       )}
 
@@ -237,7 +143,7 @@ export function PoolSummaryTile({
   accentClassName: string;
 }) {
   return (
-    <div className="ef-stat-tile p-4">
+    <div className="border border-border bg-bg-1 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className={`text-sm font-semibold ${accentClassName}`}>{title}</div>
@@ -250,7 +156,11 @@ export function PoolSummaryTile({
         <span className="shrink-0 text-fg-2">{metricRight}</span>
       </div>
 
-      <RarityStackBar counts={counts} prefersReducedMotion={prefersReducedMotion} className="mt-2" />
+      <RarityStackBar
+        counts={counts}
+        prefersReducedMotion={prefersReducedMotion}
+        className="mt-2"
+      />
     </div>
   );
 }

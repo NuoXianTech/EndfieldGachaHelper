@@ -50,18 +50,8 @@ export function Popover({
 }: PopoverProps) {
   const [pos, setPos] = useState<Pos | null>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
-  const [present, setPresent] = useState(open);
 
   const portalRoot = useMemo(() => document.body, []);
-
-  useEffect(() => {
-    if (open) {
-      setPresent(true);
-      return;
-    }
-    const t = window.setTimeout(() => setPresent(false), 160);
-    return () => window.clearTimeout(t);
-  }, [open]);
 
   useLayoutEffect(() => {
     if (!open || !anchorEl) return;
@@ -77,24 +67,24 @@ export function Popover({
       const spaceAbove = Math.max(0, rect.top - offset - viewportPadding);
 
       // 小窗口时优先选择空间更大的方向
-      const useTop =
-        autoFlip
-          ? (preferTop ? (spaceAbove >= 160 || spaceAbove >= spaceBelow) : (spaceBelow < 200 && spaceAbove > spaceBelow))
-          : preferTop;
+      const useTop = autoFlip
+        ? preferTop
+          ? spaceAbove >= 160 || spaceAbove >= spaceBelow
+          : spaceBelow < 200 && spaceAbove > spaceBelow
+        : preferTop;
 
       const actualPlacement: Placement = useTop
-        ? (alignEnd ? 'top-end' : 'top-start')
-        : (alignEnd ? 'bottom-end' : 'bottom-start');
+        ? alignEnd
+          ? 'top-end'
+          : 'top-start'
+        : alignEnd
+          ? 'bottom-end'
+          : 'bottom-start';
 
       const next: Pos = { placement: actualPlacement };
 
       const anchorWidth = Math.max(0, rect.width);
-      const popWidth =
-        width !== undefined
-          ? undefined
-          : matchAnchorWidth
-            ? anchorWidth
-            : undefined;
+      const popWidth = width !== undefined ? undefined : matchAnchorWidth ? anchorWidth : undefined;
 
       if (popWidth !== undefined) next.width = popWidth;
 
@@ -163,13 +153,11 @@ export function Popover({
     };
   }, [open, onOpenChange, anchorEl]);
 
-  if (!present || !anchorEl || !pos) return null;
+  if (!open || !anchorEl || !pos) return null;
 
   const { w: vw } = getViewport();
   const resolvedWidth =
-    typeof width === 'number'
-      ? Math.max(240, Math.min(width, vw - viewportPadding * 2))
-      : width;
+    typeof width === 'number' ? Math.max(240, Math.min(width, vw - viewportPadding * 2)) : width;
 
   const style: React.CSSProperties = {
     position: 'fixed',
@@ -199,7 +187,7 @@ export function Popover({
     >
       <div className="max-h-full overflow-y-auto">{children}</div>
     </div>,
-    portalRoot
+    portalRoot,
   );
 }
 

@@ -12,7 +12,9 @@ const CloudSyncPage = lazy(() => import('./pages/CloudSyncPage'));
 const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
-const TrayMenuPage = lazy(() => import('./pages/TrayMenuPage').then((module) => ({ default: module.TrayMenuPage })));
+const TrayMenuPage = lazy(() =>
+  import('./pages/TrayMenuPage').then((module) => ({ default: module.TrayMenuPage })),
+);
 
 export default function App() {
   return (
@@ -28,7 +30,7 @@ export default function App() {
               </Suspense>
             }
           />
-          
+
           {/* 主应用路由 */}
           <Route element={<MainLayout />}>
             {/* 默认页：数据统计 */}
@@ -47,4 +49,3 @@ export default function App() {
     </BrowserRouter>
   );
 }
-

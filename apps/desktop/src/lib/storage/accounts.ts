@@ -4,11 +4,7 @@
  */
 
 import type { BindingAccount, GameRole } from '@efgachahelper/shared';
-import {
-  dbGetAccounts,
-  dbSaveAccount,
-  dbRemoveAccount,
-} from '../db';
+import { dbGetAccounts, dbSaveAccount, dbRemoveAccount } from '../db';
 import type { AccountProvider, StoredAccount } from './types';
 import { notifyStorageChange } from './events';
 import { getActiveUid, setActiveUid, clearActiveUid } from './preferences';
@@ -21,7 +17,11 @@ import { getActiveUid, setActiveUid, clearActiveUid } from './preferences';
  * - 国服（hypergryph）：`serverId:roleId`
  * - 国际服（gryphline）：`gryphline@serverId:roleId`（避免与国服 roleKey 冲突）
  */
-export function makeAccountKey(serverId: string, roleId: string, provider?: AccountProvider): string {
+export function makeAccountKey(
+  serverId: string,
+  roleId: string,
+  provider?: AccountProvider,
+): string {
   const key = `${serverId}:${roleId}`;
   return provider === 'gryphline' ? `gryphline@${key}` : key;
 }
@@ -32,7 +32,7 @@ export function makeAccountKey(serverId: string, roleId: string, provider?: Acco
 export function parseAccountKey(accountKey: string): { serverId: string; roleId: string } | null {
   if (!accountKey) return null;
   // 兼容 gryphline@serverId:roleId
-  const raw = accountKey.includes('@') ? accountKey.split('@', 2)[1] ?? '' : accountKey;
+  const raw = accountKey.includes('@') ? (accountKey.split('@', 2)[1] ?? '') : accountKey;
   const idx = raw.indexOf(':');
   if (idx <= 0 || idx === raw.length - 1) return null;
   const serverId = raw.slice(0, idx).trim();
@@ -45,12 +45,7 @@ export function parseAccountKey(accountKey: string): { serverId: string; roleId:
  * 获取账号的 roleId
  */
 export function getAccountRoleId(account: StoredAccount): string | null {
-  return (
-    account.roleId ??
-    account.roles[0]?.roleId ??
-    parseAccountKey(account.uid)?.roleId ??
-    null
-  );
+  return account.roleId ?? account.roles[0]?.roleId ?? parseAccountKey(account.uid)?.roleId ?? null;
 }
 
 /**
@@ -58,10 +53,7 @@ export function getAccountRoleId(account: StoredAccount): string | null {
  */
 export function getAccountServerId(account: StoredAccount): string | null {
   return (
-    account.serverId ??
-    account.roles[0]?.serverId ??
-    parseAccountKey(account.uid)?.serverId ??
-    null
+    account.serverId ?? account.roles[0]?.serverId ?? parseAccountKey(account.uid)?.serverId ?? null
   );
 }
 
@@ -93,7 +85,7 @@ function dbAccountToStored(dbAccount: {
   roles: string;
   added_at: number;
 }): StoredAccount {
-  let roles: GameRole[] = [];
+  let roles: GameRole[];
   try {
     const parsed: unknown = JSON.parse(dbAccount.roles);
     roles = Array.isArray(parsed) ? (parsed as GameRole[]) : [];
@@ -104,7 +96,8 @@ function dbAccountToStored(dbAccount: {
   // 解析 uid 以获取 serverId 和 roleId
   const parsed = parseAccountKey(dbAccount.uid);
 
-  const uidIsLegacyHgUid = typeof dbAccount.uid === 'string' && dbAccount.uid.length > 0 && !dbAccount.uid.includes(':');
+  const uidIsLegacyHgUid =
+    typeof dbAccount.uid === 'string' && dbAccount.uid.length > 0 && !dbAccount.uid.includes(':');
   const hgUid = dbAccount.hg_uid ?? (uidIsLegacyHgUid ? dbAccount.uid : null);
   const provider = dbAccount.provider === 'gryphline' ? 'gryphline' : 'hypergryph';
 
@@ -174,12 +167,12 @@ export async function saveAccounts(accounts: StoredAccount[]): Promise<void> {
  */
 export async function removeAccount(uid: string): Promise<void> {
   await dbRemoveAccount(uid);
-  
+
   // 如果删除的是当前激活的账号，清除激活状态
   if (getActiveUid() === uid) {
     clearActiveUid();
   }
-  
+
   notifyStorageChange({ keys: ['accounts'], reason: 'removeAccount' });
 }
 
@@ -244,16 +237,16 @@ export async function addAccountsFromBinding(
  */
 export async function ensureAccountExists(uid: string, region: string): Promise<string> {
   const existingAccounts = await getAccounts();
-  
+
   // 新版云同步：uid=roleId, region=serverId
   // 旧版兼容：uid=hgUid, region='default'
   const localUid = region && region !== 'default' ? makeAccountKey(region, uid) : uid;
   const accountExists = existingAccounts.some((a) => a.uid === localUid);
-  
+
   if (accountExists) {
     return localUid;
   }
-  
+
   // 创建最小化的账号记录
   const newAccount: StoredAccount = {
     uid: localUid,
@@ -263,7 +256,7 @@ export async function ensureAccountExists(uid: string, region: string): Promise<
     roles: [], // 云端没有角色详情，需要用户重新通过 Token 获取
     addedAt: Date.now(),
   };
-  
+
   await saveAccount(newAccount);
   console.log(`[storage/accounts] 已创建本地账号记录: ${localUid}`);
   return localUid;

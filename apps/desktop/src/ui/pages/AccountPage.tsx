@@ -26,7 +26,12 @@ import {
 } from 'lucide-react';
 import { Card, CardHeader, CardContent, Button, Input, ConfirmDialog, Modal } from '../components';
 import { useAuth, useAccounts } from '../../hooks/useEndfield';
-import { removeAccount, parseAccountKey, getAccountProviderPreference, setAccountProviderPreference } from '../../lib/storage';
+import {
+  removeAccount,
+  parseAccountKey,
+  getAccountProviderPreference,
+  setAccountProviderPreference,
+} from '../../lib/storage';
 
 type AccountProvider = 'hypergryph' | 'gryphline';
 
@@ -56,6 +61,103 @@ const openExternal = async (url: string) => {
   }
 };
 
+function ProviderSwitch({
+  provider,
+  providerName,
+  onToggle,
+  className = '',
+}: {
+  provider: AccountProvider;
+  providerName: string;
+  onToggle: () => void;
+  className?: string;
+}) {
+  const isGryphline = provider === 'gryphline';
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={isGryphline}
+      title={isGryphline ? '切换至鹰角网络（国服）' : '切换至 GRYPHLINE（国际服）'}
+      className={`
+          group inline-flex items-center gap-2
+          rounded-full
+          px-2.5 py-1.5
+          backdrop-blur-sm
+          transition-all duration-200
+          hover:shadow-lg hover:scale-[1.01]
+          focus:outline-none focus:ring-2
+          active:scale-[0.98]
+          ${
+            isGryphline
+              ? 'bg-sky-500/20 hover:bg-sky-500/30 dark:bg-sky-400/25 dark:hover:bg-sky-400/35 border-[1.5px] border-sky-400/45 hover:border-sky-400/65 focus:ring-sky-400/50 shadow-md shadow-sky-500/15'
+              : 'bg-yellow-500/20 hover:bg-yellow-500/30 dark:bg-yellow-400/25 dark:hover:bg-yellow-400/35 border-[1.5px] border-yellow-500/45 hover:border-yellow-500/65 focus:ring-yellow-500/50 shadow-md shadow-yellow-500/15'
+          }
+          ${className}
+        `}
+    >
+      {/* 服务器图标 */}
+      <Server
+        size={14}
+        className={`
+            shrink-0 transition-all duration-200 group-hover:scale-110
+            ${isGryphline ? 'text-sky-400 dark:text-sky-300' : 'text-yellow-500 dark:text-yellow-400'}
+          `}
+      />
+
+      <span
+        className={`
+            text-xs font-bold whitespace-nowrap select-none
+            transition-colors duration-200
+            ${
+              isGryphline
+                ? 'text-sky-500 dark:text-sky-300'
+                : 'text-yellow-600 dark:text-yellow-400'
+            }
+          `}
+      >
+        {providerName}
+      </span>
+
+      <span
+        className={`
+            relative inline-flex h-5 w-9 items-center rounded-full
+            shadow-inner
+            transition-colors duration-250 ease-out
+            ${
+              isGryphline
+                ? 'bg-sky-500/35 dark:bg-sky-400/30'
+                : 'bg-yellow-500/35 dark:bg-yellow-400/30'
+            }
+          `}
+      >
+        {/* 高光层 */}
+        <span
+          className={`
+              pointer-events-none absolute inset-0 rounded-full
+              bg-gradient-to-b from-white/25 to-transparent
+              opacity-80 group-hover:opacity-100
+              transition-opacity duration-200
+            `}
+        />
+        {/* 滑动圆点 */}
+        <span
+          className={`
+              absolute left-0.5 top-0.5 h-4 w-4 rounded-full shadow-lg
+              transition-all duration-250 ease-out
+              group-active:scale-95
+              ${
+                isGryphline
+                  ? 'translate-x-4 bg-sky-400 dark:bg-sky-300 shadow-[0_0_10px_rgba(56,189,248,0.45)]'
+                  : 'translate-x-0 bg-yellow-500 dark:bg-yellow-400 shadow-[0_0_10px_rgba(234,179,8,0.45)]'
+              }
+            `}
+        />
+      </span>
+    </button>
+  );
+}
+
 export function AccountPage() {
   const { t } = useTranslation();
   const [token, setToken] = useState('');
@@ -65,7 +167,9 @@ export function AccountPage() {
   const { accounts, activeUid, selectAccount, refresh } = useAccounts();
   const [deleteUid, setDeleteUid] = useState<string | null>(null);
   const providerName =
-    provider === 'gryphline' ? t('account.providerNameGryphline') : t('account.providerNameHypergryph');
+    provider === 'gryphline'
+      ? t('account.providerNameGryphline')
+      : t('account.providerNameHypergryph');
 
   // Token 获取提示卡
   const [tokenHelpOpen, setTokenHelpOpen] = useState(false);
@@ -93,96 +197,18 @@ export function AccountPage() {
     setAccountProviderPreference(next);
   }, [provider]);
 
-  const ProviderSwitch = useCallback((props: { className?: string }) => {
-    const className = props.className ?? '';
-    const isGryphline = provider === 'gryphline';
-    return (
-      <button
-        type="button"
-        onClick={toggleProvider}
-        aria-pressed={isGryphline}
-        title={isGryphline ? '切换至鹰角网络（国服）' : '切换至 GRYPHLINE（国际服）'}
-        className={`
-          group inline-flex items-center gap-2
-          rounded-full
-          px-2.5 py-1.5
-          backdrop-blur-sm
-          transition-all duration-200
-          hover:shadow-lg hover:scale-[1.01]
-          focus:outline-none focus:ring-2
-          active:scale-[0.98]
-          ${isGryphline 
-            ? 'bg-sky-500/20 hover:bg-sky-500/30 dark:bg-sky-400/25 dark:hover:bg-sky-400/35 border-[1.5px] border-sky-400/45 hover:border-sky-400/65 focus:ring-sky-400/50 shadow-md shadow-sky-500/15'
-            : 'bg-yellow-500/20 hover:bg-yellow-500/30 dark:bg-yellow-400/25 dark:hover:bg-yellow-400/35 border-[1.5px] border-yellow-500/45 hover:border-yellow-500/65 focus:ring-yellow-500/50 shadow-md shadow-yellow-500/15'
-          }
-          ${className}
-        `}
-      >
-        {/* 服务器图标 */}
-        <Server 
-          size={14} 
-          className={`
-            shrink-0 transition-all duration-200 group-hover:scale-110
-            ${isGryphline ? 'text-sky-400 dark:text-sky-300' : 'text-yellow-500 dark:text-yellow-400'}
-          `}
-        />
-        
-        <span
-          className={`
-            text-xs font-bold whitespace-nowrap select-none
-            transition-colors duration-200
-            ${isGryphline 
-              ? 'text-sky-500 dark:text-sky-300' 
-              : 'text-yellow-600 dark:text-yellow-400'}
-          `}
-        >
-          {providerName}
-        </span>
-        
-        <span
-          className={`
-            relative inline-flex h-5 w-9 items-center rounded-full
-            shadow-inner
-            transition-colors duration-250 ease-out
-            ${isGryphline
-              ? 'bg-sky-500/35 dark:bg-sky-400/30'
-              : 'bg-yellow-500/35 dark:bg-yellow-400/30'}
-          `}
-        >
-          {/* 高光层 */}
-          <span
-            className={`
-              pointer-events-none absolute inset-0 rounded-full
-              bg-gradient-to-b from-white/25 to-transparent
-              opacity-80 group-hover:opacity-100
-              transition-opacity duration-200
-            `}
-          />
-          {/* 滑动圆点 */}
-          <span
-            className={`
-              absolute left-0.5 top-0.5 h-4 w-4 rounded-full shadow-lg
-              transition-all duration-250 ease-out
-              group-active:scale-95
-              ${isGryphline
-                ? 'translate-x-4 bg-sky-400 dark:bg-sky-300 shadow-[0_0_10px_rgba(56,189,248,0.45)]'
-                : 'translate-x-0 bg-yellow-500 dark:bg-yellow-400 shadow-[0_0_10px_rgba(234,179,8,0.45)]'}
-            `}
-          />
-        </span>
-      </button>
-    );
-  }, [provider, providerName, toggleProvider]);
-
   const handleRemoveAccount = useCallback((uid: string) => {
     setDeleteUid(uid);
   }, []);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && token.trim() && !loading) {
-      handleAddAccount();
-    }
-  }, [token, loading, handleAddAccount]);
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' && token.trim() && !loading) {
+        handleAddAccount();
+      }
+    },
+    [token, loading, handleAddAccount],
+  );
 
   return (
     <div className="space-y-5">
@@ -220,13 +246,11 @@ export function AccountPage() {
         <CardHeader accent>
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-md bg-brand/20 flex items-center justify-center border border-brand/30">
-              <UserPlus size={24} className="text-brand" />
+              <UserPlus size={24} className="text-brand-ink" />
             </div>
             <div>
               <h2 className="text-xl font-bold">{t('account.addTitle')}</h2>
-              <p className="text-sm text-fg-1 mt-0.5">
-                {t('account.addDesc', { providerName })}
-              </p>
+              <p className="text-sm text-fg-1 mt-0.5">{t('account.addDesc', { providerName })}</p>
             </div>
           </div>
         </CardHeader>
@@ -236,9 +260,13 @@ export function AccountPage() {
             <div className="space-y-3">
               <Input
                 label={t('account.tokenLabel')}
-                labelRight={(
-                  <ProviderSwitch />
-                )}
+                labelRight={
+                  <ProviderSwitch
+                    provider={provider}
+                    providerName={providerName}
+                    onToggle={toggleProvider}
+                  />
+                }
                 placeholder={t('account.tokenPlaceholder', { providerName })}
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
@@ -247,14 +275,14 @@ export function AccountPage() {
                 error={error || undefined}
                 disabled={loading}
               />
-              
+
               {error && (
-                <div className="flex items-center gap-2 px-3 py-2.5 rounded-md bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+                <div className="flex items-center gap-2 px-3 py-2.5 rounded-md bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 text-sm">
                   <AlertCircle size={16} className="shrink-0" />
                   <span className="flex-1">{error}</span>
                   <button
                     onClick={clearError}
-                    className="text-red-400/70 hover:text-red-400 transition-colors"
+                    className="text-red-700 dark:text-red-400/70 hover:text-red-400 transition-colors"
                   >
                     {t('common.dismiss')}
                   </button>
@@ -298,12 +326,17 @@ export function AccountPage() {
         <div className="p-6 space-y-6 bg-bg-1">
           <div className="flex items-start justify-between gap-3">
             <div className="font-semibold text-fg-0 flex items-center gap-2.5">
-              <Info size={18} className="text-brand" />
+              <Info size={18} className="text-brand-ink" />
               {t('account.howToGetToken')}
             </div>
             <div className="flex items-center gap-2">
               {/* 平台切换（教程内也可切换） */}
-              <ProviderSwitch className="px-3" />
+              <ProviderSwitch
+                provider={provider}
+                providerName={providerName}
+                onToggle={toggleProvider}
+                className="px-3"
+              />
 
               <button
                 type="button"
@@ -318,10 +351,7 @@ export function AccountPage() {
                 "
                 aria-label={t('common.dismiss')}
               >
-                <X
-                  size={18}
-                  className="transition-transform duration-200 group-hover:rotate-90"
-                />
+                <X size={18} className="transition-transform duration-200 group-hover:rotate-90" />
               </button>
             </div>
           </div>
@@ -331,7 +361,7 @@ export function AccountPage() {
             <div className="space-y-4">
               <div className="flex gap-4 group">
                 <div className="flex flex-col items-center">
-                  <div className="w-8 h-8 rounded-md bg-brand/20 text-brand flex items-center justify-center text-sm font-bold border border-brand/30 group-hover:bg-brand/30 transition-colors">
+                  <div className="w-8 h-8 rounded-md bg-brand/20 text-brand-ink flex items-center justify-center text-sm font-bold border border-brand/30 group-hover:bg-brand/30 transition-colors">
                     1
                   </div>
                   <div className="w-0.5 h-full bg-border mt-2" />
@@ -348,35 +378,33 @@ export function AccountPage() {
 
               <div className="flex gap-4 group">
                 <div className="flex flex-col items-center">
-                  <div className="w-8 h-8 rounded-md bg-brand/20 text-brand flex items-center justify-center text-sm font-bold border border-brand/30 group-hover:bg-brand/30 transition-colors">
+                  <div className="w-8 h-8 rounded-md bg-brand/20 text-brand-ink flex items-center justify-center text-sm font-bold border border-brand/30 group-hover:bg-brand/30 transition-colors">
                     2
                   </div>
                   <div className="w-0.5 h-full bg-border mt-2" />
                 </div>
                 <div className="flex-1 pb-4">
                   <div className="text-fg-0 font-medium mb-1.5">{t('account.step2Title')}</div>
-                  <div className="text-sm text-fg-1 leading-relaxed">
-                    {t('account.step2')}
-                  </div>
+                  <div className="text-sm text-fg-1 leading-relaxed">{t('account.step2')}</div>
                 </div>
               </div>
 
               <div className="flex gap-4 group">
                 <div className="flex flex-col items-center">
-                  <div className="w-8 h-8 rounded-md bg-brand/20 text-brand flex items-center justify-center text-sm font-bold border border-brand/30 group-hover:bg-brand/30 transition-colors">
+                  <div className="w-8 h-8 rounded-md bg-brand/20 text-brand-ink flex items-center justify-center text-sm font-bold border border-brand/30 group-hover:bg-brand/30 transition-colors">
                     3
                   </div>
                 </div>
                 <div className="flex-1">
                   <div className="text-fg-0 font-medium mb-1.5">{t('account.step3Title')}</div>
-                  <div className="text-sm text-fg-1 leading-relaxed">
-                    {t('account.step3')}
-                  </div>
+                  <div className="text-sm text-fg-1 leading-relaxed">{t('account.step3')}</div>
                   <div className="mt-3 p-3 rounded-md bg-bg-1 border border-border font-mono text-xs text-fg-2 overflow-x-auto">
                     <span className="text-fg-2/60">{'{'}</span>
-                    <span className="text-blue-400">"content"</span>
+                    <span className="text-blue-700 dark:text-blue-400">"content"</span>
                     <span className="text-fg-2/60">: </span>
-                    <span className="text-green-400">"{t('account.tokenExample')}"</span>
+                    <span className="text-green-700 dark:text-green-400">
+                      "{t('account.tokenExample')}"
+                    </span>
                     <span className="text-fg-2/60">{'}'}</span>
                   </div>
                 </div>
@@ -387,7 +415,9 @@ export function AccountPage() {
             <div className="flex flex-wrap gap-3 pt-4 border-t border-border">
               <button
                 type="button"
-                onClick={() => { void openExternal(providerMeta(provider).websiteUrl); }}
+                onClick={() => {
+                  void openExternal(providerMeta(provider).websiteUrl);
+                }}
                 className="group flex-1 min-w-[180px] flex items-center gap-3 px-4 py-3.5 rounded-md bg-bg-1 border border-border text-fg-1 hover:border-brand/50 hover:bg-bg-2 transition-all cursor-pointer"
               >
                 <div className="w-10 h-10 rounded-md bg-fg-2/10 flex items-center justify-center group-hover:bg-brand/20 transition-colors">
@@ -395,32 +425,46 @@ export function AccountPage() {
                 </div>
                 <div className="flex-1 text-left">
                   <div className="font-medium text-sm">
-                    {provider === 'gryphline' ? t('account.openGryphlineWebsite') : t('account.openHgWebsite')}
+                    {provider === 'gryphline'
+                      ? t('account.openGryphlineWebsite')
+                      : t('account.openHgWebsite')}
                   </div>
-                  <div className="text-xs text-fg-2 mt-0.5">{providerMeta(provider).websiteHost}</div>
+                  <div className="text-xs text-fg-2 mt-0.5">
+                    {providerMeta(provider).websiteHost}
+                  </div>
                 </div>
-                <ExternalLink size={16} className="text-fg-2/50 group-hover:text-brand transition-colors" />
+                <ExternalLink
+                  size={16}
+                  className="text-fg-2/50 group-hover:text-brand transition-colors"
+                />
               </button>
               <button
                 type="button"
-                onClick={() => { void openExternal(providerMeta(provider).tokenApiUrl); }}
-                className="group flex-1 min-w-[180px] flex items-center gap-3 px-4 py-3.5 rounded-md bg-brand/10 border border-brand/30 text-brand hover:bg-brand/20 hover:border-brand/50 transition-all cursor-pointer"
+                onClick={() => {
+                  void openExternal(providerMeta(provider).tokenApiUrl);
+                }}
+                className="group flex-1 min-w-[180px] flex items-center gap-3 px-4 py-3.5 rounded-md bg-brand/10 border border-brand/30 text-brand-ink hover:bg-brand/20 hover:border-brand/50 transition-all cursor-pointer"
               >
                 <div className="w-10 h-10 rounded-md bg-brand/20 flex items-center justify-center group-hover:bg-brand/30 transition-colors">
-                  <Key size={20} className="text-brand" />
+                  <Key size={20} className="text-brand-ink" />
                 </div>
                 <div className="flex-1 text-left">
                   <div className="font-medium text-sm">{t('account.openTokenApi')}</div>
-                  <div className="text-xs text-brand/70 mt-0.5">{providerMeta(provider).tokenApiUrl}</div>
+                  <div className="text-xs text-brand-ink/70 mt-0.5">
+                    {providerMeta(provider).tokenApiUrl}
+                  </div>
                 </div>
-                <ArrowRight size={16} className="text-brand/50 group-hover:text-brand group-hover:translate-x-0.5 transition-all" />
+                <ArrowRight
+                  size={16}
+                  className="text-brand-ink/50 group-hover:text-brand group-hover:translate-x-0.5 transition-all"
+                />
               </button>
             </div>
 
             {/* 安全提示 */}
             <div className="flex items-start gap-3 p-3.5 rounded-md bg-green-500/5 border border-green-500/20">
               <Shield size={18} className="text-green-500 shrink-0 mt-0.5" />
-              <div className="text-xs text-green-400/90 leading-relaxed">
+              <div className="text-xs text-green-700 dark:text-green-400/90 leading-relaxed">
                 <span className="font-medium">{t('account.securityNotePrefix')}</span>
                 {t('account.tokenHint')}
               </div>
@@ -435,7 +479,7 @@ export function AccountPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-md bg-blue-500/20 flex items-center justify-center border border-blue-500/30">
-                <User size={24} className="text-blue-400" />
+                <User size={24} className="text-blue-700 dark:text-blue-400" />
               </div>
               <div>
                 <h2 className="text-xl font-semibold">{t('account.listTitle')}</h2>
@@ -444,7 +488,14 @@ export function AccountPage() {
                 </p>
               </div>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => { refresh(); }} icon={<RefreshCw size={16} />}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                refresh();
+              }}
+              icon={<RefreshCw size={16} />}
+            >
               {t('common.refresh')}
             </Button>
           </div>
@@ -465,21 +516,27 @@ export function AccountPage() {
                   key={account.uid}
                   className={`
                     group flex items-center gap-4 p-4 rounded-md border transition-all cursor-pointer
-                    ${activeUid === account.uid 
-                      ? 'border-yellow-400/50 bg-gradient-to-br from-yellow-500/8 to-yellow-600/5 shadow-lg shadow-yellow-500/10' 
-                      : 'border-border bg-bg-2 hover:border-fg-2/30 hover:bg-bg-2/80'
+                    ${
+                      activeUid === account.uid
+                        ? 'border-yellow-400/50 bg-gradient-to-br from-yellow-500/8 to-yellow-600/5 shadow-lg shadow-yellow-500/10'
+                        : 'border-border bg-bg-2 hover:border-fg-2/30 hover:bg-bg-2/80'
                     }
                   `}
-                  onClick={() => { selectAccount(account.uid); }}
+                  onClick={() => {
+                    selectAccount(account.uid);
+                  }}
                 >
                   {/* 头像 */}
-                  <div className={`
+                  <div
+                    className={`
                     w-14 h-14 rounded-md flex items-center justify-center text-xl font-bold transition-all
-                    ${activeUid === account.uid 
-                      ? 'bg-gradient-to-br from-yellow-400 to-yellow-500 text-black shadow-[0_0_20px_rgba(250,204,21,0.4),0_0_40px_rgba(250,204,21,0.15)] ring-2 ring-yellow-400/30' 
-                      : 'bg-fg-2/10 text-fg-1 group-hover:bg-fg-2/20'
+                    ${
+                      activeUid === account.uid
+                        ? 'bg-gradient-to-br from-yellow-400 to-yellow-500 text-black shadow-[0_0_20px_rgba(250,204,21,0.4),0_0_40px_rgba(250,204,21,0.15)] ring-2 ring-yellow-400/30'
+                        : 'bg-fg-2/10 text-fg-1 group-hover:bg-fg-2/20'
                     }
-                  `}>
+                  `}
+                  >
                     {account.roles[0]?.nickName?.charAt(0) || 'U'}
                   </div>
 
@@ -491,7 +548,7 @@ export function AccountPage() {
                           `${t('account.uidPrefix')}${account.roles[0]?.roleId || parseAccountKey(account.uid)?.roleId || account.uid}`}
                       </span>
                       {activeUid === account.uid && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand/20 text-xs text-brand font-medium">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand/20 text-xs text-brand-ink font-medium">
                           <Check size={12} />
                           {t('account.current')}
                         </span>
@@ -504,12 +561,18 @@ export function AccountPage() {
                       </span>
                       <span className="text-fg-2/60">•</span>
                       <span className="font-mono text-xs bg-fg-2/10 px-2 py-0.5 rounded">
-                        {t('account.uidPrefix')}{account.roles[0]?.roleId || parseAccountKey(account.uid)?.roleId || account.uid}
+                        {t('account.uidPrefix')}
+                        {account.roles[0]?.roleId ||
+                          parseAccountKey(account.uid)?.roleId ||
+                          account.uid}
                       </span>
                       {account.roles[0]?.level && (
                         <>
                           <span className="text-fg-2/60">•</span>
-                          <span>{t('account.levelPrefix')}{account.roles[0].level}</span>
+                          <span>
+                            {t('account.levelPrefix')}
+                            {account.roles[0].level}
+                          </span>
                         </>
                       )}
                     </div>

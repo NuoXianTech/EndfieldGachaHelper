@@ -5,11 +5,10 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useTranslation } from 'react-i18next';
 import { Minus, Square, X, Copy, Hexagon } from 'lucide-react';
-
-const appWindow = getCurrentWindow();
 
 export type TitleBarProps = {
   /** 点击关闭按钮的回调，用于触发关闭确认逻辑 */
@@ -22,9 +21,10 @@ export function TitleBar({ onCloseClick }: TitleBarProps = {}) {
 
   // 监听窗口最大化状态变化
   useEffect(() => {
+    if (!isTauri()) return;
     const checkMaximized = async () => {
       try {
-        const maximized = await appWindow.isMaximized();
+        const maximized = await getCurrentWindow().isMaximized();
         setIsMaximized(maximized);
       } catch (e) {
         console.error('[TitleBar] Failed to check maximized state:', e);
@@ -34,10 +34,10 @@ export function TitleBar({ onCloseClick }: TitleBarProps = {}) {
     void checkMaximized();
 
     // 监听窗口 resize 事件来更新状态
-    const unlisten = appWindow.onResized(() => {
+    const unlisten = getCurrentWindow().onResized(() => {
       void (async () => {
         try {
-          const maximized = await appWindow.isMaximized();
+          const maximized = await getCurrentWindow().isMaximized();
           setIsMaximized(maximized);
         } catch (e) {
           console.error('[TitleBar] Failed to check maximized state on resize:', e);
@@ -55,7 +55,7 @@ export function TitleBar({ onCloseClick }: TitleBarProps = {}) {
     // 只响应鼠标左键
     if (e.button !== 0) return;
     try {
-      await appWindow.startDragging();
+      await getCurrentWindow().startDragging();
     } catch (err) {
       console.error('[TitleBar] Failed to start dragging:', err);
     }
@@ -64,7 +64,7 @@ export function TitleBar({ onCloseClick }: TitleBarProps = {}) {
   // 双击最大化/还原
   const handleDoubleClick = useCallback(async () => {
     try {
-      await appWindow.toggleMaximize();
+      await getCurrentWindow().toggleMaximize();
     } catch (err) {
       console.error('[TitleBar] Failed to toggle maximize:', err);
     }
@@ -72,7 +72,7 @@ export function TitleBar({ onCloseClick }: TitleBarProps = {}) {
 
   const handleMinimize = useCallback(async () => {
     try {
-      await appWindow.minimize();
+      await getCurrentWindow().minimize();
     } catch (err) {
       console.error('[TitleBar] Failed to minimize:', err);
     }
@@ -80,7 +80,7 @@ export function TitleBar({ onCloseClick }: TitleBarProps = {}) {
 
   const handleToggleMaximize = useCallback(async () => {
     try {
-      await appWindow.toggleMaximize();
+      await getCurrentWindow().toggleMaximize();
     } catch (err) {
       console.error('[TitleBar] Failed to toggle maximize:', err);
     }
@@ -94,36 +94,40 @@ export function TitleBar({ onCloseClick }: TitleBarProps = {}) {
       onCloseClick();
     } else {
       try {
-        await appWindow.close();
+        await getCurrentWindow().close();
       } catch (err) {
         console.error('[TitleBar] Failed to close:', err);
       }
     }
   }, [onCloseClick]);
 
+  if (!isTauri()) return null;
+
   return (
-    <header className="titlebar">
+    <header className="relative z-[9999] flex h-8 shrink-0 select-none items-stretch border-b border-[#444] bg-[#222]">
       {/* 拖拽区域 - 整个标题栏 */}
       <div
-        className="titlebar-drag-region"
+        className="flex flex-1 cursor-default items-center pl-3.5"
         onMouseDown={(e) => void handleDragStart(e)}
         onDoubleClick={() => void handleDoubleClick()}
       >
         {/* Logo 和标题 */}
-        <div className="titlebar-brand">
-          <div className="titlebar-logo">
+        <div className="pointer-events-none flex items-center gap-2.5">
+          <div className="grid size-4.5 place-items-center bg-brand text-black">
             <Hexagon size={14} strokeWidth={2.5} />
           </div>
-          <span className="titlebar-title">{t('app.title')}</span>
+          <span className="text-[11px] font-semibold tracking-wide text-white/90">
+            {t('app.title')}
+          </span>
         </div>
       </div>
 
       {/* 窗口控制按钮 */}
-      <div className="titlebar-controls">
+      <div className="flex h-full items-stretch">
         {/* 最小化 */}
         <button
           type="button"
-          className="titlebar-button titlebar-button-minimize"
+          className="flex w-11.5 items-center justify-center text-white/70 transition-colors hover:bg-white/10 hover:text-white active:bg-white/15"
           onClick={() => void handleMinimize()}
           aria-label={t('titlebar.minimize')}
         >
@@ -133,7 +137,7 @@ export function TitleBar({ onCloseClick }: TitleBarProps = {}) {
         {/* 最大化/还原 */}
         <button
           type="button"
-          className="titlebar-button titlebar-button-maximize"
+          className="flex w-11.5 items-center justify-center text-white/70 transition-colors hover:bg-white/10 hover:text-white active:bg-white/15"
           onClick={() => void handleToggleMaximize()}
           aria-label={isMaximized ? t('titlebar.restore') : t('titlebar.maximize')}
         >
@@ -147,7 +151,7 @@ export function TitleBar({ onCloseClick }: TitleBarProps = {}) {
         {/* 关闭 */}
         <button
           type="button"
-          className="titlebar-button titlebar-button-close"
+          className="flex w-11.5 items-center justify-center text-white/70 transition-colors hover:bg-[#e81123] hover:text-white active:bg-[#bf0f1d]"
           onClick={() => void handleClose()}
           aria-label={t('titlebar.close')}
         >

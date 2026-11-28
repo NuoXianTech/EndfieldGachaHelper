@@ -1,12 +1,7 @@
-/**
- * 主布局组件
- * 自定义标题栏 + 左侧边栏 + 右侧内容区
- * 基于 Design.md 工业科幻风格设计
- */
-
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import {
   Moon,
@@ -26,34 +21,40 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Trophy,
+  Compass,
+  Database,
+  Menu,
+  X,
+  ArrowDownToLine,
 } from 'lucide-react';
 import { setTheme, useTheme } from '../theme';
 import { useAccounts } from '../../hooks/useEndfield';
 import { useSyncConfig, useSyncHealth } from '../../hooks/useSync';
 import { useAutoSync } from '../../hooks/sync/useAutoSync';
 import { useTray } from '../../hooks/useTray';
-import { TitleBar, ParticleBackground, CloseConfirmModal, PageTransition, UpdateToast, InteractionLockOverlay } from '../components';
+import {
+  TitleBar,
+  CloseConfirmModal,
+  PageTransition,
+  UpdateToast,
+  InteractionLockOverlay,
+  Button,
+} from '../components';
 import { PageLoading } from '../components/PageLoading';
 import { formatDistanceToNow } from '../../lib/dateUtils';
 import { getSidebarCollapsed, parseAccountKey, setSidebarCollapsed } from '../../lib/storage';
 import { useUpdate } from '../../hooks/update';
 
-type NavItem = {
-  path: string;
-  labelKey: string;
-  icon: React.ReactNode;
-};
-
-const navItems: NavItem[] = [
-  { path: '/stats', labelKey: 'nav.stats', icon: <BarChart3 size={20} /> },
-  { path: '/records', labelKey: 'nav.records', icon: <History size={20} /> },
-  { path: '/sync', labelKey: 'nav.sync', icon: <RefreshCw size={20} /> },
-  { path: '/account', labelKey: 'nav.account', icon: <UserPlus size={20} /> },
-  { path: '/cloud-sync', labelKey: 'nav.cloudSync', icon: <Cloud size={20} /> },
-  { path: '/leaderboard', labelKey: 'nav.leaderboard', icon: <Trophy size={20} /> },
-  { path: '/settings', labelKey: 'nav.settings', icon: <Settings size={20} /> },
-  { path: '/about', labelKey: 'nav.about', icon: <Info size={20} /> },
-];
+const navItems = [
+  { path: '/stats', label: 'nav.stats', icon: BarChart3, hint: 'overviewHint' },
+  { path: '/records', label: 'nav.records', icon: History, hint: 'recordsHint' },
+  { path: '/sync', label: 'nav.sync', icon: RefreshCw, hint: 'syncHint' },
+  { path: '/leaderboard', label: 'nav.leaderboard', icon: Trophy, hint: 'leaderboardHint' },
+  { path: '/account', label: 'nav.account', icon: UserPlus, hint: 'accountHint' },
+  { path: '/cloud-sync', label: 'nav.cloudSync', icon: Cloud, hint: 'cloudSyncHint' },
+  { path: '/settings', label: 'nav.settings', icon: Settings, hint: 'settingsHint' },
+  { path: '/about', label: 'nav.about', icon: Info, hint: 'aboutHint' },
+] as const;
 
 export function MainLayout() {
   const { t } = useTranslation();
@@ -61,371 +62,317 @@ export function MainLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const outlet = useOutlet();
-  const { activeAccount } = useAccounts();
+  const { activeAccount, accounts = [], activeUid, selectAccount } = useAccounts();
   const { status, lastSyncAt } = useSyncConfig();
   const { hasUpdate } = useUpdate();
-  useSyncHealth(); // 初始化健康检查
-  useAutoSync(); // 主窗口持续调度，不随内容页切换卸载
-  const [sidebarCollapsed, setSidebarCollapsedState] = useState<boolean>(() => getSidebarCollapsed());
+  useSyncHealth();
+  useAutoSync();
+  const [collapsed, setCollapsed] = useState(() => getSidebarCollapsed());
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { showCloseConfirm, setShowCloseConfirm, handleCloseBehavior } = useTray();
+  const current = navItems.find((item) => item.path === location.pathname) ?? navItems[0];
+  const accountName =
+    activeAccount?.roles[0]?.nickName ||
+    activeAccount?.roleId ||
+    (activeAccount
+      ? parseAccountKey(activeAccount.uid)?.roleId || activeAccount.uid
+      : t('account.addAccount'));
+  const syncLabel =
+    status === 'enabled'
+      ? lastSyncAt
+        ? t('syncStatus.lastSync', { time: formatDistanceToNow(lastSyncAt) })
+        : t('syncStatus.enabled')
+      : t(`syncStatus.${status === 'not_logged_in' ? 'notLoggedIn' : status}`);
+  const SyncIcon =
+    status === 'syncing'
+      ? Loader2
+      : status === 'error'
+        ? AlertCircle
+        : status === 'not_logged_in'
+          ? CloudOff
+          : Cloud;
 
-  // 托盘功能
-  const {
-    showCloseConfirm,
-    setShowCloseConfirm,
-    handleCloseBehavior,
-  } = useTray();
-
-  const nextTheme = theme === 'dark' ? 'light' : 'dark';
-  const [themeToggleAnimating, setThemeToggleAnimating] = useState(false);
-
-  // 获取当前页面标题
-  const getCurrentTitle = () => {
-    if (location.pathname === '/') return t('nav.stats');
-    const path = location.pathname.slice(1) || 'records';
-    // 将路径格式 (cloud-sync) 转换为 i18n key 格式 (cloudSync)
-    const navKey = path.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
-    return t(`nav.${navKey}`);
-  };
-
-  // 切换主题（带动画）
-  const handleThemeToggle = useCallback(() => {
-    setThemeToggleAnimating(true);
-    window.setTimeout(() => setThemeToggleAnimating(false), 420);
-    setTheme(nextTheme);
-  }, [nextTheme]);
-
-  // 响应托盘菜单发起的跳转（例如：点击"登录云同步账号"）
   useEffect(() => {
+    if (!isTauri()) return;
+    let disposed = false;
     let unlisten: (() => void) | undefined;
-
     void listen<{ path: string; replace?: boolean }>('efgh:navigate', (event) => {
-      const path = event.payload?.path;
-      if (typeof path === 'string' && path.length > 0) {
-        void navigate(path, { replace: !!event.payload?.replace });
+      if (typeof event.payload?.path === 'string' && event.payload.path.startsWith('/')) {
+        void navigate(event.payload.path, { replace: !!event.payload.replace });
       }
     })
       .then((fn) => {
-        unlisten = fn;
+        if (disposed) fn();
+        else unlisten = fn;
       })
-      .catch((e: unknown) => {
-        console.error('[MainLayout] Failed to listen efgh:navigate:', e);
-      });
-
+      .catch((error: unknown) => console.error('[MainLayout] Navigation listener:', error));
     return () => {
+      disposed = true;
       unlisten?.();
     };
   }, [navigate]);
 
-  const toggleSidebar = useCallback(() => {
-    setSidebarCollapsedState((prev) => {
-      const next = !prev;
-      setSidebarCollapsed(next);
-      return next;
-    });
-  }, []);
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [mobileNavOpen]);
 
-  const navItemTitle = useCallback(
-    (labelKey: string) => (sidebarCollapsed ? t(labelKey) : undefined),
-    [sidebarCollapsed, t]
-  );
-
-  const syncStatusTitle = useMemo(() => {
-    if (!sidebarCollapsed) return undefined;
-    if (status === 'not_logged_in') return t('syncStatus.notLoggedIn', '未登录同步账号');
-    if (status === 'disabled') return t('syncStatus.disabled', '同步已关闭');
-    if (status === 'enabled') {
-      return lastSyncAt
-        ? t('syncStatus.lastSync', '同步于 {{time}}', { time: formatDistanceToNow(lastSyncAt) })
-        : t('syncStatus.enabled', '同步已启用');
-    }
-    if (status === 'syncing') return t('syncStatus.syncing', '正在同步...');
-    if (status === 'error') return t('syncStatus.error', '连接异常');
-    return undefined;
-  }, [lastSyncAt, sidebarCollapsed, status, t]);
-
+  const sidebarText = collapsed ? 'sm:hidden' : 'sm:max-lg:hidden';
   return (
-    <div className="h-dvh flex flex-col bg-bg-0 text-fg-0 overflow-hidden relative">
-      {/* 粒子背景 */}
-      <ParticleBackground 
-        particleCount={100}
-        connectParticles={true}
-        connectDistance={100}
-        maxSpeed={0.3}
-      />
-      
-      {/* 自定义标题栏 - 关闭按钮会触发确认弹窗 */}
+    <div className="flex h-dvh flex-col overflow-hidden bg-bg-0 text-[13px] text-fg-0">
+      <a
+        className="fixed left-4 top-1 z-[10000] -translate-y-20 bg-brand p-2.5 text-black focus:translate-y-0"
+        href="#workspace-content"
+      >
+        {t('workspace.skip')}
+      </a>
       <TitleBar />
-
-      {/* 关闭确认弹窗 */}
       <CloseConfirmModal
         open={showCloseConfirm}
         onClose={() => setShowCloseConfirm(false)}
-        onConfirm={(behavior, remember) => { void handleCloseBehavior(behavior, remember); }}
+        onConfirm={(behavior, remember) => {
+          void handleCloseBehavior(behavior, remember);
+        }}
       />
-
-      {/* 主内容区域 */}
-      <div className="flex-1 flex gap-4 p-4 min-h-0 mx-auto w-full max-w-7xl">
-        {/* 侧边栏 */}
+      <div className="flex min-h-0 flex-1">
+        {mobileNavOpen ? (
+          <button
+            className="fixed inset-0 z-70 bg-black/50 sm:hidden"
+            aria-label={t('workspace.closeNav')}
+            onClick={() => setMobileNavOpen(false)}
+          />
+        ) : null}
         <aside
-          className={`
-            ef-sidebar shrink-0 flex flex-col rounded-lg border border-border bg-bg-1 shadow-md overflow-hidden
-          `}
-          data-collapsed={sidebarCollapsed ? 'true' : 'false'}
           aria-label={t('common.sidebar')}
+          className={`flex shrink-0 flex-col overflow-y-auto bg-[#222] px-4 pb-4 pt-6 text-gray-100 [scrollbar-width:thin] [&_:focus-visible]:outline-brand max-sm:fixed max-sm:inset-y-0 max-sm:left-0 max-sm:z-80 max-sm:w-52 ${mobileNavOpen ? 'max-sm:visible max-sm:translate-x-0' : 'max-sm:invisible max-sm:-translate-x-full'} ${collapsed ? 'sm:w-19 sm:px-3' : 'sm:w-19 sm:px-3 lg:w-52 lg:px-4'}`}
         >
-          {/* 侧边栏顶部：仅折叠按钮 */}
-          <div className="ef-sidebar-top">
-            <div className={`flex ${sidebarCollapsed ? 'justify-center' : 'justify-end'}`}>
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                aria-label={sidebarCollapsed ? t('actions.expandSidebar') : t('actions.collapseSidebar')}
-                title={sidebarCollapsed ? t('actions.expandSidebar') : t('actions.collapseSidebar')}
-                className="ef-sidebar-toggle group inline-flex items-center justify-center rounded-xl"
-              >
-                <span className="text-fg-1 group-hover:text-brand transition-colors">
-                  {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-                </span>
-              </button>
-            </div>
+          <NavLink
+            to="/stats"
+            className="mb-5 flex items-center gap-3 border-b border-white/15 px-1 pb-6"
+            aria-label={t('app.title')}
+            onClick={() => setMobileNavOpen(false)}
+          >
+            <span className="grid h-11 w-10 shrink-0 place-items-center border border-white/25 text-brand [clip-path:polygon(0_0,100%_0,100%_78%,78%_100%,0_100%)]">
+              <Compass size={29} strokeWidth={1.5} className="rotate-45" />
+            </span>
+            <span className={`min-w-0 ${sidebarText}`}>
+              <strong className="block text-2xl font-black leading-tight tracking-tight">
+                {t('workspace.brand')}
+              </strong>
+              <small className="mt-1.5 block text-[10px] tracking-wide text-gray-400">
+                {t('workspace.subtitle')}
+              </small>
+            </span>
+          </NavLink>
+          <div className="mb-3 flex items-center justify-between px-2 text-[10px] text-gray-400">
+            <span className={sidebarText}>{t('workspace.terminal')}</span>
+            <button
+              className="hidden size-7 place-items-center hover:bg-white/10 lg:grid"
+              onClick={() => {
+                setCollapsed(!collapsed);
+                setSidebarCollapsed(!collapsed);
+              }}
+              aria-label={t(collapsed ? 'actions.expandSidebar' : 'actions.collapseSidebar')}
+              title={t(collapsed ? 'actions.expandSidebar' : 'actions.collapseSidebar')}
+            >
+              {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+            </button>
           </div>
-
-          {/* 导航菜单 */}
-          <nav className="flex-1 px-3 pb-3 space-y-1">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                title={navItemTitle(item.labelKey)}
-                className={({ isActive }) => `
-                  group relative ef-sidebar-nav-item rounded-md px-4 py-3
-                  transition-all duration-200
-                  ${isActive 
-                    ? 'bg-brand/15 text-brand' 
-                    : 'text-fg-0 hover:bg-bg-2/80 hover:text-fg-0'
+          <nav className="grid gap-1.5">
+            {navItems.map(({ path, label, icon: Icon }, index) => (
+              <div key={path}>
+                {index === 4 ? (
+                  <div className={`mb-3 mt-5 px-3 text-[10px] text-gray-400 ${sidebarText}`}>
+                    {t('workspace.management')}
+                  </div>
+                ) : null}
+                <NavLink
+                  to={path}
+                  aria-label={t(label)}
+                  title={t(label)}
+                  onClick={() => setMobileNavOpen(false)}
+                  className={({ isActive }) =>
+                    `flex min-h-11 items-center gap-3 px-3 py-3 text-xs [&>svg]:shrink-0 ${isActive ? 'bg-brand font-bold text-[#191919] [clip-path:polygon(0_0,100%_0,100%_78%,94%_100%,0_100%)]' : 'text-gray-400 hover:bg-white/10 hover:text-white'}`
                   }
-                `}
-              >
-                {/* 激活状态左侧装饰条 */}
-                {location.pathname === item.path && (
-                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-brand rounded-r" />
-                )}
-                <span
-                  className={`ef-sidebar-icon shrink-0 relative ${location.pathname === item.path ? 'text-brand' : 'text-fg-1 group-hover:text-fg-0'} transition-colors`}
                 >
-                  {item.icon}
-                  {/* 折叠态：脉动圆点指示器（简洁不遮挡图标） */}
-                  {item.path === '/about' && hasUpdate && sidebarCollapsed ? (
-                    <span
-                      className="ef-update-dot"
-                      aria-label={t('updater.badgeAria', '有新版本可用')}
-                      title={t('updater.badgeTitle', '有新版本可用')}
+                  <Icon size={19} strokeWidth={1.7} />
+                  <span className={sidebarText}>{t(label)}</span>
+                  {path === '/about' && hasUpdate ? (
+                    <i
+                      className="ml-auto size-1.5 bg-current"
+                      aria-label={t('updater.badgeAria')}
                     />
                   ) : null}
-                </span>
-                <span className="ef-sidebar-label text-sm font-medium flex items-center gap-2 min-w-0">
-                  <span className="truncate">{t(item.labelKey)}</span>
-                  {/* 展开态：渐变徽章 + 脉动动效 */}
-                  {item.path === '/about' && hasUpdate && !sidebarCollapsed ? (
-                    <span
-                      className="ef-update-badge shrink-0"
-                      aria-label={t('updater.badgeAria', '有新版本可用')}
-                      title={t('updater.badgeTitle', '有新版本可用')}
-                    >
-                      {t('updater.badgeText', 'NEW')}
-                    </span>
-                  ) : null}
-                </span>
-                {/* 悬停箭头 */}
-                <ChevronRight 
-                  size={14} 
-                  className={`ef-sidebar-arrow opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all ${
-                    location.pathname === item.path ? 'opacity-100 translate-x-0 text-brand' : 'text-fg-2'
-                  }`}
-                />
-              </NavLink>
+                </NavLink>
+              </div>
             ))}
           </nav>
-
-          {/* 底部区域：账号信息 + 版本 */}
-          <div className="border-t border-border">
-            {/* 当前账号显示 */}
-            {activeAccount ? (
-              <NavLink
-                to="/account"
-                title={
-                  sidebarCollapsed
-                    ? (activeAccount.roles[0]?.nickName ||
-                        `UID: ${activeAccount.roles[0]?.roleId || parseAccountKey(activeAccount.uid)?.roleId || activeAccount.uid}`)
-                    : undefined
-                }
-                className="group ef-sidebar-footer-item px-4 py-3 hover:bg-bg-2 transition-all duration-200"
-              >
-                <div className="w-9 h-9 rounded-md bg-brand/20 flex items-center justify-center text-brand font-bold text-sm border border-brand/30 group-hover:border-brand/50 transition-colors">
-                  {activeAccount.roles[0]?.nickName?.charAt(0) || 'U'}
-                </div>
-                <div className="ef-sidebar-footer-text flex-1 min-w-0 overflow-hidden">
-                  <div className="text-sm font-semibold truncate text-fg-0">
-                    {activeAccount.roles[0]?.nickName ||
-                      `UID: ${activeAccount.roles[0]?.roleId || parseAccountKey(activeAccount.uid)?.roleId || activeAccount.uid}`}
-                  </div>
-                  <div className="text-xs text-fg-1 truncate flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                    {activeAccount.channelName}
-                  </div>
-                </div>
-                <ChevronRight
-                  size={16}
-                  className="ef-sidebar-footer-arrow text-fg-2 shrink-0 group-hover:text-brand group-hover:translate-x-0.5 transition-all"
-                />
-              </NavLink>
-            ) : (
-              <NavLink
-                to="/account"
-                title={sidebarCollapsed ? t('account.addAccount') : undefined}
-                className="group ef-sidebar-footer-item px-4 py-3 hover:bg-bg-2 transition-all duration-200"
-              >
-                <div className="w-9 h-9 rounded-md bg-fg-2/10 flex items-center justify-center text-fg-2 border border-border group-hover:border-fg-2/30 transition-colors">
-                  <User size={18} />
-                </div>
-                <div className="ef-sidebar-footer-text flex-1 min-w-0 overflow-hidden">
-                  <div className="text-sm font-medium text-fg-0">{t('account.addAccount')}</div>
-                  <div className="text-xs text-fg-1">{t('account.noAccountTip')}</div>
-                </div>
-                <ChevronRight
-                  size={16}
-                  className="ef-sidebar-footer-arrow text-fg-2 shrink-0 group-hover:text-brand group-hover:translate-x-0.5 transition-all"
-                />
-              </NavLink>
-            )}
-
-            {/* 同步状态 */}
+          <div className="mt-auto pt-6">
+            <div
+              className={`border-t border-white/15 px-2 py-5 text-gray-400 [@media(max-height:850px)]:hidden ${sidebarText}`}
+            >
+              <Database size={20} strokeWidth={1.5} />
+              <strong className="mt-3 block text-xs font-medium text-gray-300">
+                {t('workspace.archive')}
+              </strong>
+              <p className="mt-2 text-[10px] leading-relaxed">{t('workspace.archiveHint')}</p>
+            </div>
+            <NavLink
+              to="/account"
+              className="flex items-center gap-2.5 border-t border-white/15 px-1 py-4"
+              aria-label={t('workspace.account')}
+              title={accountName}
+              onClick={() => setMobileNavOpen(false)}
+            >
+              <span className="grid size-8 shrink-0 place-items-center border border-white/20 bg-white/10">
+                {activeAccount ? accountName.charAt(0) : <User size={17} />}
+              </span>
+              <span className={`min-w-0 flex-1 ${sidebarText}`}>
+                <strong className="block truncate text-xs font-medium">{accountName}</strong>
+                <small className="mt-1 block truncate text-[10px] text-gray-400">
+                  {activeAccount?.channelName || t('account.noAccountTip')}
+                </small>
+              </span>
+            </NavLink>
             <NavLink
               to="/cloud-sync"
-              title={syncStatusTitle}
-              className="group ef-sidebar-sync-item py-3 bg-bg-2/50 text-xs text-fg-1 hover:bg-bg-2 transition-colors"
+              className={`flex items-center gap-2 px-2 py-2 text-[10px] ${status === 'error' ? 'text-red-300' : 'text-gray-400'}`}
+              title={syncLabel}
+              aria-label={syncLabel}
+              onClick={() => setMobileNavOpen(false)}
             >
-              <span className="ef-sidebar-sync-icon min-w-0 flex-1">
-                {/* 状态图标 */}
-                {status === 'not_logged_in' && (
-                  <>
-                    <CloudOff size={16} className="text-fg-2 shrink-0" />
-                    <span className="ef-sidebar-sync-text truncate">
-                      {t('syncStatus.notLoggedIn', '未登录同步账号')}
-                    </span>
-                  </>
-                )}
-                {status === 'disabled' && (
-                  <>
-                    <Cloud size={16} className="text-orange-400 shrink-0" />
-                    <span className="ef-sidebar-sync-text truncate">
-                      {t('syncStatus.disabled', '同步已关闭')}
-                    </span>
-                  </>
-                )}
-                {status === 'enabled' && (
-                  <>
-                    <Cloud size={16} className="text-green-500 shrink-0" />
-                    <span className="ef-sidebar-sync-text truncate">
-                      {lastSyncAt 
-                        ? t('syncStatus.lastSync', '同步于 {{time}}', { time: formatDistanceToNow(lastSyncAt) })
-                        : t('syncStatus.enabled', '同步已启用')
-                      }
-                    </span>
-                  </>
-                )}
-                {status === 'syncing' && (
-                  <>
-                    <Loader2 size={16} className="text-blue-400 animate-spin shrink-0" />
-                    <span className="ef-sidebar-sync-text truncate">
-                      {t('syncStatus.syncing', '正在同步...')}
-                    </span>
-                  </>
-                )}
-                {status === 'error' && (
-                  <>
-                    <AlertCircle size={16} className="text-red-400 shrink-0" />
-                    <span className="ef-sidebar-sync-text truncate text-red-400">
-                      {t('syncStatus.error', '连接异常')}
-                    </span>
-                  </>
-                )}
-              </span>
-              <ChevronRight
-                size={14}
-                className="ef-sidebar-sync-arrow text-fg-2 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+              <SyncIcon
+                size={15}
+                className={`shrink-0 ${status === 'syncing' ? 'animate-spin' : ''}`}
               />
+              <span className={`truncate ${sidebarText}`}>{syncLabel}</span>
             </NavLink>
           </div>
         </aside>
-
-        {/* 主内容区 */}
-        <main className="flex min-w-0 flex-1 flex-col gap-4">
-          {/* Header */}
-          <header className="relative flex items-center justify-between rounded-lg border border-border bg-bg-1 px-6 py-4 shadow-md overflow-hidden">
-            {/* 装饰背景 */}
-            <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
-              style={{
-                backgroundImage: `linear-gradient(
-                  -45deg,
-                  transparent 0%, transparent 40%,
-                  currentColor 40%, currentColor 50%,
-                  transparent 50%, transparent 90%,
-                  currentColor 90%, currentColor 100%
-                )`,
-                backgroundSize: '6px 6px',
-              }}
-            />
-            
-            <div className="relative min-w-0">
-              <h1 className="text-xl font-bold tracking-wide">
-                {getCurrentTitle()}
-              </h1>
-            </div>
-            
-            <div className="relative flex items-center gap-2">
-              {/* 主题切换按钮 - 带动画 */}
+        <main className="flex min-w-0 flex-1 flex-col">
+          <header className="flex min-h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-bg-1 px-4 py-2.5 lg:px-8">
+            <div className="flex items-center gap-3 whitespace-nowrap text-[11px] text-fg-2">
               <button
-                className={[
-                  'ef-theme-toggle group relative inline-flex items-center justify-center rounded-md',
-                  'text-fg-0 active:scale-[0.98] transition-all duration-200',
-                  themeToggleAnimating ? 'ef-theme-toggle--animating' : '',
-                ].join(' ')}
-                type="button"
-                onClick={handleThemeToggle}
-                aria-label={t('actions.toggleTheme')}
+                className="grid size-7 place-items-center sm:hidden"
+                aria-expanded={mobileNavOpen}
+                aria-label={t(mobileNavOpen ? 'workspace.closeNav' : 'workspace.openNav')}
+                onClick={() => setMobileNavOpen(!mobileNavOpen)}
               >
-                <span className="relative text-fg-1 group-hover:text-brand transition-colors">
-                  <span className={`absolute inset-0 flex items-center justify-center transition-all duration-300 ${theme === 'dark' ? 'opacity-100 rotate-0' : 'opacity-0 rotate-90'}`}>
-                    <Sun size={18} />
-                  </span>
-                  <span className={`flex items-center justify-center transition-all duration-300 ${theme === 'light' ? 'opacity-100 rotate-0' : 'opacity-0 -rotate-90'}`}>
-                    <Moon size={18} />
-                  </span>
-                </span>
+                {mobileNavOpen ? <X size={19} /> : <Menu size={19} />}
+              </button>
+              <span className="hidden sm:inline">{t('workspace.local')}</span>
+              <ChevronRight size={13} className="hidden sm:block" />
+              <strong className="font-medium text-fg-1">{t(current.label)}</strong>
+            </div>
+            <div className="flex min-w-0 items-center gap-3">
+              <label className="flex min-w-0 items-center gap-2 text-fg-1">
+                {accounts.length ? (
+                  <>
+                    <User size={15} className="hidden sm:block" />
+                    <select
+                      className="max-w-36 border border-border bg-bg-1 px-2 py-1.5 text-[11px] sm:max-w-60"
+                      aria-label={t('workspace.chooseAccount')}
+                      value={activeUid ?? ''}
+                      onChange={(event) => selectAccount(event.target.value)}
+                    >
+                      <option value="" disabled>
+                        {t('workspace.chooseAccount')}
+                      </option>
+                      {accounts.map((account) => (
+                        <option key={account.uid} value={account.uid}>
+                          {account.roles[0]?.nickName || account.roleId || account.uid} /{' '}
+                          {account.channelName}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                ) : (
+                  <NavLink className="inline-flex items-center gap-2 text-[11px]" to="/account">
+                    <UserPlus size={15} />
+                    <span>{t('account.addAccount')}</span>
+                  </NavLink>
+                )}
+              </label>
+              <button
+                className="grid size-8 shrink-0 place-items-center text-fg-1 hover:bg-bg-2"
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                aria-label={t('actions.toggleTheme')}
+                title={t('actions.toggleTheme')}
+              >
+                {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
               </button>
             </div>
           </header>
-
-          {/* 页面内容 */}
           <PageTransition
             locationKey={`${location.pathname}${location.search}${location.hash}`}
-            className="flex-1 overflow-auto"
+            className="min-h-0 flex-1 overflow-auto scroll-pt-6 [scrollbar-gutter:stable]"
           >
-            <Suspense fallback={<PageLoading />}>
-              {outlet}
-            </Suspense>
+            <div
+              className="mx-auto max-w-[1600px] px-4 pt-6 focus:outline-none sm:px-6 lg:px-8 lg:pt-8"
+              id="workspace-content"
+              tabIndex={-1}
+            >
+              <div className="relative mb-6 flex items-center justify-between gap-5 border-b-4 border-fg-0 pb-6 after:absolute after:-bottom-1 after:left-0 after:h-1 after:w-34 after:bg-brand max-sm:items-start">
+                <div>
+                  <span className="flex items-center gap-2 text-[10px] font-medium text-fg-1 before:size-1.5 before:rotate-45 before:bg-fg-0">
+                    {t('app.title')}
+                  </span>
+                  <h1 className="my-2 flex items-center gap-3 text-3xl font-black leading-snug tracking-tight lg:text-4xl">
+                    {location.pathname === '/stats' ? t('workspace.overview') : t(current.label)}
+                    <span
+                      className="font-display font-normal text-fg-2 opacity-45"
+                      aria-hidden="true"
+                    >
+                      //
+                    </span>
+                  </h1>
+                  <p className="text-xs leading-relaxed text-fg-2 max-sm:max-w-55 max-sm:text-[10px]">
+                    {t(`workspace.${current.hint}`)}
+                  </p>
+                </div>
+                {['/stats', '/records'].includes(location.pathname) ? (
+                  <div className="flex gap-2.5 pt-6 max-lg:flex-col-reverse max-sm:pt-6">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="whitespace-nowrap max-sm:hidden"
+                      icon={<ArrowDownToLine size={15} />}
+                      onClick={() => {
+                        void navigate('/settings#record-transfer');
+                      }}
+                    >
+                      {t('workspace.transfer')}
+                    </Button>
+                    <Button
+                      variant="accent"
+                      size="sm"
+                      className="whitespace-nowrap"
+                      icon={<RefreshCw size={15} />}
+                      onClick={() => {
+                        void navigate('/sync');
+                      }}
+                    >
+                      {t('workspace.fetch')}
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+              <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
+              <footer className="flex flex-wrap justify-between gap-3 py-6 text-[10px] text-fg-2">
+                <span>Endfield Gacha Helper</span>
+                <span>{t('app.subtitle')}</span>
+              </footer>
+            </div>
           </PageTransition>
         </main>
       </div>
-
-      {/* 全局更新提示（非打断式） */}
       <UpdateToast />
-
-      {/* 全局交互锁定遮罩（同步等长任务期间） */}
       <InteractionLockOverlay />
     </div>
   );
 }
-
 export default MainLayout;

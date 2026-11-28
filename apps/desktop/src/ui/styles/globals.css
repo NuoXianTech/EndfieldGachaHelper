@@ -1,23 +1,4 @@
-/* ============================================
-   全局样式入口文件
-   
-   样式模块说明：
-   - variables.css    : CSS 变量 / 设计令牌
-   - base.css         : 基础样式 / 重置
-   - animations.css   : 动画关键帧
-   - scrollbar.css    : 滚动条样式
-   - utilities.css    : 工具类
-   - components/      : 组件样式
-     - page-transitions.css : 页面切换动效
-     - theme-toggle.css     : 主题切换按钮
-     - stats-page.css       : 统计页面组件
-     - titlebar.css         : 窗口标题栏
-     - sidebar.css          : 侧边栏
-     - tray-menu.css        : 托盘菜单
-     - update-toast.css     : 更新提示
-   ============================================ */
-
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* 设计令牌 / CSS 变量 */
 @import './variables.css';
@@ -36,3 +17,6 @@
 
 /* 组件样式 */
 @import './components/index.css';
+
+@config '../../../tailwind.config.ts';
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));

@@ -1,17 +1,16 @@
+import { useAsyncResource } from './useAsyncResource';
 /**
  * Endfield API React Hooks
  */
 
 import { useState, useCallback, useEffect, useRef } from 'react';
-import type { 
-  BindingAccount, 
-  EndFieldCharPoolType, 
+import type {
+  BindingAccount,
+  EndFieldCharPoolType,
   GameAppInfo,
   GachaCategory,
 } from '@efgachahelper/shared';
-import { 
-  END_FIELD_CHAR_POOL_TYPES,
-} from '@efgachahelper/shared';
+import { END_FIELD_CHAR_POOL_TYPES } from '@efgachahelper/shared';
 import {
   grantAppToken,
   fetchBindingList,
@@ -44,10 +43,21 @@ import {
   type GachaRecord,
   type WeaponRecord,
 } from '../lib/storage';
-import { lockInteraction, unlockInteractionLock, updateInteractionLock } from './useInteractionLock';
+import {
+  lockInteraction,
+  unlockInteractionLock,
+  updateInteractionLock,
+} from './useInteractionLock';
 
 export type SyncProgress = {
-  status: 'idle' | 'authenticating' | 'fetching_bindings' | 'fetching_records' | 'done' | 'cancelled' | 'error';
+  status:
+    | 'idle'
+    | 'authenticating'
+    | 'fetching_bindings'
+    | 'fetching_records'
+    | 'done'
+    | 'cancelled'
+    | 'error';
   /** 当前同步的类别 */
   category?: GachaCategory;
   /** 当前同步的卡池类型 */
@@ -75,76 +85,79 @@ export function useAuth() {
   const [bindings, setBindings] = useState<BindingAccount[]>([]);
   const [endfieldApp, setEndfieldApp] = useState<GameAppInfo | null>(null);
 
-  const authenticate = useCallback(async (
-    token: string,
-    provider: 'hypergryph' | 'gryphline' = getAccountProviderPreference(),
-  ) => {
-    setLoading(true);
-    setError(null);
-    
-    try {
-      // 1. 获取 app_token
-      const appToken = await grantAppToken(token, { ...defaultOptions, provider });
-      saveAppToken(provider, appToken);
-      setAccountProviderPreference(provider);
+  const authenticate = useCallback(
+    async (
+      token: string,
+      provider: 'hypergryph' | 'gryphline' = getAccountProviderPreference(),
+    ) => {
+      setLoading(true);
+      setError(null);
 
-      // 2. 获取绑定列表
-      const bindingRes = await fetchBindingList(appToken, { ...defaultOptions, provider });
-      
-      if (bindingRes.status !== 0) {
-        throw new Error(bindingRes.msg || '获取绑定列表失败');
-      }
+      try {
+        // 1. 获取 app_token
+        const appToken = await grantAppToken(token, { ...defaultOptions, provider });
+        saveAppToken(provider, appToken);
+        setAccountProviderPreference(provider);
 
-      // 3. 找到终末地的绑定
-      const endfield = bindingRes.data?.list?.find((app) => app.appCode === 'endfield');
-      
-      if (!endfield || !endfield.bindingList?.length) {
-        throw new Error('未找到终末地账号绑定，请先在游戏中绑定账号');
-      }
+        // 2. 获取绑定列表
+        const bindingRes = await fetchBindingList(appToken, { ...defaultOptions, provider });
 
-      setEndfieldApp(endfield);
-      setBindings(endfield.bindingList);
-
-      // 4. 保存所有账号到本地（异步）
-      for (const binding of endfield.bindingList) {
-        await addAccountsFromBinding(binding, provider);
-      }
-
-      // 5. 设置默认选中的账号
-      const activeUid = getActiveUid();
-      const allRoleKeys = endfield.bindingList.flatMap((b) =>
-        (b.roles ?? []).map((r) => makeAccountKey(r.serverId, r.roleId, provider)),
-      );
-      const hasActive = !!activeUid && allRoleKeys.includes(activeUid);
-      const firstKey = allRoleKeys[0];
-      if (!hasActive && firstKey) {
-        setActiveUid(firstKey);
-      }
-
-      return endfield.bindingList;
-    } catch (err) {
-      console.error('[useAuth] Authentication error:', err);
-      let message = '认证失败';
-      if (err instanceof Error) {
-        // 处理常见错误
-        if (err.message.includes('grantAppToken failed')) {
-          message = 'Token 无效或已过期，请重新获取';
-        } else if (err.message.includes('fetchBindingList failed')) {
-          message = '无法获取绑定列表，请稍后重试';
-        } else if (err.message.includes('网络请求')) {
-          message = err.message;
-        } else if (err.message.includes('Failed to fetch') || err.message.includes('fetch')) {
-          message = '网络连接失败，请检查网络设置';
-        } else {
-          message = err.message;
+        if (bindingRes.status !== 0) {
+          throw new Error(bindingRes.msg || '获取绑定列表失败');
         }
+
+        // 3. 找到终末地的绑定
+        const endfield = bindingRes.data?.list?.find((app) => app.appCode === 'endfield');
+
+        if (!endfield || !endfield.bindingList?.length) {
+          throw new Error('未找到终末地账号绑定，请先在游戏中绑定账号');
+        }
+
+        setEndfieldApp(endfield);
+        setBindings(endfield.bindingList);
+
+        // 4. 保存所有账号到本地（异步）
+        for (const binding of endfield.bindingList) {
+          await addAccountsFromBinding(binding, provider);
+        }
+
+        // 5. 设置默认选中的账号
+        const activeUid = getActiveUid();
+        const allRoleKeys = endfield.bindingList.flatMap((b) =>
+          (b.roles ?? []).map((r) => makeAccountKey(r.serverId, r.roleId, provider)),
+        );
+        const hasActive = !!activeUid && allRoleKeys.includes(activeUid);
+        const firstKey = allRoleKeys[0];
+        if (!hasActive && firstKey) {
+          setActiveUid(firstKey);
+        }
+
+        return endfield.bindingList;
+      } catch (err) {
+        console.error('[useAuth] Authentication error:', err);
+        let message = '认证失败';
+        if (err instanceof Error) {
+          // 处理常见错误
+          if (err.message.includes('grantAppToken failed')) {
+            message = 'Token 无效或已过期，请重新获取';
+          } else if (err.message.includes('fetchBindingList failed')) {
+            message = '无法获取绑定列表，请稍后重试';
+          } else if (err.message.includes('网络请求')) {
+            message = err.message;
+          } else if (err.message.includes('Failed to fetch') || err.message.includes('fetch')) {
+            message = '网络连接失败，请检查网络设置';
+          } else {
+            message = err.message;
+          }
+        }
+        setError(message);
+        throw err;
+      } finally {
+        setLoading(false);
       }
-      setError(message);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   return {
     loading,
@@ -179,14 +192,15 @@ function getCharPoolTypeFromPoolId(poolId: string): EndFieldCharPoolType | null 
   }
 }
 
-
 /**
  * 构建已存在角色记录的 seqId 集合（按卡池类型分组）
  */
-async function buildExistingCharSeqIdsByPool(uid: string): Promise<Partial<Record<EndFieldCharPoolType, Set<string>>>> {
+async function buildExistingCharSeqIdsByPool(
+  uid: string,
+): Promise<Partial<Record<EndFieldCharPoolType, Set<string>>>> {
   const records = await getGachaRecords(uid);
   const result: Partial<Record<EndFieldCharPoolType, Set<string>>> = {};
-  
+
   for (const record of records) {
     const poolType = getCharPoolTypeFromPoolId(record.poolId);
     if (poolType) {
@@ -194,7 +208,7 @@ async function buildExistingCharSeqIdsByPool(uid: string): Promise<Partial<Recor
       set.add(record.seqId);
     }
   }
-  
+
   return result;
 }
 
@@ -205,15 +219,15 @@ async function buildExistingCharSeqIdsByPool(uid: string): Promise<Partial<Recor
 async function buildExistingWeaponSeqIds(uid: string): Promise<Set<string>> {
   const records = await getWeaponRecords(uid);
   const result = new Set<string>();
-  
+
   for (const record of records) {
     result.add(record.seqId);
   }
-  
+
   return result;
 }
 
-/** 
+/**
  * 官方类型列表返回前显示的预估卡池数量。
  */
 const TOTAL_POOLS = END_FIELD_CHAR_POOL_TYPES.length + 1;
@@ -266,14 +280,20 @@ export function useGachaSync() {
       }
       const hgUid = account ? getAccountHgUid(account) : null;
       if (!hgUid) {
-        setProgress({ status: 'error', error: '该账号缺少 hgUid 信息，请重新绑定 Token 以补全账号' });
+        setProgress({
+          status: 'error',
+          error: '该账号缺少 hgUid 信息，请重新绑定 Token 以补全账号',
+        });
         throw new Error('missing hgUid');
       }
 
       // 获取账号的 serverId（国服默认 '1'，国际服为 '2' 或 '3'）
       const serverId = account ? getAccountServerId(account) : null;
       if (!serverId) {
-        setProgress({ status: 'error', error: '该账号缺少 serverId 信息，请重新绑定 Token 以补全账号' });
+        setProgress({
+          status: 'error',
+          error: '该账号缺少 serverId 信息，请重新绑定 Token 以补全账号',
+        });
         throw new Error('missing serverId');
       }
 
@@ -281,12 +301,15 @@ export function useGachaSync() {
 
       // 1. 获取 u8_token
       setProgress({ status: 'authenticating' });
-      const u8Token = await fetchU8TokenByUid(hgUid, appToken, { ...options, signal: controller.signal });
+      const u8Token = await fetchU8TokenByUid(hgUid, appToken, {
+        ...options,
+        signal: controller.signal,
+      });
 
       // 2. 构建已存在记录的 seqId 集合（用于增量同步）
       const existingCharSeqIdsByPool = await buildExistingCharSeqIdsByPool(uid);
       const existingWeaponSeqIds = await buildExistingWeaponSeqIds(uid);
-      
+
       // 3. 拉取所有卡池记录（角色 + 武器）
       setProgress({
         status: 'fetching_records',
@@ -312,13 +335,17 @@ export function useGachaSync() {
         // 增量同步
         existingCharSeqIdsByPool,
         existingWeaponSeqIdsByPool: {
-          'E_WeaponGachaPoolType_All': existingWeaponSeqIds,
+          E_WeaponGachaPoolType_All: existingWeaponSeqIds,
         },
         // 进度回调
         onProgress: (category, poolType, poolIndex, totalPools, recordsFetched) => {
-          if (category === 'character') { characterPoolCount = totalPools; fetchedCharacters = recordsFetched; }
-          const currentPoolIndex = category === 'weapon' ? characterPoolCount + poolIndex : poolIndex;
-          
+          if (category === 'character') {
+            characterPoolCount = totalPools;
+            fetchedCharacters = recordsFetched;
+          }
+          const currentPoolIndex =
+            category === 'weapon' ? characterPoolCount + poolIndex : poolIndex;
+
           setProgress({
             status: 'fetching_records',
             category,
@@ -327,7 +354,8 @@ export function useGachaSync() {
             totalPools: category === 'weapon' ? characterPoolCount + totalPools : totalPools + 1,
             charRecordsFetched: fetchedCharacters,
             weaponRecordsFetched: category === 'weapon' ? recordsFetched : weaponAdded,
-            recordsFetched: category === 'character' ? recordsFetched : fetchedCharacters + recordsFetched,
+            recordsFetched:
+              category === 'character' ? recordsFetched : fetchedCharacters + recordsFetched,
           });
         },
       });
@@ -349,14 +377,18 @@ export function useGachaSync() {
 
       // Include saved records so an earlier metadata failure is retried even when
       // incremental sync brings no new pulls (including records restored from cloud).
-      const savedRecords = [...await getGachaRecords(uid), ...await getWeaponRecords(uid)];
-      const poolIds = new Set([...allRecords.poolIds, ...savedRecords.map(record => record.poolId)]);
-      for (const poolId of poolIds) await loadPoolConfig(poolId, getPoolContext(account), controller.signal);
+      const savedRecords = [...(await getGachaRecords(uid)), ...(await getWeaponRecords(uid))];
+      const poolIds = new Set([
+        ...allRecords.poolIds,
+        ...savedRecords.map((record) => record.poolId),
+      ]);
+      for (const poolId of poolIds)
+        await loadPoolConfig(poolId, getPoolContext(account), controller.signal);
       notifyStorageChange({ reason: 'poolMetadataUpdated' });
 
       const totalAdded = charAdded + weaponAdded;
-      setProgress({ 
-        status: 'done', 
+      setProgress({
+        status: 'done',
         failedPools: allRecords.failedPools,
         charRecordsFetched: charAdded,
         weaponRecordsFetched: weaponAdded,
@@ -384,7 +416,10 @@ export function useGachaSync() {
           } else {
             message = `获取同步凭证失败（HTTP ${err.status}），请稍后再试`;
           }
-        } else if (err.message.includes('网络请求失败') || err.message.includes('Failed to fetch')) {
+        } else if (
+          err.message.includes('网络请求失败') ||
+          err.message.includes('Failed to fetch')
+        ) {
           message = '网络连接失败，请检查网络设置';
         } else {
           message = err.message;
@@ -447,14 +482,12 @@ export function useAccounts() {
   }, []);
 
   const activeUid =
-    typeof window === 'undefined'
-      ? null
-      : ((localStorage.getItem('efgh.activeUid') ?? '') || null);
+    typeof window === 'undefined' ? null : (localStorage.getItem('efgh.activeUid') ?? '') || null;
 
   // 异步加载账号列表
   useEffect(() => {
     let mounted = true;
-    
+
     const loadAccounts = async () => {
       try {
         const data = await getAccounts();
@@ -502,69 +535,27 @@ export function useAccounts() {
  * 抽卡记录数据 Hook
  * 异步加载指定账号的记录
  */
-export function useGachaRecordsData(uid: string | null) {
-  const [gachaRecords, setGachaRecords] = useState<GachaRecord[]>([]);
-  const [weaponRecords, setWeaponRecords] = useState<WeaponRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  // 使用递增版本号来触发重新加载，而不是 Date.now()
-  const [version, setVersion] = useState(0);
+const EMPTY_GACHA_RECORDS: GachaRecord[] = [];
+const EMPTY_WEAPON_RECORDS: WeaponRecord[] = [];
 
-  // 订阅存储变更
+export function useGachaRecordsData(uid: string | null) {
+  const [version, setVersion] = useState(0);
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    
-    const handler = () => {
-      setVersion((v) => v + 1);
-    };
-    
+    const handler = () => setVersion((value) => value + 1);
     window.addEventListener(STORAGE_CHANGE_EVENT, handler);
     return () => window.removeEventListener(STORAGE_CHANGE_EVENT, handler);
   }, []);
-
-  // 异步加载记录
-  useEffect(() => {
-    let mounted = true;
-
-    const loadRecords = async () => {
-      if (!uid) {
-        if (mounted) {
-          setGachaRecords([]);
-          setWeaponRecords([]);
-          setLoading(false);
-        }
-        return;
-      }
-
-      try {
-        const [gacha, weapon] = await Promise.all([
-          getGachaRecords(uid),
-          getWeaponRecords(uid),
-        ]);
-        
-        if (mounted) {
-          setGachaRecords(gacha);
-          setWeaponRecords(weapon);
-          setLoading(false);
-        }
-      } catch (e) {
-        console.error('[useGachaRecordsData] Failed to load records:', e);
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    setLoading(true);
-    void loadRecords();
-
-    return () => {
-      mounted = false;
-    };
-  }, [uid, version]);
-
+  const load = useCallback(async () => {
+    const [gachaRecords, weaponRecords] = await Promise.all([
+      getGachaRecords(uid!),
+      getWeaponRecords(uid!),
+    ]);
+    return { gachaRecords, weaponRecords };
+  }, [uid]);
+  const resource = useAsyncResource(uid ? JSON.stringify([uid, version]) : null, load);
   return {
-    gachaRecords,
-    weaponRecords,
-    loading,
+    gachaRecords: resource.data?.gachaRecords ?? EMPTY_GACHA_RECORDS,
+    weaponRecords: resource.data?.weaponRecords ?? EMPTY_WEAPON_RECORDS,
+    loading: resource.loading,
   };
 }

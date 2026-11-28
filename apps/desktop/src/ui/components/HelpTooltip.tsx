@@ -25,7 +25,7 @@ function computeAutoPlacement(el: HTMLElement | null): HelpTooltipPlacement {
 
 export function HelpTooltip({ text, className, placement }: HelpTooltipProps) {
   const [open, setOpen] = useState(false);
-  const btnRef = useRef<HTMLButtonElement>(null);
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const [autoPlacement, setAutoPlacement] = useState<HelpTooltipPlacement>('top-start');
 
@@ -42,24 +42,22 @@ export function HelpTooltip({ text, className, placement }: HelpTooltipProps) {
   };
 
   useEffect(() => () => cancelClose(), []);
-  useEffect(() => {
-    if (!open || placement) return;
-    setAutoPlacement(computeAutoPlacement(btnRef.current));
-  }, [open, placement]);
 
   return (
     <>
       <button
-        ref={btnRef}
+        ref={setAnchor}
         type="button"
         aria-label={text}
         onMouseEnter={() => {
           cancelClose();
+          setAutoPlacement(computeAutoPlacement(anchor));
           setOpen(true);
         }}
         onMouseLeave={scheduleClose}
         onFocus={() => {
           cancelClose();
+          setAutoPlacement(computeAutoPlacement(anchor));
           setOpen(true);
         }}
         onBlur={scheduleClose}
@@ -80,7 +78,7 @@ export function HelpTooltip({ text, className, placement }: HelpTooltipProps) {
       <Popover
         open={open}
         onOpenChange={setOpen}
-        anchorEl={btnRef.current}
+        anchorEl={anchor}
         placement={placement ?? autoPlacement}
         offset={10}
         viewportPadding={16}
@@ -90,13 +88,17 @@ export function HelpTooltip({ text, className, placement }: HelpTooltipProps) {
         <div
           onMouseEnter={() => {
             cancelClose();
+            setAutoPlacement(computeAutoPlacement(anchor));
             setOpen(true);
           }}
           onMouseLeave={scheduleClose}
           className="px-3 py-2 text-xs text-fg-1 whitespace-nowrap"
         >
           <div className="flex items-start gap-2">
-            <AlertCircle size={14} className="mt-[1px] text-amber-400 shrink-0" />
+            <AlertCircle
+              size={14}
+              className="mt-[1px] text-amber-700 dark:text-amber-400 shrink-0"
+            />
             <span>{text}</span>
           </div>
         </div>

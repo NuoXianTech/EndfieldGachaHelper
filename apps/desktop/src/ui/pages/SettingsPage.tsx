@@ -2,8 +2,9 @@
  * 设置页面
  */
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeTextFile } from '@tauri-apps/plugin-fs';
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
@@ -57,15 +58,20 @@ type MessageState = {
 
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === '#record-transfer')
+      document.getElementById('record-transfer')?.scrollIntoView({ block: 'start' });
+  }, [hash]);
   const { activeUid, activeAccount, accounts } = useAccounts();
   const { gachaRecords, weaponRecords } = useGachaRecordsData(activeUid);
   const [message, setMessage] = useState<MessageState | null>(null);
   const [exporting, setExporting] = useState(false);
-  
+
   // 总记录数（异步加载）
   const [totalCharRecords, setTotalCharRecords] = useState(0);
   const [totalWeaponRecords, setTotalWeaponRecords] = useState(0);
-  
+
   // 加载总记录数
   useEffect(() => {
     const loadTotalRecords = async () => {
@@ -80,17 +86,19 @@ export function SettingsPage() {
     };
     void loadTotalRecords();
   }, [gachaRecords, weaponRecords]); // 当记录变化时重新加载
-  
+
   // 语言选择器状态
   const [langMenuOpen, setLangMenuOpen] = useState(false);
-  const langButtonRef = useRef<HTMLButtonElement>(null);
+  const [langButton, setLangButton] = useState<HTMLButtonElement | null>(null);
 
   // 清除记录确认弹窗
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
-  
+
   // 窗口关闭行为
-  const [closeBehavior, setCloseBehaviorState] = useState<CloseBehavior | null>(() => getCloseBehavior());
-  
+  const [closeBehavior, setCloseBehaviorState] = useState<CloseBehavior | null>(() =>
+    getCloseBehavior(),
+  );
+
   // 重置关闭行为
   const handleResetCloseBehavior = useCallback(() => {
     clearCloseBehavior();
@@ -99,13 +107,16 @@ export function SettingsPage() {
   }, [t]);
 
   // 切换语言
-  const handleLanguageChange = useCallback((langCode: string) => {
-    void i18n.changeLanguage(langCode);
-    setLangMenuOpen(false);
-  }, [i18n]);
+  const handleLanguageChange = useCallback(
+    (langCode: string) => {
+      void i18n.changeLanguage(langCode);
+      setLangMenuOpen(false);
+    },
+    [i18n],
+  );
 
   // 获取当前语言信息
-  const currentLang = LANGUAGES.find(l => l.code === i18n.language) || LANGUAGES[0];
+  const currentLang = LANGUAGES.find((l) => l.code === i18n.language) || LANGUAGES[0];
 
   // JSON 导出
   const handleExportJSON = useCallback(() => {
@@ -114,17 +125,17 @@ export function SettingsPage() {
       try {
         const data = await exportData();
         const fileName = `endfield-gacha-${new Date().toISOString().split('T')[0]}.endfieldgacha.json`;
-        
+
         // 使用 Tauri 对话框选择保存位置
         const filePath = await save({
           defaultPath: fileName,
           filters: [{ name: 'JSON', extensions: ['json', 'endfieldgacha.json'] }],
         });
-        
+
         if (filePath) {
           await writeTextFile(filePath, JSON.stringify(data, null, 2));
-          setMessage({ 
-            type: 'success', 
+          setMessage({
+            type: 'success',
             text: t('settings.exportSuccess'),
             filePath,
           });
@@ -145,19 +156,19 @@ export function SettingsPage() {
       try {
         const csvContent = await exportAllRecordsToCSV();
         const fileName = `endfield-gacha-${new Date().toISOString().split('T')[0]}.csv`;
-        
+
         // 使用 Tauri 对话框选择保存位置
         const filePath = await save({
           defaultPath: fileName,
           filters: [{ name: 'CSV', extensions: ['csv'] }],
         });
-        
+
         if (filePath) {
           // 添加 BOM 以支持 Excel 正确识别 UTF-8
           const bom = '\uFEFF';
           await writeTextFile(filePath, bom + csvContent);
-          setMessage({ 
-            type: 'success', 
+          setMessage({
+            type: 'success',
             text: t('settings.csvExportSuccess'),
             filePath,
           });
@@ -185,7 +196,7 @@ export function SettingsPage() {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,.endfieldgacha.json';
-    
+
     input.onchange = async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) return;
@@ -194,11 +205,11 @@ export function SettingsPage() {
         const text = await file.text();
         const data = JSON.parse(text) as ExportData;
         const result = await importData(data);
-        
+
         setMessage({
           type: 'success',
-          text: t('settings.importSuccess', { 
-            accounts: result.accounts, 
+          text: t('settings.importSuccess', {
+            accounts: result.accounts,
             records: result.charRecords + result.weaponRecords,
           }),
         });
@@ -215,7 +226,7 @@ export function SettingsPage() {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.csv';
-    
+
     input.onchange = async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) return;
@@ -223,7 +234,7 @@ export function SettingsPage() {
       try {
         const text = await file.text();
         const result = await importRecordsFromCSV(text);
-        
+
         if (result.errors.length > 0) {
           setMessage({
             type: 'error',
@@ -289,12 +300,21 @@ export function SettingsPage() {
           }`}
         >
           {message.type === 'success' ? (
-            <CheckCircle2 size={20} className="text-green-400 shrink-0 mt-0.5" />
+            <CheckCircle2
+              size={20}
+              className="text-green-700 dark:text-green-400 shrink-0 mt-0.5"
+            />
           ) : (
-            <AlertCircle size={20} className="text-red-400 shrink-0 mt-0.5" />
+            <AlertCircle size={20} className="text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
           )}
           <div className="flex-1 min-w-0">
-            <span className={message.type === 'success' ? 'text-green-400' : 'text-red-400'}>
+            <span
+              className={
+                message.type === 'success'
+                  ? 'text-green-700 dark:text-green-400'
+                  : 'text-red-700 dark:text-red-400'
+              }
+            >
               {message.text}
             </span>
             {/* 显示导出文件路径和打开文件夹按钮 */}
@@ -306,7 +326,9 @@ export function SettingsPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => { void handleOpenFolder(message.filePath!); }}
+                  onClick={() => {
+                    void handleOpenFolder(message.filePath!);
+                  }}
                   icon={<FolderOpen size={16} />}
                   className="shrink-0"
                 >
@@ -315,21 +337,18 @@ export function SettingsPage() {
               </div>
             )}
           </div>
-          <button
-            onClick={() => setMessage(null)}
-            className="text-fg-2 hover:text-fg-0 shrink-0"
-          >
+          <button onClick={() => setMessage(null)} className="text-fg-2 hover:text-fg-0 shrink-0">
             {t('common.dismiss')}
           </button>
         </div>
       )}
 
       {/* JSON 数据导出导入 */}
-      <Card>
+      <Card id="record-transfer">
         <CardHeader accent>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center">
-              <FileJson size={20} className="text-brand" />
+              <FileJson size={20} className="text-brand-ink" />
             </div>
             <div>
               <h2 className="text-lg font-bold">{t('settings.dataTitle')}</h2>
@@ -342,7 +361,7 @@ export function SettingsPage() {
             {/* 数据概览 */}
             <div className="grid grid-cols-3 gap-4">
               <div className="p-4 rounded-md bg-bg-2">
-                <div className="text-2xl font-bold text-brand">{accounts.length}</div>
+                <div className="text-2xl font-bold text-brand-ink">{accounts.length}</div>
                 <div className="text-sm text-fg-1">{t('settings.totalAccounts')}</div>
               </div>
               <div className="p-4 rounded-md bg-bg-2">
@@ -358,7 +377,7 @@ export function SettingsPage() {
             {/* JSON 导出导入按钮 */}
             <div className="space-y-2">
               <div className="text-sm font-medium text-fg-0 flex items-center gap-2">
-                <FileJson size={16} className="text-brand" />
+                <FileJson size={16} className="text-brand-ink" />
                 JSON {t('settings.format')}
               </div>
               <div className="flex gap-3">
@@ -412,7 +431,7 @@ export function SettingsPage() {
             <RecordTransferPanel account={activeAccount ?? undefined} onMessage={setMessage} />
 
             {/* 说明 */}
-            <div className="flex items-start gap-2 p-3 rounded-md bg-blue-500/10 text-sm text-blue-400">
+            <div className="flex items-start gap-2 p-3 rounded-md bg-blue-500/10 text-sm text-blue-700 dark:text-blue-400">
               <Info size={16} className="shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <div>{t('settings.dataInfo')}</div>
@@ -428,10 +447,12 @@ export function SettingsPage() {
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
-              <Trash2 size={20} className="text-red-400" />
+              <Trash2 size={20} className="text-red-700 dark:text-red-400" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-red-400">{t('settings.dangerZone')}</h2>
+              <h2 className="text-lg font-semibold text-red-700 dark:text-red-400">
+                {t('settings.dangerZone')}
+              </h2>
               <p className="text-sm text-fg-1">{t('settings.dangerDesc')}</p>
             </div>
           </div>
@@ -453,7 +474,7 @@ export function SettingsPage() {
                   variant="ghost"
                   onClick={handleClearRecords}
                   disabled={recordCount === 0}
-                  className="text-red-400 hover:bg-red-500/10"
+                  className="text-red-700 dark:text-red-400 hover:bg-red-500/10"
                   icon={<Trash2 size={18} />}
                 >
                   {t('settings.clearRecords')}
@@ -469,7 +490,7 @@ export function SettingsPage() {
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center">
-              <Languages size={20} className="text-blue-400" />
+              <Languages size={20} className="text-blue-700 dark:text-blue-400" />
             </div>
             <div>
               <h2 className="text-lg font-semibold">{t('settings.language')}</h2>
@@ -481,28 +502,28 @@ export function SettingsPage() {
           <div className="relative">
             <button
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-md border bg-bg-2 transition-all duration-200 ${
-                langMenuOpen 
-                  ? 'border-brand/50 bg-bg-3' 
+                langMenuOpen
+                  ? 'border-brand/50 bg-bg-3'
                   : 'border-border hover:border-brand/50 hover:bg-bg-3'
               }`}
               type="button"
-              ref={langButtonRef}
+              ref={setLangButton}
               onClick={() => setLangMenuOpen((v) => !v)}
               aria-expanded={langMenuOpen}
             >
               <span className="text-xl">{currentLang.flag}</span>
               <span className="flex-1 text-left font-medium">{currentLang.name}</span>
-              <ChevronDown 
-                size={18} 
-                className={`text-fg-2 transition-transform duration-200 ${langMenuOpen ? 'rotate-180' : ''}`} 
+              <ChevronDown
+                size={18}
+                className={`text-fg-2 transition-transform duration-200 ${langMenuOpen ? 'rotate-180' : ''}`}
               />
             </button>
-            
+
             {/* 语言选择下拉菜单：Portal 渲染，默认向下展开且不被遮挡 */}
             <Popover
               open={langMenuOpen}
               onOpenChange={setLangMenuOpen}
-              anchorEl={langButtonRef.current}
+              anchorEl={langButton}
               matchAnchorWidth
               placement="bottom-start"
             >
@@ -513,16 +534,14 @@ export function SettingsPage() {
                     type="button"
                     className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-colors ${
                       i18n.language === lang.code
-                        ? 'bg-brand/10 text-brand'
+                        ? 'bg-brand/10 text-brand-ink'
                         : 'text-fg-1 hover:bg-bg-2'
                     }`}
                     onClick={() => handleLanguageChange(lang.code)}
                   >
                     <span className="text-xl">{lang.flag}</span>
                     <span className="flex-1 text-left font-medium">{lang.name}</span>
-                    {i18n.language === lang.code && (
-                      <Check size={18} className="text-brand" />
-                    )}
+                    {i18n.language === lang.code && <Check size={18} className="text-brand-ink" />}
                   </button>
                 ))}
               </div>
@@ -536,7 +555,7 @@ export function SettingsPage() {
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center">
-              <Monitor size={20} className="text-purple-400" />
+              <Monitor size={20} className="text-purple-700 dark:text-purple-400" />
             </div>
             <div>
               <h2 className="text-lg font-semibold">{t('windowBehavior.title')}</h2>
@@ -551,12 +570,11 @@ export function SettingsPage() {
               <div>
                 <div className="font-medium">{t('windowBehavior.closeBehavior')}</div>
                 <div className="text-sm text-fg-2 mt-0.5">
-                  {closeBehavior === 'minimize' 
+                  {closeBehavior === 'minimize'
                     ? t('windowBehavior.minimizeToTray')
                     : closeBehavior === 'exit'
-                    ? t('windowBehavior.exitApp')
-                    : t('windowBehavior.askEveryTime')
-                  }
+                      ? t('windowBehavior.exitApp')
+                      : t('windowBehavior.askEveryTime')}
                 </div>
               </div>
               {closeBehavior && (
@@ -571,9 +589,9 @@ export function SettingsPage() {
                 </Button>
               )}
             </div>
-            
+
             {/* 说明 */}
-            <div className="flex items-start gap-2 p-3 rounded-md bg-purple-500/10 text-sm text-purple-400">
+            <div className="flex items-start gap-2 p-3 rounded-md bg-purple-500/10 text-sm text-purple-700 dark:text-purple-400">
               <Info size={16} className="shrink-0 mt-0.5" />
               <span>{t('windowBehavior.closeBehaviorDesc')}</span>
             </div>

@@ -51,25 +51,31 @@ export function ParticleBackground({
   const particleColor = color || (theme === 'dark' ? '#4fd1c5' : '#0d9488');
 
   // 创建粒子
-  const createParticle = useCallback((width: number, height: number): Particle => {
-    return {
-      x: Math.random() * width,
-      y: Math.random() * height,
-      size: minSize + Math.random() * (maxSize - minSize),
-      speedX: (Math.random() - 0.5) * maxSpeed * 2,
-      speedY: (Math.random() - 0.5) * maxSpeed * 2,
-      opacity: 0.1 + Math.random() * 0.6,
-      opacitySpeed: (Math.random() - 0.5) * 0.01,
-    };
-  }, [minSize, maxSize, maxSpeed]);
+  const createParticle = useCallback(
+    (width: number, height: number): Particle => {
+      return {
+        x: Math.random() * width,
+        y: Math.random() * height,
+        size: minSize + Math.random() * (maxSize - minSize),
+        speedX: (Math.random() - 0.5) * maxSpeed * 2,
+        speedY: (Math.random() - 0.5) * maxSpeed * 2,
+        opacity: 0.1 + Math.random() * 0.6,
+        opacitySpeed: (Math.random() - 0.5) * 0.01,
+      };
+    },
+    [minSize, maxSize, maxSpeed],
+  );
 
   // 初始化粒子
-  const initParticles = useCallback((width: number, height: number) => {
-    particlesRef.current = [];
-    for (let i = 0; i < particleCount; i++) {
-      particlesRef.current.push(createParticle(width, height));
-    }
-  }, [particleCount, createParticle]);
+  const initParticles = useCallback(
+    (width: number, height: number) => {
+      particlesRef.current = [];
+      for (let i = 0; i < particleCount; i++) {
+        particlesRef.current.push(createParticle(width, height));
+      }
+    },
+    [particleCount, createParticle],
+  );
 
   // 更新粒子位置
   const updateParticle = useCallback((particle: Particle, width: number, height: number) => {
@@ -90,72 +96,81 @@ export function ParticleBackground({
   }, []);
 
   // 绘制粒子
-  const drawParticle = useCallback((ctx: CanvasRenderingContext2D, particle: Particle) => {
-    ctx.beginPath();
-    ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
-    ctx.fillStyle = particleColor;
-    ctx.globalAlpha = particle.opacity;
-    ctx.fill();
-  }, [particleColor]);
+  const drawParticle = useCallback(
+    (ctx: CanvasRenderingContext2D, particle: Particle) => {
+      ctx.beginPath();
+      ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+      ctx.fillStyle = particleColor;
+      ctx.globalAlpha = particle.opacity;
+      ctx.fill();
+    },
+    [particleColor],
+  );
 
   // 绘制粒子连线
-  const drawConnections = useCallback((ctx: CanvasRenderingContext2D, particles: Particle[]) => {
-    for (let i = 0; i < particles.length; i++) {
-      const particleA = particles[i];
-      if (!particleA) continue;
-      
-      for (let j = i + 1; j < particles.length; j++) {
-        const particleB = particles[j];
-        if (!particleB) continue;
-        
-        const dx = particleA.x - particleB.x;
-        const dy = particleA.y - particleB.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
+  const drawConnections = useCallback(
+    (ctx: CanvasRenderingContext2D, particles: Particle[]) => {
+      for (let i = 0; i < particles.length; i++) {
+        const particleA = particles[i];
+        if (!particleA) continue;
 
-        if (distance < connectDistance) {
-          const opacity = (1 - distance / connectDistance) * 0.15;
-          ctx.beginPath();
-          ctx.moveTo(particleA.x, particleA.y);
-          ctx.lineTo(particleB.x, particleB.y);
-          ctx.strokeStyle = particleColor;
-          ctx.globalAlpha = opacity;
-          ctx.lineWidth = 0.5;
-          ctx.stroke();
+        for (let j = i + 1; j < particles.length; j++) {
+          const particleB = particles[j];
+          if (!particleB) continue;
+
+          const dx = particleA.x - particleB.x;
+          const dy = particleA.y - particleB.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          if (distance < connectDistance) {
+            const opacity = (1 - distance / connectDistance) * 0.15;
+            ctx.beginPath();
+            ctx.moveTo(particleA.x, particleA.y);
+            ctx.lineTo(particleB.x, particleB.y);
+            ctx.strokeStyle = particleColor;
+            ctx.globalAlpha = opacity;
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+          }
         }
       }
-    }
-  }, [particleColor, connectDistance]);
+    },
+    [particleColor, connectDistance],
+  );
 
   // 动画循环
-  const animate = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+  const animate = useCallback(
+    function drawFrame() {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
 
-    const { width, height } = canvas;
+      const { width, height } = canvas;
 
-    // 清空画布
-    ctx.clearRect(0, 0, width, height);
+      // 清空画布
+      ctx.clearRect(0, 0, width, height);
 
-    // 更新和绘制粒子
-    const particles = particlesRef.current;
-    
-    // 先绘制连线（在粒子下层）
-    if (connectParticles) {
-      drawConnections(ctx, particles);
-    }
+      // 更新和绘制粒子
+      const particles = particlesRef.current;
 
-    // 绘制粒子
-    for (const particle of particles) {
-      updateParticle(particle, width, height);
-      drawParticle(ctx, particle);
-    }
+      // 先绘制连线（在粒子下层）
+      if (connectParticles) {
+        drawConnections(ctx, particles);
+      }
 
-    ctx.globalAlpha = 1;
-    animationRef.current = requestAnimationFrame(animate);
-  }, [connectParticles, drawConnections, updateParticle, drawParticle]);
+      // 绘制粒子
+      for (const particle of particles) {
+        updateParticle(particle, width, height);
+        drawParticle(ctx, particle);
+      }
+
+      ctx.globalAlpha = 1;
+      animationRef.current = requestAnimationFrame(drawFrame);
+    },
+    [connectParticles, drawConnections, updateParticle, drawParticle],
+  );
 
   // 处理 canvas 大小
   useEffect(() => {
@@ -168,7 +183,7 @@ export function ParticleBackground({
 
       const { width, height } = parent.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
-      
+
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       canvas.style.width = `${width}px`;

@@ -1,12 +1,13 @@
+import { twMerge } from 'tailwind-merge';
 /**
  * 输入框组件
  * 基于设计系统圆角规范（Design Tokens）
- * 
+ *
  * 圆角: rounded-md (8px) - 与按钮保持一致
  */
 
 import type { InputHTMLAttributes, ReactNode } from 'react';
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 
 type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   label?: string | undefined;
@@ -18,12 +19,14 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
 };
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, labelRight, error, hint, icon, className = '', ...props }, ref) => {
+  ({ label, labelRight, error, hint, icon, className = '', id, ...props }, ref) => {
+    const generatedId = useId();
+    const inputId = id ?? generatedId;
     return (
       <div className="w-full">
         {label && (
           <div className="flex items-center justify-between gap-3 mb-1.5">
-            <label className="block text-sm font-medium text-fg-1">
+            <label htmlFor={inputId} className="block text-sm font-medium text-fg-1">
               {label}
             </label>
             {labelRight ? <div className="shrink-0">{labelRight}</div> : null}
@@ -31,13 +34,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         )}
         <div className="relative">
           {icon && (
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-2">
-              {icon}
-            </span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-2">{icon}</span>
           )}
           <input
+            id={inputId}
             ref={ref}
-            className={`
+            className={twMerge(`
               w-full rounded-md border bg-bg-2 px-4 py-2.5
               text-fg-0 placeholder:text-fg-2/60
               transition-all duration-200
@@ -46,19 +48,15 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               ${icon ? 'pl-10' : ''}
               ${error ? 'border-red-500 focus:ring-red-500/50' : 'border-border'}
               ${className}
-            `}
+            `)}
             {...props}
           />
         </div>
-        {error && (
-          <p className="mt-1.5 text-sm text-red-500">{error}</p>
-        )}
-        {hint && !error && (
-          <p className="mt-1.5 text-sm text-fg-2">{hint}</p>
-        )}
+        {error && <p className="mt-1.5 text-sm text-red-500">{error}</p>}
+        {hint && !error && <p className="mt-1.5 text-sm text-fg-2">{hint}</p>}
       </div>
     );
-  }
+  },
 );
 
 Input.displayName = 'Input';

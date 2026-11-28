@@ -1,16 +1,9 @@
-/**
- * 工业科幻风格按钮组件
- * 基于设计系统圆角规范（Design Tokens）
- * 
- * 圆角: rounded-md (8px) - 与卡片 (12px) 形成层次
- */
-
+import { twMerge } from 'tailwind-merge';
 import { forwardRef } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 type ButtonVariant = 'primary' | 'secondary' | 'accent' | 'ghost';
 type ButtonSize = 'sm' | 'md' | 'lg';
-
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
@@ -18,52 +11,17 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: ReactNode;
   children?: ReactNode;
 };
-
-const variantClasses: Record<ButtonVariant, string> = {
-  primary: `
-    bg-brand/12 text-fg-0
-    hover:bg-brand/18
-    active:bg-brand/22
-    border border-brand/35
-    shadow-sm shadow-brand/10
-    hover:shadow-md hover:shadow-brand/20
-    active:shadow-sm
-    after:ring-brand/25 hover:after:ring-brand/40
-  `,
-  secondary: `
-    bg-bg-2 text-fg-0 
-    hover:bg-bg-3
-    active:bg-bg-2
-    border border-border
-    hover:border-brand/25
-    shadow-sm shadow-black/5 dark:shadow-black/20
-    hover:shadow-md hover:shadow-black/10 dark:hover:shadow-black/30
-    after:ring-fg-2/10 hover:after:ring-brand/25
-  `,
-  accent: `
-    bg-brand text-accent-btn-text font-semibold
-    hover:bg-brand-hover 
-    active:bg-brand-active
-    border border-brand/35
-    border-l-4 border-l-yellow-600
-    shadow-md shadow-brand/25
-    hover:shadow-lg hover:shadow-brand/35
-    active:shadow-md
-    after:ring-white/10 hover:after:ring-white/20
-  `,
-  ghost: `
-    bg-transparent text-fg-1
-    hover:bg-bg-2
-    active:bg-bg-3
-    after:ring-fg-2/0 hover:after:ring-fg-2/10
-  `,
-};
-
-const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-sm gap-1.5',
-  md: 'px-4 py-2.5 text-base gap-2',
-  lg: 'px-6 py-3.5 text-lg gap-2.5',
-};
+const variants = {
+  primary: 'bg-fg-0 text-bg-1 border border-fg-0 hover:opacity-85',
+  secondary: 'bg-bg-1 text-fg-1 border border-border hover:bg-bg-2',
+  accent: 'bg-brand text-accent-btn-text border border-brand hover:bg-brand-hover font-semibold',
+  ghost: 'bg-transparent text-fg-1 border border-transparent hover:bg-bg-2',
+} satisfies Record<ButtonVariant, string>;
+const sizes = {
+  sm: 'px-3 py-2 text-xs gap-1.5',
+  md: 'px-4 py-2.5 text-sm gap-2',
+  lg: 'px-6 py-3 text-base gap-2.5',
+} satisfies Record<ButtonSize, string>;
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
@@ -74,70 +32,33 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     children,
     className = '',
     disabled,
+    type = 'button',
     ...props
   },
-  ref
+  ref,
 ) {
-  const isDisabled = disabled || loading;
-
   return (
     <button
       ref={ref}
-      className={`
-        group relative inline-flex items-center justify-center
-        rounded-md
-        font-medium
-        outline-none
-        transition-[transform,box-shadow,background-color,border-color,color,opacity] duration-200 ease-out
-        motion-reduce:transition-none
-        hover:-translate-y-[1px]
-        active:translate-y-0 active:scale-[0.99]
-        disabled:hover:translate-y-0 disabled:active:scale-100
-        focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:ring-offset-2 focus-visible:ring-offset-bg-0
-        disabled:opacity-50 disabled:cursor-not-allowed
-        before:content-[''] before:absolute before:inset-0 before:rounded-md before:pointer-events-none
-        before:bg-gradient-to-b before:from-white/18 before:to-transparent
-        before:opacity-0 hover:before:opacity-100
-        before:transition-opacity before:duration-200
-        motion-reduce:before:transition-none
-        after:content-[''] after:absolute after:inset-0 after:rounded-md after:pointer-events-none
-        after:ring-1 after:ring-transparent after:transition-[box-shadow] after:duration-200
-        motion-reduce:after:transition-none
-        ${variantClasses[variant]}
-        ${sizeClasses[size]}
-        ${className}
-      `}
-      disabled={isDisabled}
+      type={type}
+      className={twMerge(
+        `data-[variant=accent]:rounded-none data-[variant=accent]:[clip-path:polygon(0_0,100%_0,100%_78%,94%_100%,0_100%)] focus-visible:outline-2 focus-visible:outline-fg-1 focus-visible:outline-offset-3 inline-flex items-center justify-center rounded-sm font-medium transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`,
+      )}
+      data-variant={variant}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...props}
     >
-      {/* 斜纹装饰背景 */}
-      <span
-        className="absolute inset-0 opacity-[0.06] group-hover:opacity-[0.09] pointer-events-none rounded-md transition-opacity duration-200 motion-reduce:transition-none"
-        style={{
-          backgroundImage: `linear-gradient(
-            -45deg,
-            transparent 0%,
-            transparent 40%,
-            currentColor 40%,
-            currentColor 50%,
-            transparent 50%,
-            transparent 90%,
-            currentColor 90%,
-            currentColor 100%
-          )`,
-          backgroundSize: '6px 6px',
-        }}
-      />
-
       {loading ? (
-        <span className="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full" />
+        <span
+          className="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full"
+          aria-hidden="true"
+        />
       ) : icon ? (
         <span className="shrink-0">{icon}</span>
       ) : null}
-
-      {children && <span className="relative">{children}</span>}
+      {children}
     </button>
   );
 });
-
 export default Button;

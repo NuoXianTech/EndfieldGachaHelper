@@ -1,9 +1,11 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { workspaceMessages } from './workspace';
 
 const resources = {
   'zh-CN': {
     translation: {
+      workspace: workspaceMessages['zh-CN'],
       app: {
         title: '终末地抽卡助手',
         subtitle: '本地优先 · 可选云同步',
@@ -180,7 +182,8 @@ const resources = {
         dangerZoneDesc: '以下操作不可撤销，请谨慎操作',
         deleteAllData: '删除所有云端数据',
         deleteAllTitle: '删除所有云端数据',
-        deleteAllDesc: '此操作将永久删除您在云端的所有抽卡记录和游戏账号数据。此操作不可撤销！本地数据不受影响。',
+        deleteAllDesc:
+          '此操作将永久删除您在云端的所有抽卡记录和游戏账号数据。此操作不可撤销！本地数据不受影响。',
         confirmDelete: '确认删除',
         deleting: '删除中...',
         deleteSuccess: '已删除 {{accounts}} 个账号, {{records}} 条记录',
@@ -189,7 +192,8 @@ const resources = {
         deleteAccountWarning: '注销账号将永久删除您的同步账号，此操作无法恢复',
         deleteAccount: '注销账号',
         deleteAccountTitle: '注销账号',
-        deleteAccountDesc: '此操作将永久删除您的同步账号及所有云端数据（包括游戏账号和抽卡记录）。此操作不可撤销！注销后将自动退出登录。',
+        deleteAccountDesc:
+          '此操作将永久删除您的同步账号及所有云端数据（包括游戏账号和抽卡记录）。此操作不可撤销！注销后将自动退出登录。',
         confirmDeleteAccount: '确认注销',
         deletingAccount: '注销中...',
       },
@@ -451,7 +455,8 @@ const resources = {
             remainingSessions: '还差 {{count}} 次',
             cumulativeRewardsTitle: '累计奖励',
             next: '下一次',
-            cumulativeExplain: '说明：按十连申领次数计数（第10次箱子、第18次赠礼，之后每16次循环）。',
+            cumulativeExplain:
+              '说明：按十连申领次数计数（第10次箱子、第18次赠礼，之后每16次循环）。',
             recentTitle: '申领记录',
             noRecords: '暂无记录',
             sessionNo: '第 {{no}} 次申领',
@@ -605,7 +610,8 @@ const resources = {
         dataInfo: 'JSON 格式包含完整数据，可用于备份和恢复',
         csvInfo: 'CSV 格式适合在 Excel 中查看，也可重新导入本软件',
         compatTitle: 'endfield-gacha 兼容',
-        compatInfo: '导出当前账号的抽卡记录。原始 JSON 和 XLSX 导入当前账号；带账号信息的 JSON 按文件中的账号导入。',
+        compatInfo:
+          '导出当前账号的抽卡记录。原始 JSON 和 XLSX 导入当前账号；带账号信息的 JSON 按文件中的账号导入。',
         compatAccount: '当前账号：{{name}}',
         compatNoAccount: '未选择（仅可导入带账号信息的 JSON）',
         compatImportFile: '选择 endfield-gacha 数据文件',
@@ -613,9 +619,12 @@ const resources = {
         compatImportJSON: '导入兼容 JSON',
         compatExportXLSX: '导出兼容 XLSX',
         compatImportXLSX: '导入兼容 XLSX',
-        compatExcelInfo: 'XLSX 沿用原项目的两个工作表和八列字段，时间按本机时区处理，物品 ID 按卡池资料匹配。JSON 可额外保留卡池版本等记录字段；奖励条目和重构累计次数不作为抽卡记录导入。',
-        compatImportSuccess: '导入完成：新增 {{characters}} 条干员、{{weapons}} 条武器记录，跳过 {{duplicates}} 条重复记录、{{rewards}} 条奖励。',
-        compatFailed: '操作未完成，请检查文件格式或磁盘状态。若导入中断，可重试，已写入记录会自动去重。',
+        compatExcelInfo:
+          'XLSX 沿用原项目的两个工作表和八列字段，时间按本机时区处理，物品 ID 按卡池资料匹配。JSON 可额外保留卡池版本等记录字段；奖励条目和重构累计次数不作为抽卡记录导入。',
+        compatImportSuccess:
+          '导入完成：新增 {{characters}} 条干员、{{weapons}} 条武器记录，跳过 {{duplicates}} 条重复记录、{{rewards}} 条奖励。',
+        compatFailed:
+          '操作未完成，请检查文件格式或磁盘状态。若导入中断，可重试，已写入记录会自动去重。',
         transferErrors: {
           invalidFormat: '文件不符合 endfield-gacha 数据格式',
           invalidRecord: '记录字段无效，请检查所示位置',
@@ -651,7 +660,8 @@ const resources = {
         licenseType: 'Apache License 2.0',
         licenseDesc: '本项目基于 Apache License 2.0 协议开源',
         viewLicense: '查看完整许可证',
-        disclaimer: '本工具为非官方第三方工具，与鹰角网络无关。使用本工具所产生的任何风险由用户自行承担。',
+        disclaimer:
+          '本工具为非官方第三方工具，与鹰角网络无关。使用本工具所产生的任何风险由用户自行承担。',
         supportAuthor: '打赏作者',
         supportAuthorDesc: '如果这个工具对你有帮助，可以请作者喝杯咖啡~',
         scanToSupport: '微信扫码打赏',
@@ -671,6 +681,7 @@ const resources = {
   },
   'en-US': {
     translation: {
+      workspace: workspaceMessages['en-US'],
       app: {
         title: 'Endfield Gacha Helper',
         subtitle: 'Local-first · Optional cloud sync',
@@ -831,7 +842,8 @@ const resources = {
         lastSync: 'Last sync',
         neverSynced: 'Never synced',
         logoutTitle: 'Log Out',
-        logoutDesc: 'After logging out, your synced data will remain in the cloud. You can log back in anytime to continue syncing.',
+        logoutDesc:
+          'After logging out, your synced data will remain in the cloud. You can log back in anytime to continue syncing.',
         logout: 'Log Out',
         welcomeTitle: 'Enable Cloud Sync',
         welcomeDesc: 'Log in to sync your gacha records to the cloud, accessible from any device',
@@ -843,22 +855,26 @@ const resources = {
         featureBackup: 'Cloud Backup',
         featureBackupDesc: 'Prevent data loss, restore anytime',
         featurePrivacy: 'Privacy Protection',
-        featurePrivacyDesc: 'We never upload your account token; only locally analyzed gacha data is synced',
+        featurePrivacyDesc:
+          'We never upload your account token; only locally analyzed gacha data is synced',
         // Delete all cloud data
         dangerZone: 'Danger Zone',
         dangerZoneDesc: 'The following operations are irreversible. Please proceed with caution.',
         deleteAllData: 'Delete All Cloud Data',
         deleteAllTitle: 'Delete All Cloud Data',
-        deleteAllDesc: 'This will permanently delete all your gacha records and game account data from the cloud. This action cannot be undone! Local data will not be affected.',
+        deleteAllDesc:
+          'This will permanently delete all your gacha records and game account data from the cloud. This action cannot be undone! Local data will not be affected.',
         confirmDelete: 'Confirm Delete',
         deleting: 'Deleting...',
         deleteSuccess: 'Deleted {{accounts}} accounts, {{records}} records',
         deleteFailed: 'Delete failed',
         // Delete account
-        deleteAccountWarning: 'Deleting your account will permanently remove your sync account. This action cannot be undone.',
+        deleteAccountWarning:
+          'Deleting your account will permanently remove your sync account. This action cannot be undone.',
         deleteAccount: 'Delete Account',
         deleteAccountTitle: 'Delete Account',
-        deleteAccountDesc: 'This will permanently delete your sync account and all cloud data (including game accounts and gacha records). This action cannot be undone! You will be logged out automatically.',
+        deleteAccountDesc:
+          'This will permanently delete your sync account and all cloud data (including game accounts and gacha records). This action cannot be undone! You will be logged out automatically.',
         confirmDeleteAccount: 'Confirm Delete',
         deletingAccount: 'Deleting...',
       },
@@ -905,7 +921,7 @@ const resources = {
         noAccountTip: 'Click to add account',
         tokenLabel: 'Account Token',
         tokenPlaceholder: 'Enter token from {{providerName}}',
-        tokenHint: 'This token is only used to fetch gacha records and won\'t be stored or uploaded',
+        tokenHint: "This token is only used to fetch gacha records and won't be stored or uploaded",
         addButton: 'Add Account',
         howToGetToken: 'How to get token?',
         providerNameHypergryph: 'HyperGryph',
@@ -1069,8 +1085,10 @@ const resources = {
         rarityDistDescWeapon: 'Weapon pull ratio by rarity',
         units: 'items',
         ui: {
-          otherPoolPityHint: 'Showing local records only. Cumulative pity counts for this banner type are not available yet.',
-          missingPoolMetadata: 'Banner details are unavailable. This banner is excluded from UP/off-banner counts. Sync online to retry.',
+          otherPoolPityHint:
+            'Showing local records only. Cumulative pity counts for this banner type are not available yet.',
+          missingPoolMetadata:
+            'Banner details are unavailable. This banner is excluded from UP/off-banner counts. Sync online to retry.',
           poolTabs: {
             other: 'Other banners',
             special: 'Limited',
@@ -1119,7 +1137,8 @@ const resources = {
             remainingSessions: '{{count}} more',
             cumulativeRewardsTitle: 'Cumulative rewards',
             next: 'Next',
-            cumulativeExplain: 'Note: counts by 10-pull claims (10th: box, 18th: gift, then every 16 claims).',
+            cumulativeExplain:
+              'Note: counts by 10-pull claims (10th: box, 18th: gift, then every 16 claims).',
             recentTitle: 'Claim Records',
             noRecords: 'No records',
             sessionNo: 'Claim #{{no}}',
@@ -1177,7 +1196,8 @@ const resources = {
             upLastWasOffHint: '✗ Last 6★ was off-banner: UP guaranteed (hard pity)',
             currentStreak: 'Pulls since last 6★',
             inheritTitle: '6★/5★ pity carries over within Special Recruitment',
-            upRule: 'UP hard pity (120 pulls) only applies to this pool and resets when the banner ends',
+            upRule:
+              'UP hard pity (120 pulls) only applies to this pool and resets when the banner ends',
             freeNotCounted: 'Free pulls do not count towards pity',
           },
         },
@@ -1208,7 +1228,8 @@ const resources = {
         participateDesc: 'Your gacha data will be included in the rankings when enabled',
         hideUidLabel: 'Hide UID',
         hideUidDesc: 'Only show last 4 digits of UID on the leaderboard',
-        settingsNote: 'Note: Leaderboard data updates every 5 minutes. Setting changes will take effect after the next update.',
+        settingsNote:
+          'Note: Leaderboard data updates every 5 minutes. Setting changes will take effect after the next update.',
       },
       // About page
       about: {
@@ -1224,7 +1245,8 @@ const resources = {
         toastAvailableTitle: 'New version available',
         toastAvailableDesc: '{{version}} is available',
         toastDownloadingTitle: 'Downloading update…',
-        toastDownloadingDesc: 'Please wait. The app will automatically restart and install when ready.',
+        toastDownloadingDesc:
+          'Please wait. The app will automatically restart and install when ready.',
         toastReadyTitle: 'Update ready',
         toastReadyDesc: 'Restart to finish updating',
         toastViewDetails: 'View details',
@@ -1242,7 +1264,8 @@ const resources = {
         downloadHint: 'The app will automatically restart and install when ready',
         recheck: 'Re-check',
         tipTitle: 'Tip',
-        tipBody: 'The app checks on startup and every 12 hours; updates will be shown in a bottom-right notification.',
+        tipBody:
+          'The app checks on startup and every 12 hours; updates will be shown in a bottom-right notification.',
       },
       // Settings page
       settings: {
@@ -1265,12 +1288,14 @@ const resources = {
         csvExportSuccess: 'CSV exported successfully',
         exportError: 'Export failed, please retry',
         importSuccess: 'Imported: {{accounts}} accounts, {{records}} new records',
-        csvImportSuccess: 'CSV imported: {{charRecords}} character records, {{weaponRecords}} weapon records',
+        csvImportSuccess:
+          'CSV imported: {{charRecords}} character records, {{weaponRecords}} weapon records',
         importError: 'Import failed, please check file format',
         dataInfo: 'JSON format contains complete data for backup and restore',
         csvInfo: 'CSV format is suitable for viewing in Excel, and can be re-imported',
         compatTitle: 'endfield-gacha compatibility',
-        compatInfo: 'Export the current account. Raw JSON and XLSX import into the current account; JSON with account metadata uses the account in the file.',
+        compatInfo:
+          'Export the current account. Raw JSON and XLSX import into the current account; JSON with account metadata uses the account in the file.',
         compatAccount: 'Current account: {{name}}',
         compatNoAccount: 'None (only JSON with account metadata can be imported)',
         compatImportFile: 'Choose an endfield-gacha data file',
@@ -1278,15 +1303,19 @@ const resources = {
         compatImportJSON: 'Import compatible JSON',
         compatExportXLSX: 'Export compatible XLSX',
         compatImportXLSX: 'Import compatible XLSX',
-        compatExcelInfo: 'XLSX uses the original two sheets and eight columns. Times use this computer’s time zone; item IDs are resolved from pool metadata. JSON also preserves record fields such as pool versions. Rewards and cumulative rerun counts are not imported as pulls.',
-        compatImportSuccess: 'Imported {{characters}} character and {{weapons}} weapon records; skipped {{duplicates}} duplicates and {{rewards}} rewards.',
-        compatFailed: 'Operation incomplete. Check the file format and disk. Interrupted imports can be retried; saved records are deduplicated.',
+        compatExcelInfo:
+          'XLSX uses the original two sheets and eight columns. Times use this computer’s time zone; item IDs are resolved from pool metadata. JSON also preserves record fields such as pool versions. Rewards and cumulative rerun counts are not imported as pulls.',
+        compatImportSuccess:
+          'Imported {{characters}} character and {{weapons}} weapon records; skipped {{duplicates}} duplicates and {{rewards}} rewards.',
+        compatFailed:
+          'Operation incomplete. Check the file format and disk. Interrupted imports can be retried; saved records are deduplicated.',
         transferErrors: {
           invalidFormat: 'Not a supported endfield-gacha file',
           invalidRecord: 'Invalid record field at the indicated location',
           targetRequired: 'This file has no account metadata. Select the target account first',
           accountMismatch: 'Account mismatch; operation stopped',
-          missingItem: 'Cannot uniquely resolve the item. Update pool metadata or use the original JSON',
+          missingItem:
+            'Cannot uniquely resolve the item. Update pool metadata or use the original JSON',
           conflict: 'Conflicting records share a sequence ID. Nothing was imported',
           writeFailed: 'Some records were not saved. Check the disk and retry',
         },
@@ -1296,7 +1325,8 @@ const resources = {
         clearCurrentTitle: 'Clear Current Account Records',
         clearCurrentDesc: 'Clear all gacha records for {{name}} ({{count}} records)',
         clearRecords: 'Clear Records',
-        confirmClear: 'Are you sure to clear all gacha records for current account? This action cannot be undone.',
+        confirmClear:
+          'Are you sure to clear all gacha records for current account? This action cannot be undone.',
         clearSuccess: 'Records cleared',
         about: 'About',
         aboutDesc: 'Endfield Gacha Helper',
@@ -1310,13 +1340,15 @@ const resources = {
         ossCoreFramework: 'Core Framework',
         ossUILibs: 'UI Components',
         ossUtils: 'Utilities',
-        ossNotice: 'All open source projects above are licensed under their respective licenses. See project source code for complete dependency list and license details.',
+        ossNotice:
+          'All open source projects above are licensed under their respective licenses. See project source code for complete dependency list and license details.',
         license: 'License',
         licenseLabel: 'License',
         licenseType: 'Apache License 2.0',
         licenseDesc: 'This project is open source under Apache License 2.0',
         viewLicense: 'View Full License',
-        disclaimer: 'This is an unofficial third-party tool, not affiliated with HyperGryph. Use at your own risk.',
+        disclaimer:
+          'This is an unofficial third-party tool, not affiliated with HyperGryph. Use at your own risk.',
         supportAuthor: 'Support Author',
         supportAuthorDesc: 'If you find this tool helpful, consider buying the author a coffee~',
         scanToSupport: 'Scan WeChat to support',
@@ -1336,6 +1368,7 @@ const resources = {
   },
   'ja-JP': {
     translation: {
+      workspace: workspaceMessages['ja-JP'],
       app: {
         title: 'エンドフィールド ガチャヘルパー',
         subtitle: 'ローカル優先 · クラウド同期（任意）',
@@ -1509,22 +1542,26 @@ const resources = {
         featureBackup: 'クラウドバックアップ',
         featureBackupDesc: 'データ消失に備え、いつでも復元できます',
         featurePrivacy: 'プライバシー保護',
-        featurePrivacyDesc: 'アカウントトークンはアップロードせず、端末で解析済みのデータのみ同期します',
+        featurePrivacyDesc:
+          'アカウントトークンはアップロードせず、端末で解析済みのデータのみ同期します',
         // 全クラウドデータを削除
         dangerZone: '危険な操作',
         dangerZoneDesc: '以下の操作は取り消せません。慎重に操作してください。',
         deleteAllData: '全クラウドデータを削除',
         deleteAllTitle: '全クラウドデータを削除',
-        deleteAllDesc: 'この操作により、クラウド上のすべてのガチャ記録とゲームアカウントデータが完全に削除されます。この操作は取り消せません！ローカルデータには影響しません。',
+        deleteAllDesc:
+          'この操作により、クラウド上のすべてのガチャ記録とゲームアカウントデータが完全に削除されます。この操作は取り消せません！ローカルデータには影響しません。',
         confirmDelete: '削除を確認',
         deleting: '削除中...',
         deleteSuccess: '{{accounts}} アカウント、{{records}} 件のレコードを削除しました',
         deleteFailed: '削除に失敗しました',
         // アカウント削除
-        deleteAccountWarning: 'アカウントを削除すると、同期アカウントが完全に削除されます。この操作は取り消せません。',
+        deleteAccountWarning:
+          'アカウントを削除すると、同期アカウントが完全に削除されます。この操作は取り消せません。',
         deleteAccount: 'アカウントを削除',
         deleteAccountTitle: 'アカウントを削除',
-        deleteAccountDesc: 'この操作により、同期アカウントとすべてのクラウドデータ（ゲームアカウントとガチャ記録を含む）が完全に削除されます。この操作は取り消せません！削除後、自動的にログアウトされます。',
+        deleteAccountDesc:
+          'この操作により、同期アカウントとすべてのクラウドデータ（ゲームアカウントとガチャ記録を含む）が完全に削除されます。この操作は取り消せません！削除後、自動的にログアウトされます。',
         confirmDeleteAccount: '削除を確認',
         deletingAccount: '削除中...',
       },
@@ -1735,8 +1772,10 @@ const resources = {
         rarityDistDescWeapon: '武器のレア別割合',
         units: '件',
         ui: {
-          otherPoolPityHint: 'ローカル記録のみ表示しています。このスカウトの累計保証回数には未対応です。',
-          missingPoolMetadata: 'スカウト情報を取得できません。UP・すり抜けの集計対象外です。オンラインで再同期してください。',
+          otherPoolPityHint:
+            'ローカル記録のみ表示しています。このスカウトの累計保証回数には未対応です。',
+          missingPoolMetadata:
+            'スカウト情報を取得できません。UP・すり抜けの集計対象外です。オンラインで再同期してください。',
           poolTabs: {
             other: 'その他のスカウト',
             special: '限定',
@@ -1785,7 +1824,8 @@ const resources = {
             remainingSessions: 'あと {{count}} 回',
             cumulativeRewardsTitle: '累計報酬',
             next: '次',
-            cumulativeExplain: '注：10連申請回数でカウント（10回目：箱、18回目：ギフト、その後は16回ごと）。',
+            cumulativeExplain:
+              '注：10連申請回数でカウント（10回目：箱、18回目：ギフト、その後は16回ごと）。',
             recentTitle: '申請記録',
             noRecords: '記録なし',
             sessionNo: '第 {{no}} 回申請',
@@ -1874,7 +1914,8 @@ const resources = {
         participateDesc: '有効にするとガチャデータがランキングに反映されます',
         hideUidLabel: 'UIDを隠す',
         hideUidDesc: 'ランキングでUIDの下4桁のみ表示',
-        settingsNote: '注意：ランキングデータは5分ごとに更新されます。設定変更は次の更新後に反映されます。',
+        settingsNote:
+          '注意：ランキングデータは5分ごとに更新されます。設定変更は次の更新後に反映されます。',
       },
       // About page
       about: {
@@ -1890,7 +1931,8 @@ const resources = {
         toastAvailableTitle: '新しいバージョンがあります',
         toastAvailableDesc: '{{version}} が利用可能です',
         toastDownloadingTitle: '更新をダウンロード中…',
-        toastDownloadingDesc: 'しばらくお待ちください。準備ができ次第、自動的に再起動してインストールされます。',
+        toastDownloadingDesc:
+          'しばらくお待ちください。準備ができ次第、自動的に再起動してインストールされます。',
         toastReadyTitle: '更新の準備ができました',
         toastReadyDesc: '再起動して更新を完了します',
         toastViewDetails: '詳細を見る',
@@ -1936,7 +1978,8 @@ const resources = {
         dataInfo: 'JSON形式は完全なデータを含み、バックアップ/復元に利用できます',
         csvInfo: 'CSVはExcel等で閲覧しやすく、再インポートも可能です',
         compatTitle: 'endfield-gacha 互換',
-        compatInfo: '現在のアカウントを書き出します。通常の JSON と XLSX は現在のアカウントに、アカウント情報付き JSON はファイル内のアカウントに取り込みます。',
+        compatInfo:
+          '現在のアカウントを書き出します。通常の JSON と XLSX は現在のアカウントに、アカウント情報付き JSON はファイル内のアカウントに取り込みます。',
         compatAccount: '現在のアカウント：{{name}}',
         compatNoAccount: '未選択（アカウント情報付き JSON のみ取り込み可能）',
         compatImportFile: 'endfield-gacha データファイルを選択',
@@ -1944,15 +1987,19 @@ const resources = {
         compatImportJSON: '互換 JSON を取り込み',
         compatExportXLSX: '互換 XLSX を書き出し',
         compatImportXLSX: '互換 XLSX を取り込み',
-        compatExcelInfo: 'XLSX は元の2シート・8列形式です。時刻は本機のタイムゾーンを使い、アイテム ID はプール情報から照合します。JSON はプールのバージョンなども保持します。報酬と復刻の累計回数は抽選記録として取り込みません。',
-        compatImportSuccess: 'キャラ {{characters}} 件・武器 {{weapons}} 件を追加。重複 {{duplicates}} 件・報酬 {{rewards}} 件をスキップしました。',
-        compatFailed: '処理が完了していません。形式やディスクを確認してください。再試行時は保存済み記録の重複を除外します。',
+        compatExcelInfo:
+          'XLSX は元の2シート・8列形式です。時刻は本機のタイムゾーンを使い、アイテム ID はプール情報から照合します。JSON はプールのバージョンなども保持します。報酬と復刻の累計回数は抽選記録として取り込みません。',
+        compatImportSuccess:
+          'キャラ {{characters}} 件・武器 {{weapons}} 件を追加。重複 {{duplicates}} 件・報酬 {{rewards}} 件をスキップしました。',
+        compatFailed:
+          '処理が完了していません。形式やディスクを確認してください。再試行時は保存済み記録の重複を除外します。',
         transferErrors: {
           invalidFormat: '対応する endfield-gacha 形式ではありません',
           invalidRecord: '表示された位置の記録フィールドが無効です',
           targetRequired: 'アカウント情報がありません。取り込み先を先に選択してください',
           accountMismatch: 'アカウントが一致しないため中止しました',
-          missingItem: 'アイテムを一意に特定できません。プール情報を更新するか元の JSON を使用してください',
+          missingItem:
+            'アイテムを一意に特定できません。プール情報を更新するか元の JSON を使用してください',
           conflict: '同じ連番の記録に矛盾があるため取り込みを中止しました',
           writeFailed: '一部の記録を保存できませんでした。ディスクを確認して再試行してください',
         },
@@ -1962,7 +2009,8 @@ const resources = {
         clearCurrentTitle: '現在のアカウント記録を削除',
         clearCurrentDesc: '{{name}} のガチャ記録を全削除（{{count}} 件）',
         clearRecords: '削除',
-        confirmClear: '現在のアカウントのガチャ記録をすべて削除しますか？この操作は取り消せません。',
+        confirmClear:
+          '現在のアカウントのガチャ記録をすべて削除しますか？この操作は取り消せません。',
         clearSuccess: '削除しました',
         about: '情報',
         aboutDesc: 'Endfield Gacha Helper',
@@ -2012,4 +2060,3 @@ void i18n.use(initReactI18next).init({
 });
 
 export default i18n;
-

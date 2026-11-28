@@ -57,9 +57,9 @@ export function WeaponAvatar({
 
   if (isEmpty || !weaponId || imgError) {
     return (
-      <div className={`relative ${sizeClass} ${className}`}>
+      <div className={`ef-item-avatar relative ${sizeClass} ${className}`}>
         <div
-          className={`w-full h-full rounded-full border-2 ${
+          className={`w-full h-full rounded-sm border ${
             emptyType === 'failed' ? 'border-red-400/50' : 'border-border'
           } bg-bg-3 flex items-center justify-center`}
         >
@@ -71,7 +71,7 @@ export function WeaponAvatar({
               ?
             </span>
           ) : (
-            <X size={iconSize} className="text-red-400" />
+            <X size={iconSize} className="text-red-700 dark:text-red-400" />
           )}
         </div>
       </div>
@@ -81,7 +81,7 @@ export function WeaponAvatar({
   const imagePath = `/wpnimg/${weaponId}.png`;
 
   const borderClass = (() => {
-    if (isUp) return 'border-orange-500 shadow-lg shadow-orange-500/30';
+    if (isUp) return 'border-orange-500 ';
     if (rarity === 6) return 'border-orange-400/60';
     if (rarity === 5) return 'border-amber-400/60';
     if (rarity === 4) return 'border-purple-400/55';
@@ -90,8 +90,10 @@ export function WeaponAvatar({
   })();
 
   return (
-    <div className={`relative ${sizeClass} ${className}`}>
-      <div className={`w-full h-full rounded-full border-2 ${borderClass} overflow-hidden bg-bg-3 relative`}>
+    <div className={`ef-item-avatar relative ${sizeClass} ${className}`}>
+      <div
+        className={`w-full h-full rounded-sm border ${borderClass} overflow-hidden bg-bg-3 relative`}
+      >
         {!imgLoaded && <div className="absolute inset-0 bg-bg-3 animate-pulse" />}
         <img
           src={imagePath}
@@ -104,8 +106,8 @@ export function WeaponAvatar({
 
       {/* "歪"标签 */}
       {showOffBanner && !isUp && (
-        <div 
-          className="absolute -bottom-0.5 -right-0.5 bg-gradient-to-r from-red-500 to-orange-500 text-white text-[10px] font-bold px-1 py-0.5 rounded shadow-md"
+        <div
+          className="absolute -bottom-0.5 -right-0.5 bg-red-600 text-white text-[10px] font-bold px-1 py-0.5 rounded-sm"
           style={{ fontSize: size === 'sm' ? '8px' : '10px' }}
         >
           歪
@@ -113,9 +115,8 @@ export function WeaponAvatar({
       )}
 
       {isUp && (
-        <div className="absolute -inset-0.5 rounded-full border-2 border-orange-400 animate-pulse pointer-events-none" />
+        <div className="absolute -inset-0.5 rounded-sm border border-orange-400 pointer-events-none" />
       )}
     </div>
   );
 }
-

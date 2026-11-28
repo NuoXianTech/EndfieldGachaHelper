@@ -1,10 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod distribution;
+
 use serde::Serialize;
-#[cfg(target_os = "windows")]
-use winreg::enums::*;
-#[cfg(target_os = "windows")]
-use winreg::RegKey;
 use tauri::{
     image::Image,
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -251,19 +249,12 @@ fn prepare_db_path(app: AppHandle) -> Result<String, String> {
     Ok(format!("sqlite:{}", db_path))
 }
 
-/// Tauri 命令：检测是否为便携版（通过注册表判断）
-#[cfg(target_os = "windows")]
+/// Tauri 命令：按当前可执行文件的位置判断安装版与便携版。
 #[tauri::command]
 fn is_portable() -> bool {
-    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    hkcu.open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\com.efgachahelper.dev")
-        .is_err()
-}
-
-#[cfg(not(target_os = "windows"))]
-#[tauri::command]
-fn is_portable() -> bool {
-    true
+    std::env::current_exe()
+        .map(|executable| distribution::is_portable_executable(&executable))
+        .unwrap_or(true)
 }
 
 fn main() {

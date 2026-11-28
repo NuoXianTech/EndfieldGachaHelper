@@ -1,72 +1,41 @@
-/* ============================================
-   CSS 变量 / 设计令牌（Design Tokens）
-   ============================================ */
-
 :root {
   color-scheme: light;
-  
-  /* ========================================
-     圆角设计系统
-     ======================================== */
-  --radius-xs: 4px;   /* 极小元素：徽章、标签 */
-  --radius-sm: 6px;   /* 小元素：小按钮、进度条 */
-  --radius-md: 8px;   /* 中等元素：按钮、输入框、内部块 */
-  --radius-lg: 12px;  /* 大元素：卡片、面板、弹窗 */
-  --radius-xl: 16px;  /* 超大元素：主容器（备用） */
-  --radius-full: 9999px; /* 圆形：头像、圆形按钮 */
-  
-  /* 品牌色 */
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-xl: 5px;
+  --radius-full: 9999px;
   --brand: #fffa00;
-  --brand-hover: #efe701;
-  --brand-active: #eeea00;
-
-  /* 明亮主题（默认） */
-  --bg-0: #fafafa;
-  --bg-1: #ffffff;
-  --bg-2: #f2f2f2;
-  --bg-3: #e6e6e6;
+  --brand-hover: #e9e500;
+  --brand-active: #d9d500;
+  --brand-ink: #6f6b00;
+  --bg-0: #ededed;
+  --bg-1: #fafafa;
+  --bg-2: #e6e6e6;
+  --bg-3: #d8d8d8;
   --fg-0: #191919;
-  --fg-1: #383838;
-  --fg-2: #888888;
-  --border: rgba(38, 38, 38, 0.18);
-  
-  /* 工业风特殊色 */
-  --accent-dark: #1f1f1f;
-  --stripe-color: rgba(255, 250, 0, 0.15);
-  
-  /* Accent 按钮文字颜色 */
-  --accent-btn-text: #000000;
+  --fg-1: #505050;
+  --fg-2: #737373;
+  --border: #d3d3d3;
+  --accent-dark: #222222;
+  --stripe-color: rgba(25, 25, 25, 0.035);
+  --accent-btn-text: #191919;
+  --chart-line: #595959;
+  --shadow-card: none;
 }
-
-/* ============================================
-   深色主题变量
-   ============================================ */
 html[data-theme='dark'] {
   color-scheme: dark;
-
-  /* 深色模式背景
-     目标：不要"纯黑压死"，而是通过分层/对比提升可读性 */
-  --bg-0: #15171c; /* App 背景 */
-  --bg-1: #1c2027; /* 面板/卡片 */
-  --bg-2: #242a35; /* 次级面板/输入 */
-  --bg-3: #2e3645; /* 强调分层/hover */
-  
-  /* 深色模式文字 - 保持高对比但避免刺眼纯白 */
-  --fg-0: #f3f6ff; /* 主文本 */
-  --fg-1: #cfd6ea; /* 次级文本 */
-  --fg-2: #9aa6c3; /* 辅助/说明文本 */
-  
-  /* 边框颜色 - 让区块边界更清晰 */
-  --border: rgba(243, 246, 255, 0.16);
-  
-  /* 特殊装饰色 */
-  --accent-dark: #0f1217;
-  /* 暗色背景下斜纹需要"降噪"，否则会吞掉文字对比 */
-  --stripe-color: rgba(255, 250, 0, 0.06);
-  
-  /* 深色模式特有 - 卡片悬浮阴影 */
-  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.5);
-  
-  /* Accent 按钮文字颜色 - 深色模式下使用白色 */
-  --accent-btn-text: #ffffff;
+  --bg-0: #1b1b1b;
+  --bg-1: #262626;
+  --bg-2: #313131;
+  --bg-3: #414141;
+  --fg-0: #f2f2f2;
+  --fg-1: #d0d0d0;
+  --fg-2: #a5a5a5;
+  --border: #464646;
+  --brand-ink: #fffa00;
+  --accent-dark: #191919;
+  --stripe-color: rgba(255, 255, 255, 0.035);
+  --chart-line: #c4c4c4;
 }

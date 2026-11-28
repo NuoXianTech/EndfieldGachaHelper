@@ -1,11 +1,12 @@
+import { useDialogLayer } from '../lib/useDialogLayer';
 /**
  * 模态框组件
  * 基于设计系统圆角规范（Design Tokens）
- * 
+ *
  * 圆角: rounded-lg (12px) - 与卡片保持一致
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 
 export type ModalProps = {
@@ -28,63 +29,18 @@ export function Modal({
   backdrop = 'normal',
 }: ModalProps) {
   const portalRoot = useMemo(() => document.body, []);
-  const [present, setPresent] = useState(open);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogLayer(open, dialogRef, () => onOpenChange(false), backdrop === 'light' ? 10001 : 10000);
 
-  // backdrop blur 在 WebView2 上开销较高：为了减少“打开瞬间卡顿”，这里延后一帧再开启 blur。
-  // 视觉上几乎无感，但能显著降低首帧合成压力。
-  const [blurActive, setBlurActive] = useState(false);
-
-  useEffect(() => {
-    if (open) {
-      setPresent(true);
-      return;
-    }
-    const t = window.setTimeout(() => setPresent(false), 160);
-    return () => window.clearTimeout(t);
-  }, [open]);
-
-  useEffect(() => {
-    if (!present) return;
-
-    if (open) {
-      setBlurActive(false);
-      const raf = window.requestAnimationFrame(() => setBlurActive(true));
-      return () => window.cancelAnimationFrame(raf);
-    }
-
-    const t = window.setTimeout(() => setBlurActive(false), 160);
-    return () => window.clearTimeout(t);
-  }, [open, present]);
-
-  useEffect(() => {
-    if (!present) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onOpenChange(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [present, onOpenChange]);
-
-  useEffect(() => {
-    if (!present) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [present]);
-
-  if (!present) return null;
+  if (!open) return null;
 
   // 背景遮罩样式
-  const blurClass = blurActive
-    ? {
-        normal: 'backdrop-blur-sm',
-        // 与 CloseConfirmModal 保持一致：light 模式使用更明显的虚化
-        light: 'backdrop-blur-md',
-        none: '',
-      }[backdrop]
-    : '';
+  const blurClass = {
+    normal: 'backdrop-blur-sm',
+    // 与 CloseConfirmModal 保持一致：light 模式使用更明显的虚化
+    light: 'backdrop-blur-md',
+    none: '',
+  }[backdrop];
 
   const backdropClass = {
     normal: 'bg-black/60',
@@ -108,10 +64,15 @@ export function Modal({
       />
 
       {/* Dialog */}
-      <div className="absolute inset-0 flex items-center justify-center p-4">
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
         <div
+          ref={dialogRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
           className={`
-            w-full ${maxWidthClassName}
+            pointer-events-auto w-full ${maxWidthClassName}
             rounded-lg border border-border bg-bg-1 shadow-xl overflow-hidden
             transition-all duration-150
             ${open ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-[0.98] translate-y-1'}
@@ -127,7 +88,7 @@ export function Modal({
         </div>
       </div>
     </div>,
-    portalRoot
+    portalRoot,
   );
 }
 

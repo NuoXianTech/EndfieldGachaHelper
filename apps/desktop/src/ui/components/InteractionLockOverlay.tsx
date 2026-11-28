@@ -7,6 +7,7 @@ import { Button } from './Button';
 export function InteractionLockOverlay() {
   const { t } = useTranslation();
   const lock = useInteractionLock();
+  const { locked, onCancel, cancelling } = lock;
 
   const title = useMemo(() => {
     if (!lock.locked) return '';
@@ -23,15 +24,15 @@ export function InteractionLockOverlay() {
 
   // ESC 触发取消（若可取消）
   useEffect(() => {
-    if (!lock.locked || !lock.onCancel) return;
+    if (!locked || !onCancel) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
-      if (!lock.cancelling) lock.onCancel?.();
+      if (!cancelling) onCancel?.();
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [lock.cancelling, lock.locked, lock.onCancel]);
+  }, [cancelling, locked, onCancel]);
 
   if (!lock.locked) return null;
 
@@ -61,13 +62,13 @@ export function InteractionLockOverlay() {
 
           <div className="px-4 py-3 border-b border-border/70 bg-bg-2/50">
             <div className="flex items-center gap-2">
-              <Loader2 size={16} className="text-brand animate-spin shrink-0" />
+              <Loader2 size={16} className="text-brand-ink animate-spin shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-fg-0 truncate">
                   {title || t('sync.lockTitle', '正在同步抽卡记录')}
                 </div>
                 <div className="mt-1 flex items-center gap-2">
-                  <span className="inline-flex items-center rounded-full border border-brand/35 bg-brand/12 px-2 py-0.5 text-[11px] font-semibold text-brand">
+                  <span className="inline-flex items-center rounded-full border border-brand/35 bg-brand/12 px-2 py-0.5 text-[11px] font-semibold text-brand-ink">
                     {t('sync.locked', '已锁定')}
                   </span>
                   <span className="text-[11px] text-fg-2 truncate">
@@ -102,4 +103,3 @@ export function InteractionLockOverlay() {
 }
 
 export default InteractionLockOverlay;
-

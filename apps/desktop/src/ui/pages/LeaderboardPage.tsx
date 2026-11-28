@@ -3,7 +3,7 @@
  * 展示累计抽数、六星数、歪数排行榜
  */
 
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Trophy,
@@ -105,12 +105,7 @@ function LeaderboardRow({
     <div
       className={`
         flex items-center gap-3 px-4 py-2.5 rounded-md mx-2
-        ${isMe
-          ? 'bg-brand/10'
-          : even
-            ? 'bg-bg-2/40'
-            : ''
-        }
+        ${isMe ? 'bg-brand/10' : even ? 'bg-bg-2/40' : ''}
       `}
     >
       {/* 排名 */}
@@ -124,9 +119,7 @@ function LeaderboardRow({
           <span className={`font-mono text-sm ${isMe ? 'text-fg-0 font-semibold' : 'text-fg-0'}`}>
             {entry.displayUid}
           </span>
-          {entry.uidHidden && (
-            <EyeOff size={11} className="text-fg-2/60 shrink-0" />
-          )}
+          {entry.uidHidden && <EyeOff size={11} className="text-fg-2/60 shrink-0" />}
           {isMe && (
             <Badge className="bg-brand/20 text-fg-0 text-[10px] px-1.5 py-0 leading-4 border-brand/30">
               {t('leaderboard.meTag', '我')}
@@ -159,8 +152,6 @@ function Pagination({
 }) {
   const { t } = useTranslation();
 
-  if (totalPages <= 1) return null;
-
   // 生成页码按钮列表
   const pages = useMemo(() => {
     const result: (number | 'ellipsis')[] = [];
@@ -178,6 +169,8 @@ function Pagination({
     return result;
   }, [currentPage, totalPages]);
 
+  if (totalPages <= 1) return null;
+
   return (
     <div className="flex items-center justify-center gap-1.5 py-3 px-2">
       {/* 上一页 */}
@@ -194,7 +187,10 @@ function Pagination({
       {/* 页码 */}
       {pages.map((page, i) =>
         page === 'ellipsis' ? (
-          <span key={`e-${i}`} className="w-8 h-8 flex items-center justify-center text-fg-2/50 text-sm select-none">
+          <span
+            key={`e-${i}`}
+            className="w-8 h-8 flex items-center justify-center text-fg-2/50 text-sm select-none"
+          >
             ···
           </span>
         ) : (
@@ -205,9 +201,10 @@ function Pagination({
             className={`
               min-w-[32px] h-8 px-2.5 flex items-center justify-center rounded-lg text-sm font-medium
               transition-all duration-150 select-none border
-              ${currentPage === page
-                ? 'bg-blue-500/15 text-blue-500 border-blue-500/30'
-                : 'text-fg-2 border-transparent hover:text-fg-0 hover:bg-bg-2/60'
+              ${
+                currentPage === page
+                  ? 'bg-blue-500/15 text-blue-500 border-blue-500/30'
+                  : 'text-fg-2 border-transparent hover:text-fg-0 hover:bg-bg-2/60'
               }
             `}
           >
@@ -234,7 +231,7 @@ export function LeaderboardPage() {
   const { t } = useTranslation();
   const { isLoggedIn } = useSyncConfig();
   const [activeTab, setActiveTab] = useState<LeaderboardType>('total_pulls');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [requestedPage, setCurrentPage] = useState(1);
 
   // 排行榜数据
   const {
@@ -245,38 +242,23 @@ export function LeaderboardPage() {
   } = useLeaderboard();
 
   // 用户设置
-  const {
-    settings,
-    loading: settingsLoading,
-    updateSettings,
-  } = useLeaderboardSettings();
-
-  // 自动刷新（组件挂载时）
-  useEffect(() => {
-    void refreshLeaderboard();
-  }, [refreshLeaderboard]);
-
-  // 切换 Tab 时重置分页
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeTab]);
+  const { settings, loading: settingsLoading, updateSettings } = useLeaderboardSettings();
 
   // 获取当前 Tab 的排行榜数据
-  const currentLeaderboard = leaderboardData?.[
-    activeTab === 'total_pulls'
-      ? 'totalPulls'
-      : activeTab === 'six_star_count'
-        ? 'sixStarCount'
-        : 'offBannerCount'
-  ];
+  const currentLeaderboard =
+    leaderboardData?.[
+      activeTab === 'total_pulls'
+        ? 'totalPulls'
+        : activeTab === 'six_star_count'
+          ? 'sixStarCount'
+          : 'offBannerCount'
+    ];
 
   // 分页计算
   const entries = currentLeaderboard?.entries ?? [];
   const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
-  const pagedEntries = entries.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
-  );
+  const currentPage = Math.min(Math.max(requestedPage, 1), totalPages);
+  const pagedEntries = entries.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   // 获取值标签
   const getValueLabel = (type: LeaderboardType): string => {
@@ -313,7 +295,7 @@ export function LeaderboardPage() {
         <CardHeader accent noBorder>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center shrink-0">
-              <Trophy size={20} className="text-brand" />
+              <Trophy size={20} className="text-brand-ink" />
             </div>
             <div className="flex-1 min-w-0">
               <h2 className="text-lg font-bold text-fg-0">{t('leaderboard.title', '排行榜')}</h2>
@@ -344,13 +326,17 @@ export function LeaderboardPage() {
           <button
             key={tab.type}
             type="button"
-            onClick={() => setActiveTab(tab.type)}
+            onClick={() => {
+              setActiveTab(tab.type);
+              setCurrentPage(1);
+            }}
             className={`
               flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md
               text-sm font-medium border transition-colors
-              ${activeTab === tab.type
-                ? tab.activeClass
-                : 'text-fg-2 border-transparent hover:bg-bg-2 hover:text-fg-1'
+              ${
+                activeTab === tab.type
+                  ? tab.activeClass
+                  : 'text-fg-2 border-transparent hover:bg-bg-2 hover:text-fg-1'
               }
             `}
           >
@@ -387,12 +373,14 @@ export function LeaderboardPage() {
               {/* 我的排名摘要 */}
               {currentLeaderboard.myRank != null && currentLeaderboard.myValue != null && (
                 <div className="mx-2 mt-2 mb-0.5 px-4 py-3 rounded-lg bg-brand/8 flex items-center gap-3">
-                  <Trophy size={16} className="text-brand shrink-0" />
+                  <Trophy size={16} className="text-brand-ink shrink-0" />
                   <div className="flex items-baseline gap-1.5 flex-wrap">
                     <span className="text-sm text-fg-1">{t('leaderboard.myRank', '我的排名')}</span>
                     <span className="text-lg font-bold tabular-nums text-fg-0">
                       #{currentLeaderboard.myRank}
-                      <span className="text-fg-2 text-sm font-normal">/{currentLeaderboard.totalCount}</span>
+                      <span className="text-fg-2 text-sm font-normal">
+                        /{currentLeaderboard.totalCount}
+                      </span>
                     </span>
                     <span className="text-fg-2 text-sm">·</span>
                     <span className="text-sm text-fg-0 tabular-nums font-medium">
@@ -445,7 +433,9 @@ export function LeaderboardPage() {
               <Settings2 size={20} className="text-fg-1" />
             </div>
             <div className="flex-1">
-              <h2 className="text-lg font-semibold text-fg-0">{t('leaderboard.settings', '排行榜设置')}</h2>
+              <h2 className="text-lg font-semibold text-fg-0">
+                {t('leaderboard.settings', '排行榜设置')}
+              </h2>
               <p className="text-sm text-fg-2">
                 {t('leaderboard.settingsDesc', '管理您的排行榜参与设置')}
               </p>
@@ -479,16 +469,12 @@ export function LeaderboardPage() {
                   onClick={() => void handleToggleParticipate()}
                   disabled={settingsLoading}
                   className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${
-                    settings?.participate
-                      ? 'bg-green-500'
-                      : 'bg-bg-3 border border-border'
+                    settings?.participate ? 'bg-green-500' : 'bg-bg-3 border border-border'
                   }`}
                 >
                   <span
                     className={`absolute top-0.5 w-5 h-5 rounded-full shadow-sm transition-all ${
-                      settings?.participate
-                        ? 'left-[26px] bg-white'
-                        : 'left-0.5 bg-fg-2/60'
+                      settings?.participate ? 'left-[26px] bg-white' : 'left-0.5 bg-fg-2/60'
                     }`}
                   />
                 </button>
@@ -525,9 +511,7 @@ export function LeaderboardPage() {
                 >
                   <span
                     className={`absolute top-0.5 w-5 h-5 rounded-full shadow-sm transition-all ${
-                      settings?.hideUid
-                        ? 'left-[26px] bg-white'
-                        : 'left-0.5 bg-fg-2/60'
+                      settings?.hideUid ? 'left-[26px] bg-white' : 'left-0.5 bg-fg-2/60'
                     }`}
                   />
                 </button>
@@ -537,7 +521,7 @@ export function LeaderboardPage() {
               <div className="p-3 rounded-md bg-bg-2/60 text-xs text-fg-2 leading-relaxed">
                 {t(
                   'leaderboard.settingsNote',
-                  '注意：排行榜数据每 5 分钟更新一次，设置更改后需等待下次更新才会生效。'
+                  '注意：排行榜数据每 5 分钟更新一次，设置更改后需等待下次更新才会生效。',
                 )}
               </div>
             </div>

@@ -25,13 +25,13 @@ import { formatDateShort } from '../../lib/dateUtils';
 
 /** 卡池类型名称映射 */
 const POOL_TYPE_LABEL_KEYS: Record<string, string> = {
-  'E_CharacterGachaPoolType_Rerun': 'sync.poolTypes.characterRerun',
-  'E_CharacterGachaPoolType_Joint': 'sync.poolTypes.characterJoint',
-  'E_CharacterGachaPoolType_Special': 'sync.poolTypes.characterSpecial',
-  'E_CharacterGachaPoolType_Standard': 'sync.poolTypes.characterStandard',
-  'E_CharacterGachaPoolType_Beginner': 'sync.poolTypes.characterBeginner',
+  E_CharacterGachaPoolType_Rerun: 'sync.poolTypes.characterRerun',
+  E_CharacterGachaPoolType_Joint: 'sync.poolTypes.characterJoint',
+  E_CharacterGachaPoolType_Special: 'sync.poolTypes.characterSpecial',
+  E_CharacterGachaPoolType_Standard: 'sync.poolTypes.characterStandard',
+  E_CharacterGachaPoolType_Beginner: 'sync.poolTypes.characterBeginner',
   // 列表接口不可用时使用兼容武器池标识
-  'E_WeaponGachaPoolType_All': 'sync.poolTypes.weaponAll',
+  E_WeaponGachaPoolType_All: 'sync.poolTypes.weaponAll',
 };
 
 const CATEGORY_LABEL_KEYS: Record<string, string> = {
@@ -77,7 +77,7 @@ export function SyncPage() {
         <CardHeader accent>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center">
-              <RefreshCw size={20} className="text-brand" />
+              <RefreshCw size={20} className="text-brand-ink" />
             </div>
             <div>
               <h2 className="text-lg font-bold">{t('sync.title')}</h2>
@@ -89,7 +89,7 @@ export function SyncPage() {
           {/* 当前账号 */}
           {activeAccount ? (
             <div className="flex items-center gap-3 p-4 rounded-md bg-bg-2 mb-4">
-              <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center text-brand font-bold">
+              <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center text-brand-ink font-bold">
                 {activeAccount.roles[0]?.nickName?.charAt(0) || 'U'}
               </div>
               <div className="flex-1">
@@ -98,7 +98,10 @@ export function SyncPage() {
                     `UID: ${activeAccount.roles[0]?.roleId || parseAccountKey(activeAccount.uid)?.roleId || activeAccount.uid}`}
                 </div>
                 <div className="text-sm text-fg-1">
-                  {activeAccount.channelName} · UID: {activeAccount.roles[0]?.roleId || parseAccountKey(activeAccount.uid)?.roleId || activeAccount.uid}
+                  {activeAccount.channelName} · UID:{' '}
+                  {activeAccount.roles[0]?.roleId ||
+                    parseAccountKey(activeAccount.uid)?.roleId ||
+                    activeAccount.uid}
                 </div>
               </div>
               <Badge variant="brand">{t('sync.currentAccount')}</Badge>
@@ -113,7 +116,9 @@ export function SyncPage() {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => { void navigate('/account'); }}
+                onClick={() => {
+                  void navigate('/account');
+                }}
                 icon={<User size={16} />}
               >
                 {t('sync.goAddAccount')}
@@ -125,12 +130,11 @@ export function SyncPage() {
           {isLoading && (
             <div className="p-4 rounded-md bg-blue-500/10 border border-blue-500/30 mb-4">
               <div className="flex items-center gap-3 mb-3">
-                <Loader2 size={20} className="text-blue-400 animate-spin" />
-                <span className="font-medium text-blue-400">
-                  {progress.status === 'authenticating' 
+                <Loader2 size={20} className="text-blue-700 dark:text-blue-400 animate-spin" />
+                <span className="font-medium text-blue-700 dark:text-blue-400">
+                  {progress.status === 'authenticating'
                     ? t('sync.authenticating')
-                    : t('sync.fetching')
-                  }
+                    : t('sync.fetching')}
                 </span>
               </div>
               {progress.poolType && (
@@ -140,20 +144,14 @@ export function SyncPage() {
                     <div className="flex justify-between">
                       <span>{t('sync.currentCategory')}</span>
                       <span className="text-fg-0 flex items-center gap-1">
-                        {progress.category === 'weapon' ? (
-                          <Sword size={14} />
-                        ) : (
-                          <User size={14} />
-                        )}
+                        {progress.category === 'weapon' ? <Sword size={14} /> : <User size={14} />}
                         {categoryLabel}
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between">
                     <span>{t('sync.currentPool')}</span>
-                    <span className="text-fg-0">
-                      {poolTypeLabel}
-                    </span>
+                    <span className="text-fg-0">{poolTypeLabel}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{t('sync.progress')}</span>
@@ -174,9 +172,9 @@ export function SyncPage() {
                 <div
                   className="h-full bg-blue-500 transition-all duration-300"
                   style={{
-                    width: progress.totalPools 
+                    width: progress.totalPools
                       ? `${((progress.poolIndex || 0) / progress.totalPools) * 100}%`
-                      : '10%'
+                      : '10%',
                   }}
                 />
               </div>
@@ -187,19 +185,32 @@ export function SyncPage() {
           {progress.status === 'done' && (
             <div className="p-4 rounded-md bg-green-500/10 border border-green-500/30 mb-4">
               <div className="flex items-center gap-3">
-                <CheckCircle2 size={20} className="text-green-400" />
+                <CheckCircle2 size={20} className="text-green-700 dark:text-green-400" />
                 <div className="flex-1">
-                  <div className="font-medium text-green-400">{t(progress.failedPools?.length ? 'sync.incomplete' : 'sync.success')}</div>
-                  {!!progress.failedPools?.length && <p className="text-sm text-amber-400">{progress.failedPools.map(pool => POOL_TYPE_LABEL_KEYS[pool] ? t(POOL_TYPE_LABEL_KEYS[pool]) : pool).join('、')}</p>}
+                  <div className="font-medium text-green-700 dark:text-green-400">
+                    {t(progress.failedPools?.length ? 'sync.incomplete' : 'sync.success')}
+                  </div>
+                  {!!progress.failedPools?.length && (
+                    <p className="text-sm text-amber-700 dark:text-amber-400">
+                      {progress.failedPools
+                        .map((pool) =>
+                          POOL_TYPE_LABEL_KEYS[pool] ? t(POOL_TYPE_LABEL_KEYS[pool]) : pool,
+                        )
+                        .join('、')}
+                    </p>
+                  )}
                   <div className="text-sm text-fg-2 space-y-0.5">
                     <div>{t('sync.successDetail', { count: progress.recordsFetched || 0 })}</div>
-                    {(progress.charRecordsFetched !== undefined || progress.weaponRecordsFetched !== undefined) && (
+                    {(progress.charRecordsFetched !== undefined ||
+                      progress.weaponRecordsFetched !== undefined) && (
                       <div className="flex gap-4 text-xs">
                         <span className="flex items-center gap-1">
-                          <User size={12} /> {t('sync.charRecords')}: {progress.charRecordsFetched || 0}
+                          <User size={12} /> {t('sync.charRecords')}:{' '}
+                          {progress.charRecordsFetched || 0}
                         </span>
                         <span className="flex items-center gap-1">
-                          <Sword size={12} /> {t('sync.weaponRecords')}: {progress.weaponRecordsFetched || 0}
+                          <Sword size={12} /> {t('sync.weaponRecords')}:{' '}
+                          {progress.weaponRecordsFetched || 0}
                         </span>
                       </div>
                     )}
@@ -216,9 +227,11 @@ export function SyncPage() {
           {progress.status === 'error' && (
             <div className="p-4 rounded-md bg-red-500/10 border border-red-500/30 mb-4">
               <div className="flex items-center gap-3">
-                <AlertCircle size={20} className="text-red-400" />
+                <AlertCircle size={20} className="text-red-700 dark:text-red-400" />
                 <div className="flex-1">
-                  <div className="font-medium text-red-400">{t('sync.error')}</div>
+                  <div className="font-medium text-red-700 dark:text-red-400">
+                    {t('sync.error')}
+                  </div>
                   <div className="text-sm text-fg-2">{progress.error}</div>
                 </div>
                 <Button variant="ghost" size="sm" onClick={reset}>
@@ -248,7 +261,9 @@ export function SyncPage() {
           <div className="flex gap-3">
             <Button
               variant="accent"
-              onClick={() => { void handleSync(); }}
+              onClick={() => {
+                void handleSync();
+              }}
               loading={isLoading}
               disabled={!activeAccount}
               icon={<Download size={18} />}
@@ -265,7 +280,7 @@ export function SyncPage() {
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center">
-              <Database size={20} className="text-purple-400" />
+              <Database size={20} className="text-purple-700 dark:text-purple-400" />
             </div>
             <div>
               <h2 className="text-lg font-semibold">{t('sync.localData')}</h2>
@@ -276,18 +291,18 @@ export function SyncPage() {
         <CardContent>
           {recordsLoading ? (
             <div className="flex items-center justify-center py-8">
-              <Loader2 size={24} className="text-brand animate-spin" />
+              <Loader2 size={24} className="text-brand-ink animate-spin" />
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {/* 总记录数 */}
               <div className="p-4 rounded-md bg-bg-2 text-center">
-                <div className="text-3xl font-bold text-brand">{totalRecords}</div>
+                <div className="text-3xl font-bold text-brand-ink">{totalRecords}</div>
                 <div className="text-sm text-fg-1 mt-1">{t('sync.totalRecords')}</div>
               </div>
               {/* 角色记录数 */}
               <div className="p-4 rounded-md bg-bg-2 text-center">
-                <div className="text-2xl font-bold text-blue-400 flex items-center justify-center gap-1">
+                <div className="text-2xl font-bold text-blue-700 dark:text-blue-400 flex items-center justify-center gap-1">
                   <User size={20} />
                   {existingCharRecords.length}
                 </div>
@@ -304,15 +319,14 @@ export function SyncPage() {
               {/* 最后同步时间 */}
               <div className="p-4 rounded-md bg-bg-2 text-center">
                 <div className="text-xl font-bold text-fg-0">
-                  {totalRecords > 0 
+                  {totalRecords > 0
                     ? formatDateShort(
                         Math.max(
                           existingCharRecords[0]?.fetchedAt || 0,
-                          existingWeaponRecords[0]?.fetchedAt || 0
-                        )
+                          existingWeaponRecords[0]?.fetchedAt || 0,
+                        ),
                       )
-                    : '-'
-                  }
+                    : '-'}
                 </div>
                 <div className="text-sm text-fg-1 mt-1 flex items-center justify-center gap-1">
                   <Clock size={14} />

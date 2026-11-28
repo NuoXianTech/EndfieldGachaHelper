@@ -33,9 +33,16 @@ function OSSBadge({ name, license, url }: { name: string; license: string; url: 
       className="group inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-bg-3 hover:bg-brand/10 border border-border hover:border-brand/30 transition-all duration-200"
       title={`${name} - ${license}`}
     >
-      <span className="text-xs font-medium text-fg-1 group-hover:text-brand transition-colors">{name}</span>
-      <span className="text-[10px] px-1 py-0.5 rounded bg-fg-2/10 text-fg-2 font-mono">{license}</span>
-      <ExternalLink size={10} className="text-fg-2 group-hover:text-brand transition-colors opacity-0 group-hover:opacity-100" />
+      <span className="text-xs font-medium text-fg-1 group-hover:text-brand transition-colors">
+        {name}
+      </span>
+      <span className="text-[10px] px-1 py-0.5 rounded bg-fg-2/10 text-fg-2 font-mono">
+        {license}
+      </span>
+      <ExternalLink
+        size={10}
+        className="text-fg-2 group-hover:text-brand transition-colors opacity-0 group-hover:opacity-100"
+      />
     </a>
   );
 }
@@ -43,21 +50,21 @@ function OSSBadge({ name, license, url }: { name: string; license: string; url: 
 export function AboutPage() {
   const { t } = useTranslation();
   const { version } = useAppInfo();
-  
+
   // 用户协议弹窗
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<'terms' | 'privacy'>('terms');
-  
+
   // 应用更新
-  const { 
-    status: updateStatus, 
-    updateInfo, 
-    progress: updateProgress, 
+  const {
+    status: updateStatus,
+    updateInfo,
+    progress: updateProgress,
     error: updateError,
     lastCheckedAt,
     nextAutoCheckAt,
-    checkForUpdate, 
-    downloadAndInstall, 
+    checkForUpdate,
+    downloadAndInstall,
     restartApp,
     isPortable,
   } = useUpdate();
@@ -91,7 +98,7 @@ export function AboutPage() {
       return raw;
     }
   }, [updateInfo?.date]);
-  
+
   // 打开协议弹窗
   const openLegalModal = useCallback((tab: 'terms' | 'privacy') => {
     setLegalModalTab(tab);
@@ -105,48 +112,49 @@ export function AboutPage() {
         <div className="relative">
           {/* 装饰背景 */}
           <div className="absolute inset-0 bg-gradient-to-br from-brand/10 via-transparent to-purple-500/10" />
-          <div className="absolute inset-0 opacity-[0.02]"
+          <div
+            className="absolute inset-0 opacity-[0.02]"
             style={{
               backgroundImage: `radial-gradient(circle at 2px 2px, currentColor 1px, transparent 0)`,
               backgroundSize: '24px 24px',
             }}
           />
-          
+
           <div className="relative px-6 py-8">
             <div className="flex flex-wrap items-center gap-6">
               {/* 应用图标 */}
               <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-brand/20 to-purple-500/20 p-1 shadow-lg shadow-brand/20 border border-brand/30">
-                <img 
-                  src="/icon.png" 
-                  alt={t('common.appIconAlt')} 
+                <img
+                  src="/icon.png"
+                  alt={t('common.appIconAlt')}
                   className="w-full h-full object-contain rounded-xl"
                 />
               </div>
-              
+
               <div className="flex-1">
-                <h1 className="text-2xl font-bold text-fg-0 mb-1">
-                  {t('app.title')}
-                </h1>
-                <p className="text-fg-2 text-sm mb-3">
-                  {t('settings.aboutDesc')}
-                </p>
+                <h1 className="text-2xl font-bold text-fg-0 mb-1">{t('app.title')}</h1>
+                <p className="text-fg-2 text-sm mb-3">{t('settings.aboutDesc')}</p>
                 <div className="flex items-center gap-3">
                   <Badge variant="version">v{version}</Badge>
-                  <span className="text-xs text-fg-2">{t('settings.techValue', 'Tauri + React + TypeScript')}</span>
+                  <span className="text-xs text-fg-2">
+                    {t('settings.techValue', 'Tauri + React + TypeScript')}
+                  </span>
                 </div>
               </div>
-              
+
               {/* 原作者与维护作者 */}
               <div className="flex flex-col items-start gap-2">
                 <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-brand/10 border border-brand/20">
-                  <Heart size={14} className="text-brand" />
-                  <span className="text-xs text-fg-2">{t('settings.originalAuthor', '原作者')}</span>
-                  <span className="text-sm font-medium text-brand">@Yuki</span>
+                  <Heart size={14} className="text-brand-ink" />
+                  <span className="text-xs text-fg-2">
+                    {t('settings.originalAuthor', '原作者')}
+                  </span>
+                  <span className="text-sm font-medium text-brand-ink">@Yuki</span>
                 </div>
                 <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-brand/10 border border-brand/20">
-                  <Code2 size={14} className="text-brand" />
+                  <Code2 size={14} className="text-brand-ink" />
                   <span className="text-xs text-fg-2">{t('settings.maintainer', '维护作者')}</span>
-                  <span className="text-sm font-medium text-brand">@nuoxi4n</span>
+                  <span className="text-sm font-medium text-brand-ink">@nuoxi4n</span>
                 </div>
               </div>
             </div>
@@ -159,11 +167,13 @@ export function AboutPage() {
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center">
-              <RefreshCw size={20} className="text-brand" />
+              <RefreshCw size={20} className="text-brand-ink" />
             </div>
             <div>
               <h2 className="text-lg font-semibold">{t('about.versionUpdate', '版本更新')}</h2>
-              <p className="text-sm text-fg-1">{t('about.versionUpdateDesc', '检查并安装最新版本')}</p>
+              <p className="text-sm text-fg-1">
+                {t('about.versionUpdateDesc', '检查并安装最新版本')}
+              </p>
             </div>
           </div>
         </CardHeader>
@@ -173,14 +183,20 @@ export function AboutPage() {
             <div className="px-4 py-3 border-b border-border bg-bg-3/30">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-fg-2 text-sm shrink-0">{t('settings.version', '版本')}</span>
+                  <span className="text-fg-2 text-sm shrink-0">
+                    {t('settings.version', '版本')}
+                  </span>
                   <Badge variant="version">v{version}</Badge>
-                  <span className="text-xs text-fg-2/70 truncate">{t('updater.autoCheckEnabled', '自动检查：已启用')}</span>
+                  <span className="text-xs text-fg-2/70 truncate">
+                    {t('updater.autoCheckEnabled', '自动检查：已启用')}
+                  </span>
                 </div>
 
                 {/* 右侧动作：根据状态展示按钮/状态 */}
                 <div className="flex items-center gap-2 shrink-0">
-                  {(updateStatus === 'idle' || updateStatus === 'not-available' || updateStatus === 'error') && (
+                  {(updateStatus === 'idle' ||
+                    updateStatus === 'not-available' ||
+                    updateStatus === 'error') && (
                     <Button
                       variant="secondary"
                       size="sm"
@@ -200,7 +216,7 @@ export function AboutPage() {
                   )}
                   {updateStatus === 'downloading' && (
                     <div className="flex items-center gap-2 text-fg-2 text-sm px-3 py-2 rounded-md bg-bg-1/40 border border-border/50">
-                      <Download size={14} className="text-brand" />
+                      <Download size={14} className="text-brand-ink" />
                       <span>{t('settings.downloading', '下载中...')}</span>
                     </div>
                   )}
@@ -223,11 +239,13 @@ export function AboutPage() {
               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-1">
                 <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-bg-1/30 border border-border/40">
                   <Clock size={12} className="text-fg-2" />
-                  {t('updater.lastChecked', '上次检查')}: <span className="text-fg-0">{lastCheckedLabel}</span>
+                  {t('updater.lastChecked', '上次检查')}:{' '}
+                  <span className="text-fg-0">{lastCheckedLabel}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-bg-1/30 border border-border/40">
                   <Clock size={12} className="text-fg-2" />
-                  {t('updater.nextCheck', '下次检查')}: <span className="text-fg-0">{nextCheckLabel}</span>
+                  {t('updater.nextCheck', '下次检查')}:{' '}
+                  <span className="text-fg-0">{nextCheckLabel}</span>
                 </span>
               </div>
             </div>
@@ -235,7 +253,7 @@ export function AboutPage() {
             <div className="p-4 space-y-3">
               {/* 已是最新 */}
               {updateStatus === 'not-available' && (
-                <div className="flex items-center justify-between gap-3 text-green-400 text-sm p-3 rounded-md bg-green-500/10 border border-green-500/20">
+                <div className="flex items-center justify-between gap-3 text-green-700 dark:text-green-400 text-sm p-3 rounded-md bg-green-500/10 border border-green-500/20">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 size={14} />
                     <span>{t('settings.upToDate', '已是最新版本')}</span>
@@ -245,7 +263,7 @@ export function AboutPage() {
 
               {/* 出错 */}
               {updateStatus === 'error' && updateError && (
-                <div className="flex items-start justify-between gap-3 text-red-400 text-sm p-3 rounded-md bg-red-500/10 border border-red-500/20">
+                <div className="flex items-start justify-between gap-3 text-red-700 dark:text-red-400 text-sm p-3 rounded-md bg-red-500/10 border border-red-500/20">
                   <div className="flex items-start gap-2 min-w-0">
                     <AlertCircle size={14} className="mt-0.5 shrink-0" />
                     <span className="break-words text-fg-0/90">{updateError}</span>
@@ -269,17 +287,21 @@ export function AboutPage() {
                 <div className="rounded-md border border-brand/25 bg-brand/10 overflow-hidden">
                   <div className="p-3">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2 text-brand">
+                      <div className="flex items-center gap-2 text-brand-ink">
                         <Sparkles size={14} />
                         <span className="font-semibold">
                           {t('settings.newVersion', '发现新版本')}: v{updateInfo.version}
                         </span>
                       </div>
-                      {updateReleaseDateLabel ? <span className="text-xs text-fg-2">{updateReleaseDateLabel}</span> : null}
+                      {updateReleaseDateLabel ? (
+                        <span className="text-xs text-fg-2">{updateReleaseDateLabel}</span>
+                      ) : null}
                     </div>
                     {updateInfo.body ? (
                       <div className="mt-2 rounded-md bg-bg-3/50 border border-border/60 p-3 text-xs text-fg-1 max-h-48 overflow-y-auto">
-                        <div className="font-medium text-fg-0 mb-1">{t('settings.updateNotes', '更新说明')}</div>
+                        <div className="font-medium text-fg-0 mb-1">
+                          {t('settings.updateNotes', '更新说明')}
+                        </div>
                         <div className="whitespace-pre-wrap">{updateInfo.body}</div>
                       </div>
                     ) : null}
@@ -293,19 +315,11 @@ export function AboutPage() {
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              <Button
-                                variant="primary"
-                                size="sm"
-                                icon={<ExternalLink size={14} />}
-                              >
+                              <Button variant="primary" size="sm" icon={<ExternalLink size={14} />}>
                                 {t('updater.portableDownloadGithub', 'GitHub 下载')}
                               </Button>
                             </a>
-                            <a
-                              href="https://nxvav.cn"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
+                            <a href="https://nxvav.cn" target="_blank" rel="noopener noreferrer">
                               <Button
                                 variant="secondary"
                                 size="sm"
@@ -355,7 +369,7 @@ export function AboutPage() {
                 <div className="rounded-md border border-border/60 bg-bg-1/40 p-3">
                   <div className="flex items-center justify-between text-sm mb-2">
                     <span className="text-fg-2">{t('settings.downloading', '下载中...')}</span>
-                    <span className="text-brand font-medium">{updateProgress}%</span>
+                    <span className="text-brand-ink font-medium">{updateProgress}%</span>
                   </div>
                   <div className="h-2 bg-bg-3 rounded-sm overflow-hidden">
                     <div
@@ -369,7 +383,7 @@ export function AboutPage() {
               {/* 准备重启 */}
               {updateStatus === 'ready' && (
                 <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-green-400 text-sm p-3 rounded-md bg-green-500/10 border border-green-500/20">
+                  <div className="flex items-center gap-2 text-green-700 dark:text-green-400 text-sm p-3 rounded-md bg-green-500/10 border border-green-500/20">
                     <CheckCircle2 size={14} />
                     <span>{t('settings.downloadComplete', '下载完成，重启以完成更新')}</span>
                   </div>
@@ -407,11 +421,13 @@ export function AboutPage() {
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center">
-              <Code2 size={20} className="text-blue-400" />
+              <Code2 size={20} className="text-blue-700 dark:text-blue-400" />
             </div>
             <div>
               <h2 className="text-lg font-semibold">{t('settings.openSource', '开源软件声明')}</h2>
-              <p className="text-sm text-fg-1">{t('settings.openSourceDesc', '本软件基于以下开源项目构建，特此致谢：')}</p>
+              <p className="text-sm text-fg-1">
+                {t('settings.openSourceDesc', '本软件基于以下开源项目构建，特此致谢：')}
+              </p>
             </div>
           </div>
         </CardHeader>
@@ -429,7 +445,7 @@ export function AboutPage() {
                 <OSSBadge name="TypeScript" license="Apache-2.0" url="https://typescriptlang.org" />
               </div>
             </div>
-            
+
             {/* UI 相关 */}
             <div className="p-3 rounded-lg bg-bg-2/50 border border-border/50">
               <div className="text-xs font-medium text-fg-1 mb-2 flex items-center gap-2">
@@ -442,7 +458,7 @@ export function AboutPage() {
                 <OSSBadge name="React Router" license="MIT" url="https://reactrouter.com" />
               </div>
             </div>
-            
+
             {/* 工具库 */}
             <div className="p-3 rounded-lg bg-bg-2/50 border border-border/50">
               <div className="text-xs font-medium text-fg-1 mb-2 flex items-center gap-2">
@@ -455,9 +471,12 @@ export function AboutPage() {
                 <OSSBadge name="Serde" license="MIT/Apache-2.0" url="https://serde.rs" />
               </div>
             </div>
-            
+
             <p className="text-xs text-fg-2 leading-relaxed px-1">
-              {t('settings.ossNotice', '以上开源项目均遵循各自的开源许可证。完整依赖列表及许可证详情请查阅项目源代码。')}
+              {t(
+                'settings.ossNotice',
+                '以上开源项目均遵循各自的开源许可证。完整依赖列表及许可证详情请查阅项目源代码。',
+              )}
             </p>
           </div>
         </CardContent>
@@ -468,11 +487,13 @@ export function AboutPage() {
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center">
-              <Scale size={20} className="text-purple-400" />
+              <Scale size={20} className="text-purple-700 dark:text-purple-400" />
             </div>
             <div>
               <h2 className="text-lg font-semibold">{t('settings.license', '开源许可')}</h2>
-              <p className="text-sm text-fg-1">{t('settings.licenseDesc', '本项目基于 Apache License 2.0 协议开源')}</p>
+              <p className="text-sm text-fg-1">
+                {t('settings.licenseDesc', '本项目基于 Apache License 2.0 协议开源')}
+              </p>
             </div>
           </div>
         </CardHeader>
@@ -482,7 +503,7 @@ export function AboutPage() {
               <div className="flex items-center gap-2">
                 <Code2 size={18} className="text-fg-1" />
                 <span className="text-sm text-fg-1">{t('settings.licenseLabel')}:</span>
-                <span className="text-sm px-2 py-0.5 rounded bg-brand/10 text-brand font-mono font-medium">
+                <span className="text-sm px-2 py-0.5 rounded bg-brand/10 text-brand-ink font-mono font-medium">
                   {t('settings.licenseType', 'Apache-2.0')}
                 </span>
               </div>
@@ -491,7 +512,7 @@ export function AboutPage() {
               href="https://www.apache.org/licenses/LICENSE-2.0"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium text-brand hover:text-brand-hover hover:bg-brand/10 border border-brand/30 hover:border-brand/50 transition-all duration-200"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium text-brand-ink hover:text-brand-hover hover:bg-brand/10 border border-brand/30 hover:border-brand/50 transition-all duration-200"
             >
               {t('settings.viewLicense', '查看许可证')}
               <ExternalLink size={14} />
@@ -519,13 +540,13 @@ export function AboutPage() {
             <div className="p-4 rounded-lg bg-bg-2/50 border border-border/50 text-sm text-fg-2 leading-relaxed">
               {t('settings.disclaimer')}
             </div>
-            
+
             {/* 用户协议与隐私政策链接 */}
             <div className="flex items-center justify-center gap-4 py-2">
               <button
                 type="button"
                 onClick={() => openLegalModal('terms')}
-                className="flex items-center gap-1.5 text-brand hover:text-brand-hover transition-colors text-sm font-medium"
+                className="flex items-center gap-1.5 text-brand-ink hover:text-brand-hover transition-colors text-sm font-medium"
               >
                 <ExternalLink size={14} />
                 {t('legal.termsLink', '《用户协议》')}
@@ -534,7 +555,7 @@ export function AboutPage() {
               <button
                 type="button"
                 onClick={() => openLegalModal('privacy')}
-                className="flex items-center gap-1.5 text-brand hover:text-brand-hover transition-colors text-sm font-medium"
+                className="flex items-center gap-1.5 text-brand-ink hover:text-brand-hover transition-colors text-sm font-medium"
               >
                 <ExternalLink size={14} />
                 {t('legal.privacyLink', '《隐私政策》')}
@@ -553,7 +574,9 @@ export function AboutPage() {
             </div>
             <div>
               <h2 className="text-lg font-semibold">{t('settings.supportAuthor', '打赏作者')}</h2>
-              <p className="text-sm text-fg-1">{t('settings.supportAuthorDesc', '如果这个工具对你有帮助，可以请作者喝杯咖啡~')}</p>
+              <p className="text-sm text-fg-1">
+                {t('settings.supportAuthorDesc', '如果这个工具对你有帮助，可以请作者喝杯咖啡~')}
+              </p>
             </div>
           </div>
         </CardHeader>
@@ -569,11 +592,13 @@ export function AboutPage() {
                 />
               </div>
             </div>
-            <span className="text-xs text-fg-2/60">{t('settings.scanToSupport', '微信扫码打赏')}</span>
+            <span className="text-xs text-fg-2/60">
+              {t('settings.scanToSupport', '微信扫码打赏')}
+            </span>
           </div>
         </CardContent>
       </Card>
-      
+
       {/* 用户协议与隐私政策弹窗 */}
       <LegalModal
         open={legalModalOpen}

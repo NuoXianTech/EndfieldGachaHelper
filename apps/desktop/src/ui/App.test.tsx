@@ -10,7 +10,11 @@ const sync = vi.hoisted(() => ({
 vi.mock('../hooks/sync/config', () => ({ AUTO_SYNC_INTERVAL: 300_000 }));
 vi.mock('../hooks/sync/useSyncConfig', () => ({
   useSyncConfig: () => ({
-    isLoggedIn: true, autoSync: true, status: 'enabled', lastSyncAt: null, syncError: null,
+    isLoggedIn: true,
+    autoSync: true,
+    status: 'enabled',
+    lastSyncAt: null,
+    syncError: null,
     user: { id: 'user-A', email: 'test@example.com' },
   }),
 }));
@@ -18,9 +22,9 @@ vi.mock('../hooks/sync/useSyncAuth', () => ({
   useSyncAuth: () => ({ manualSync: sync.manualSync, loading: false }),
 }));
 vi.mock('../hooks/useSync', async () => ({
-  ...await import('../hooks/sync/useSyncConfig'),
-  ...await import('../hooks/sync/useSyncAuth'),
-  ...await import('../hooks/sync/useAutoSync'),
+  ...(await import('../hooks/sync/useSyncConfig')),
+  ...(await import('../hooks/sync/useSyncAuth')),
+  ...(await import('../hooks/sync/useAutoSync')),
   useSyncHealth: () => ({ isHealthy: true, checking: false, checkHealth: vi.fn() }),
   useCloudSyncStatus: () => ({ status: null, refresh: vi.fn() }),
 }));
@@ -45,22 +49,33 @@ vi.mock('./pages/TrayMenuPage', () => ({ TrayMenuPage: () => <div>Tray menu cont
 vi.mock('./components', () => {
   const Container = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
-    Card: Container, CardHeader: Container, CardContent: Container, Badge: Container,
-    Button: Container, PageTransition: Container,
+    Card: Container,
+    CardHeader: Container,
+    CardContent: Container,
+    Badge: Container,
+    Button: Container,
+    PageTransition: Container,
     TitleBar: () => <div>Window title bar</div>,
-    ParticleBackground: () => null, CloseConfirmModal: () => null,
-    UpdateToast: () => null, InteractionLockOverlay: () => null,
-    ConfirmDialog: () => null, SyncAuthModal: () => null,
+    ParticleBackground: () => null,
+    CloseConfirmModal: () => null,
+    UpdateToast: () => null,
+    InteractionLockOverlay: () => null,
+    ConfirmDialog: () => null,
+    SyncAuthModal: () => null,
   };
 });
 
 async function advance(ms: number) {
-  await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 }
 
 // Resolve Vite's dynamic import while React's Suspense is mounted; timers remain fake.
 async function settleRoute() {
-  await act(async () => { await vi.dynamicImportSettled(); });
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
 }
 
 beforeEach(() => {
@@ -75,7 +90,11 @@ afterEach(() => {
 });
 
 it('keeps one automatic scheduler while navigating into and out of cloud sync', async () => {
-  render(<StrictMode><App /></StrictMode>);
+  render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
   expect(screen.getByText('Statistics content')).toBeTruthy();
   await advance(2000);
   expect(sync.manualSync).toHaveBeenCalledTimes(1);
@@ -95,7 +114,11 @@ it('keeps one automatic scheduler while navigating into and out of cloud sync', 
 
 it('does not start automatic sync in the standalone tray route', async () => {
   window.history.replaceState(null, '', '/tray-menu');
-  render(<StrictMode><App /></StrictMode>);
+  render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
   await settleRoute();
   expect(screen.getByText('Tray menu content')).toBeTruthy();
   await advance(600_000);

@@ -4,15 +4,23 @@ import path from 'node:path';
 import { defineConfig } from 'vite';
 
 const host = process.env.TAURI_DEV_HOST;
-const pkg = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as { version?: string };
+const pkg = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as {
+  version?: string;
+};
 
 // https://v2.tauri.app/start/frontend/vite/
 export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@efgachahelper/pool-data': path.resolve(import.meta.dirname, '../../packages/pool-data/src/index.ts'),
-      '@efgachahelper/shared': path.resolve(import.meta.dirname, '../../packages/shared/src/index.ts'),
+      '@efgachahelper/pool-data': path.resolve(
+        import.meta.dirname,
+        '../../packages/pool-data/src/index.ts',
+      ),
+      '@efgachahelper/shared': path.resolve(
+        import.meta.dirname,
+        '../../packages/shared/src/index.ts',
+      ),
     },
   },
   define: {
@@ -46,4 +54,3 @@ export default defineConfig({
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
   },
 });
-
