@@ -1,7 +1,5 @@
 # 终末地抽卡助手
 
-语言 / Language / 言語: **简体中文** | [English](README.en.md) | [日本語](README.ja.md)
-
 <p align="center">
   <img src="apps/desktop/public/app-icon.svg" width="128" alt="Logo"/>
 </p>
