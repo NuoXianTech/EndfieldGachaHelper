@@ -47,6 +47,7 @@ export type EndFieldCharInfo = {
   charName: string;
   gachaTs: string;
   isFree: boolean;
+  kind?: string;
   isNew: boolean;
   poolId: string;
   poolName: string;
@@ -68,11 +69,13 @@ export type EndFieldCharGachaResponse = {
 /** 角色池类型 */
 export const END_FIELD_CHAR_POOL_TYPES = [
   'E_CharacterGachaPoolType_Special',
+  'E_CharacterGachaPoolType_Rerun',
+  'E_CharacterGachaPoolType_Joint',
   'E_CharacterGachaPoolType_Standard',
   'E_CharacterGachaPoolType_Beginner',
 ] as const;
 
-export type EndFieldCharPoolType = (typeof END_FIELD_CHAR_POOL_TYPES)[number];
+export type EndFieldCharPoolType = `E_CharacterGachaPoolType_${string}`;
 
 // ============== 武器池类型 ==============
 

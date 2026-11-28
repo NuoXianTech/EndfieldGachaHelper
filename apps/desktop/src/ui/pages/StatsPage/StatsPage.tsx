@@ -3,7 +3,7 @@
  * 支持角色和武器统计，包含四种卡池类型的标签卡切换
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -21,16 +21,17 @@ import {
 import { Card, CardHeader, CardContent, Button, CharacterAvatar, WeaponAvatar, HelpTooltip } from '../../components';
 import { useAccounts, useGachaRecordsData } from '../../../hooks/useEndfield';
 import { charRecordToUnified, weaponRecordToUnified, calculateUnifiedStats, getPoolTypePrefix, type UnifiedGachaRecord } from '../../../lib/storage';
+import { getPoolContext } from '../../../lib/poolCatalog';
 import { formatDateShort, getTimestamp } from '../../../lib/dateUtils';
 import type { GachaCategory } from '@efgachahelper/shared';
 import { usePrefersReducedMotion } from '../../lib/usePrefersReducedMotion';
 import {
   loadPoolConfig,
   isUpCharacter,
+  isUpItem,
   calculateSharedPityStatus,
   aggregateWeaponRecordsToSessions,
   calculateWeaponPoolStatus,
-  sortRecordsByTimeAndSeq,
 } from '../../../lib/poolUtils';
 
 // 导入类型
@@ -38,7 +39,7 @@ import type { PoolTab, PoolGroupedData, WeaponPoolGroupStats, PoolSummaries } fr
 import { POOL_TAB_LABEL_KEYS } from './types';
 
 // 导入工具函数
-import { getRarityCounts, formatMaybeNumber, groupRecordsByPool } from './utils';
+import { getRarityCounts, formatMaybeNumber, groupRecordsByPool, calculateFeaturedPullAverage } from './utils';
 
 // 导入池卡片组件
 import {
@@ -55,6 +56,7 @@ import { StatCard, RarityDistRow, PoolSummaryTile } from './StatComponents';
 /** 每抽消耗常量 */
 const CRYSTAL_PER_CHARACTER_PULL = 500;
 const ARMORY_QUOTA_PER_WEAPON_SESSION = 1980;
+const EMPTY_POOL_GROUPS: PoolGroupedData = { special: [], other: [], weapon: [], standard: [], beginner: [] };
 
 export function StatsPage() {
   const { t, i18n } = useTranslation();
@@ -62,29 +64,21 @@ export function StatsPage() {
   const { activeUid, activeAccount, loading: accountsLoading } = useAccounts();
   const { gachaRecords, weaponRecords, loading: recordsLoading } = useGachaRecordsData(activeUid);
   const prefersReducedMotion = usePrefersReducedMotion();
+  const { provider: poolProvider, serverId: poolServerId } = getPoolContext(activeAccount);
   
   // 类别筛选
   const [categoryFilter, setCategoryFilter] = useState<GachaCategory | 'all'>('all');
   
   // 卡池标签
-  const [activePoolTab, setActivePoolTab] = useState<PoolTab>('special');
+  const [tabSelection, setTabSelection] = useState<{ selected: PoolTab; direction: number }>({ selected: 'special', direction: 1 });
   const [showFiveStars, setShowFiveStars] = useState(false);
-  const tabs: readonly PoolTab[] = useMemo(() => ['special', 'weapon', 'standard', 'beginner'] as const, []);
-  const prevTabRef = useRef<PoolTab>(activePoolTab);
-  const tabDir = useMemo(() => {
-    const prevIdx = tabs.indexOf(prevTabRef.current);
-    const nextIdx = tabs.indexOf(activePoolTab);
-    return nextIdx >= prevIdx ? 1 : -1;
-  }, [activePoolTab, tabs]);
-
-  useEffect(() => {
-    prevTabRef.current = activePoolTab;
-  }, [activePoolTab]);
+  const tabs: readonly PoolTab[] = useMemo(() => ['special', 'other', 'weapon', 'standard', 'beginner'] as const, []);
+  const tabDir = tabSelection.direction;
 
   // 将记录转换为统一格式
   const allRecords = useMemo(() => {
-    const charUnified = gachaRecords.map(charRecordToUnified);
-    const weaponUnified = weaponRecords.map(weaponRecordToUnified);
+    const charUnified = gachaRecords.filter(record => record.uid === activeUid).map(charRecordToUnified);
+    const weaponUnified = weaponRecords.filter(record => record.uid === activeUid).map(weaponRecordToUnified);
     const all = [...charUnified, ...weaponUnified];
     
     // 按时间和 seqId 排序（最新的在前）
@@ -102,7 +96,7 @@ export function StatsPage() {
     });
     
     return all;
-  }, [gachaRecords, weaponRecords]);
+  }, [gachaRecords, weaponRecords, activeUid]);
 
   // 根据类别筛选记录
   const records = useMemo(() => {
@@ -147,14 +141,18 @@ export function StatsPage() {
   }, [allRecords]);
 
   // 按卡池类型分组的记录（异步加载）
-  const [poolGroupedData, setPoolGroupedData] = useState<PoolGroupedData>({
-    special: [],
-    weapon: [],
-    standard: [],
-    beginner: [],
-  });
+  const [loadedPools, setLoadedPools] = useState<{
+    records: UnifiedGachaRecord[];
+    contextKey: string;
+    data: PoolGroupedData;
+  } | null>(null);
+  const poolContextKey = JSON.stringify([activeUid, poolProvider, poolServerId]);
+  const poolGroupedData = loadedPools?.records === allRecords && loadedPools.contextKey === poolContextKey ? loadedPools.data : EMPTY_POOL_GROUPS;
+  const activePoolTab = tabSelection.selected === 'other' && !poolGroupedData.other.length ? 'special' : tabSelection.selected;
   
   useEffect(() => {
+    let cancelled = false;
+    const context = { provider: poolProvider, serverId: poolServerId, lang: 'zh-cn' };
     const loadPoolData = async () => {
       // 限定池（角色，poolId 前缀 special_*）
       const specialRecords = allRecords.filter(
@@ -177,7 +175,8 @@ export function StatsPage() {
         r => r.category === 'character' && getPoolTypePrefix(r.poolId) === 'beginner'
       );
 
-      const special = await groupRecordsByPool(specialRecords);
+      const otherRecords = allRecords.filter(r => r.category === 'character' && !['special', 'standard', 'beginner'].includes(getPoolTypePrefix(r.poolId)));
+      const [special, other] = await Promise.all([groupRecordsByPool(specialRecords, context), groupRecordsByPool(otherRecords, context)]);
       
       // 武器池分组
       const weaponGroups: Map<string, UnifiedGachaRecord[]> = new Map();
@@ -189,21 +188,20 @@ export function StatsPage() {
         weaponGroups.get(poolId)!.push(record);
       }
       
-      const weapon: WeaponPoolGroupStats[] = [];
-      for (const [poolId, poolRecords] of weaponGroups) {
-        const poolConfig = await loadPoolConfig(poolId);
+      const weapon: WeaponPoolGroupStats[] = await Promise.all([...weaponGroups].map(async ([poolId, poolRecords]) => {
+        const poolConfig = await loadPoolConfig(poolId, context);
         const sessions = aggregateWeaponRecordsToSessions(poolRecords, poolConfig);
         const status = calculateWeaponPoolStatus(sessions, poolConfig);
 
-        weapon.push({
+        return {
           poolId,
           poolName: poolRecords[0]?.poolName || poolId,
           poolConfig,
           itemCount: poolRecords.length,
           sessions,
           status,
-        });
-      }
+        };
+      }));
       
       // 按最新记录时间排序（有最新记录的排在前面）
       weapon.sort((a, b) => {
@@ -212,16 +210,19 @@ export function StatsPage() {
         return latestB - latestA;
       });
       
-      setPoolGroupedData({
+      if (cancelled) return;
+      setLoadedPools({ records: allRecords, contextKey: poolContextKey, data: {
+        other,
         special,
         weapon,
         standard: standardRecords,
         beginner: beginnerRecords,
-      });
+      } });
     };
     
     void loadPoolData();
-  }, [allRecords]);
+    return () => { cancelled = true; };
+  }, [allRecords, poolProvider, poolServerId, poolContextKey]);
 
   // 最近的6星记录
   const recent6Stars = useMemo(() => {
@@ -259,7 +260,8 @@ export function StatsPage() {
       for (const r of specialRecordsAll) {
         if (r.rarity !== 6) continue;
         const cfg = specialPoolConfigs.get(r.poolId) ?? null;
-        const isUp = cfg ? isUpCharacter(r.itemName, cfg) : false;
+        if (!cfg?.pool.up6_ids.length) continue;
+        const isUp = isUpCharacter(r.itemName, cfg, r.charId);
         if (isUp) up += 1;
         else off += 1;
       }
@@ -267,33 +269,17 @@ export function StatsPage() {
     };
 
     const computeSpecialUpAvg = () => {
-      const sorted = sortRecordsByTimeAndSeq(specialRecordsAll);
-      let pulls = 0;
-      const segments: number[] = [];
-      for (const r of sorted) {
-        if (r.isFree) continue;
-        pulls += 1;
-        if (r.rarity === 6) {
-          const cfg = specialPoolConfigs.get(r.poolId) ?? null;
-          const isUp = cfg ? isUpCharacter(r.itemName, cfg) : false;
-          if (isUp) {
-            segments.push(pulls);
-            pulls = 0;
-          }
-        }
-      }
-      if (segments.length === 0) return null;
-      return segments.reduce((a, b) => a + b, 0) / segments.length;
+      return calculateFeaturedPullAverage(specialRecordsAll, specialPoolConfigs);
     };
 
     const computeWeaponUpOff = () => {
       let up = 0;
       let off = 0;
       for (const g of poolGroupedData.weapon) {
-        const upName = g.poolConfig?.pool?.up6_name;
+        if (!g.poolConfig?.pool.up6_ids.length) continue;
         for (const s of g.sessions) {
           for (const r of s.sixStars) {
-            if (upName && r.itemName === upName) up += 1;
+            if (isUpItem(r.itemName, g.poolConfig, r.weaponId)) up += 1;
             else off += 1;
           }
         }
@@ -304,14 +290,13 @@ export function StatsPage() {
     const computeWeaponUpAvg = () => {
       const segments: number[] = [];
       for (const g of poolGroupedData.weapon) {
-        const upName = g.poolConfig?.pool?.up6_name;
-        if (!upName) continue;
+        if (!g.poolConfig?.pool.up6_ids.length) continue;
         let pulls = 0;
         for (const s of g.sessions) {
           for (const r of s.records) {
             if (r.isFree) continue;
             pulls += 1;
-            if (r.rarity === 6 && r.itemName === upName) {
+            if (r.rarity === 6 && isUpItem(r.itemName, g.poolConfig, r.weaponId)) {
               segments.push(pulls);
               pulls = 0;
             }
@@ -410,6 +395,7 @@ export function StatsPage() {
   // 获取各标签的记录数
   const getTabCount = (tab: PoolTab): number => {
     switch (tab) {
+      case 'other': return poolGroupedData.other.reduce((sum, group) => sum + group.total, 0);
       case 'special':
         return poolGroupedData.special.reduce((sum, g) => sum + g.total, 0);
       case 'weapon':
@@ -616,7 +602,7 @@ export function StatsPage() {
         <CardContent>
           {/* 标签栏 */}
           <div className="flex border-b border-border mb-4">
-            {tabs.map((tab) => (
+            {tabs.filter(tab => tab !== 'other' || poolGroupedData.other.length > 0).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -625,7 +611,7 @@ export function StatsPage() {
                     ? 'border-brand text-brand'
                     : 'border-transparent text-fg-1 hover:text-fg-0'
                 }`}
-                onClick={() => setActivePoolTab(tab)}
+                onClick={() => setTabSelection({ selected: tab, direction: tabs.indexOf(tab) >= tabs.indexOf(activePoolTab) ? 1 : -1 })}
               >
                 {t(POOL_TAB_LABEL_KEYS[tab])}
                 <span className="ml-1.5 text-xs text-fg-2">
@@ -653,6 +639,12 @@ export function StatsPage() {
                     ))}
                   </>
                 )}
+              </div>
+            )}
+
+            {activePoolTab === 'other' && (
+              <div className="space-y-3">
+                {poolGroupedData.other.map((group, index) => <PoolGroupCard key={group.poolId} group={group} showFiveStars={showFiveStars} defaultExpanded={index === 0} />)}
               </div>
             )}
 

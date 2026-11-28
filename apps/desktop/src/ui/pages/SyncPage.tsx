@@ -25,10 +25,12 @@ import { formatDateShort } from '../../lib/dateUtils';
 
 /** 卡池类型名称映射 */
 const POOL_TYPE_LABEL_KEYS: Record<string, string> = {
+  'E_CharacterGachaPoolType_Rerun': 'sync.poolTypes.characterRerun',
+  'E_CharacterGachaPoolType_Joint': 'sync.poolTypes.characterJoint',
   'E_CharacterGachaPoolType_Special': 'sync.poolTypes.characterSpecial',
   'E_CharacterGachaPoolType_Standard': 'sync.poolTypes.characterStandard',
   'E_CharacterGachaPoolType_Beginner': 'sync.poolTypes.characterBeginner',
-  // 注：当前实现使用统一武器池 'E_WeaponGachaPoolType_All'
+  // 列表接口不可用时使用兼容武器池标识
   'E_WeaponGachaPoolType_All': 'sync.poolTypes.weaponAll',
 };
 
@@ -187,7 +189,8 @@ export function SyncPage() {
               <div className="flex items-center gap-3">
                 <CheckCircle2 size={20} className="text-green-400" />
                 <div className="flex-1">
-                  <div className="font-medium text-green-400">{t('sync.success')}</div>
+                  <div className="font-medium text-green-400">{t(progress.failedPools?.length ? 'sync.incomplete' : 'sync.success')}</div>
+                  {!!progress.failedPools?.length && <p className="text-sm text-amber-400">{progress.failedPools.map(pool => POOL_TYPE_LABEL_KEYS[pool] ? t(POOL_TYPE_LABEL_KEYS[pool]) : pool).join('、')}</p>}
                   <div className="text-sm text-fg-2 space-y-0.5">
                     <div>{t('sync.successDetail', { count: progress.recordsFetched || 0 })}</div>
                     {(progress.charRecordsFetched !== undefined || progress.weaponRecordsFetched !== undefined) && (

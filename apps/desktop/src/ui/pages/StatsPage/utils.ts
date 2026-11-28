@@ -3,6 +3,7 @@
  */
 
 import type { UnifiedGachaRecord } from '../../../lib/storage';
+import type { PoolContext } from '@efgachahelper/pool-data';
 import type { PoolConfig } from '../../../lib/poolUtils';
 import {
   loadPoolConfig,
@@ -15,6 +16,22 @@ import {
 } from '../../../lib/poolUtils';
 import { getTimestamp } from '../../../lib/dateUtils';
 import type { PitySegment, PoolGroupStats, RarityCountMap, CountedItem } from './types';
+
+/** An unknown UP may reset the running count, so a partial catalog cannot yield a reliable average. */
+export function calculateFeaturedPullAverage(records: UnifiedGachaRecord[], configs: ReadonlyMap<string, PoolConfig | null>): number | null {
+  const paid = records.filter(record => !record.isFree);
+  if (paid.some(record => !configs.get(record.poolId)?.pool.up6_ids.length)) return null;
+  let pulls = 0;
+  const segments: number[] = [];
+  for (const record of sortRecordsByTimeAndSeq(paid)) {
+    pulls++;
+    if (record.rarity === 6 && isUpCharacter(record.itemName, configs.get(record.poolId) ?? null, record.charId)) {
+      segments.push(pulls);
+      pulls = 0;
+    }
+  }
+  return segments.length ? segments.reduce((sum, count) => sum + count, 0) / segments.length : null;
+}
 
 /** 缓动函数 */
 export function easeOutCubic(t: number): number {
@@ -93,8 +110,8 @@ export function calculatePoolSegments(
     }
 
     if (record.rarity === 6) {
-      const isUp = poolConfig ? isUpCharacter(record.itemName, poolConfig) : false;
-      const charId = poolConfig ? getCharacterId(record.itemName, poolConfig) : record.charId;
+      const isUp = poolConfig?.pool.up6_ids.length ? isUpCharacter(record.itemName, poolConfig, record.charId) : undefined;
+      const charId = record.charId ?? (poolConfig ? getCharacterId(record.itemName, poolConfig) : undefined);
       
       segments.push({
         pulls: currentPulls,
@@ -123,7 +140,7 @@ export function calculatePoolSegments(
 /**
  * 按 poolId 分组统计记录
  */
-export async function groupRecordsByPool(records: UnifiedGachaRecord[]): Promise<PoolGroupStats[]> {
+export async function groupRecordsByPool(records: UnifiedGachaRecord[], context?: PoolContext): Promise<PoolGroupStats[]> {
   const groups: Map<string, UnifiedGachaRecord[]> = new Map();
 
   for (const record of records) {
@@ -135,10 +152,11 @@ export async function groupRecordsByPool(records: UnifiedGachaRecord[]): Promise
   }
 
   const result: PoolGroupStats[] = [];
+  const configs = new Map(await Promise.all([...groups.keys()].map(async id => [id, await loadPoolConfig(id, context)] as const)));
 
   for (const [poolId, poolRecords] of groups) {
     // 加载池子配置
-    const poolConfig = await loadPoolConfig(poolId);
+    const poolConfig = configs.get(poolId) ?? null;
     
     // 计算进度条段（需要池子配置来判断UP）
     const segments = calculatePoolSegments(poolRecords, poolConfig);
@@ -169,7 +187,7 @@ export async function groupRecordsByPool(records: UnifiedGachaRecord[]): Promise
       ? (() => {
           const nonFreePulls = nonFreeRecords.length;
           const hasUp6 = nonFreeRecords.some(
-            (r) => r.rarity === 6 && isUpCharacter(r.itemName, poolConfig)
+            (r) => r.rarity === 6 && isUpCharacter(r.itemName, poolConfig, r.charId)
           );
           const pullsToUp120 = hasUp6 ? 0 : Math.max(0, 120 - nonFreePulls);
           const hasInfoBook60 = nonFreePulls >= 60;

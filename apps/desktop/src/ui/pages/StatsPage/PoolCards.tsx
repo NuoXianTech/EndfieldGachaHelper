@@ -18,6 +18,7 @@ import { CharacterAvatar, WeaponAvatar, PityStatusPanel, HelpTooltip } from '../
 import { usePrefersReducedMotion } from '../../lib/usePrefersReducedMotion';
 import {
   getCharacterId,
+  isUpItem,
   sortRecordsByTimeAndSeq,
   calculateArmoryQuota,
   formatArmoryQuota,
@@ -174,13 +175,14 @@ export function SharedSpecialPityCard({ pityStatus }: { pityStatus: PityStatus }
 export function WeaponPoolCard({ group, showFiveStars, defaultExpanded = true }: { group: WeaponPoolGroupStats; showFiveStars: boolean; defaultExpanded?: boolean }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(defaultExpanded);
-  const [imgError, setImgError] = useState(false);
+  const [imageErrors, setImageErrors] = useState<string[]>([]);
   const panelId = `weapon-pool-${group.poolId}`;
 
-  const bgImagePath = `/content/${group.poolId}/up6_image.png`;
-  const showBgImage = !imgError;
+  const bgImagePath = [group.poolConfig?.pool.up6_banner, group.poolConfig?.pool.up6_image, `/content/${group.poolId}/up6_image.png`].find((url): url is string => !!url && !imageErrors.includes(url));
+  const showBgImage = !!bgImagePath;
 
   const { status } = group;
+  const isRerunPool = group.poolId.startsWith('rerun_');
   const upName = group.poolConfig?.pool?.up6_name;
   
   // 获取 UP 武器的 ID（用于标题头像）
@@ -239,7 +241,7 @@ export function WeaponPoolCard({ group, showFiveStars, defaultExpanded = true }:
                 opacity: 0.4,
                 minHeight: '120px',
               }}
-              onError={() => setImgError(true)}
+              onError={() => { if (bgImagePath) setImageErrors(previous => [...previous, bgImagePath]); }}
             />
           </div>
           {/* 遮罩层 */}
@@ -298,7 +300,7 @@ export function WeaponPoolCard({ group, showFiveStars, defaultExpanded = true }:
               })()}
               {/* 歪的数量 */}
               {(() => {
-                const offBannerCount = status.sixStarCount - status.up6Count;
+                const offBannerCount = group.poolConfig?.pool.up6_ids.length ? status.sixStarCount - status.up6Count : 0;
                 return offBannerCount > 0 ? (
                   <span className="text-base text-red-400 drop-shadow-sm font-medium">
                     {t('stats.ui.poolSummary.offBannerLabel', { count: offBannerCount })}
@@ -338,7 +340,7 @@ export function WeaponPoolCard({ group, showFiveStars, defaultExpanded = true }:
             })()}
             {/* 歪的数量 */}
             {(() => {
-              const offBannerCount = status.sixStarCount - status.up6Count;
+              const offBannerCount = group.poolConfig?.pool.up6_ids.length ? status.sixStarCount - status.up6Count : 0;
               return offBannerCount > 0 ? (
                 <span className="text-sm text-red-400 drop-shadow-sm">
                   {t('stats.ui.poolSummary.offBannerLabel', { count: offBannerCount })}
@@ -379,7 +381,7 @@ export function WeaponPoolCard({ group, showFiveStars, defaultExpanded = true }:
                   const sixStarWeapons = s.sixStars.map((r) => ({
                     id: resolveWeaponId(r, group.poolConfig),
                     name: r.itemName,
-                    isUp: upName ? r.itemName === upName : false,
+                    isUp: isUpItem(r.itemName, group.poolConfig, r.weaponId),
                   }));
                   const hasSixStar = s.sixStars.length > 0;
                   const fiveStarWeapons = showFiveStars
@@ -461,8 +463,9 @@ export function WeaponPoolCard({ group, showFiveStars, defaultExpanded = true }:
               )}
             </div>
             
-            {/* 武器池保底状态进度条（放在底部） */}
-            <div className="rounded-md border border-border/50 bg-bg-2/40 px-3 py-3 space-y-3">
+            {!group.poolConfig?.pool.up6_ids.length && <p className="text-xs text-fg-2">{t('stats.ui.missingPoolMetadata')}</p>}
+            {/* 重构池需要官方累计计数，不能用当期普通武器池规则推算。 */}
+            {isRerunPool ? <p className="text-xs text-fg-2">{t('stats.ui.otherPoolPityHint')}</p> : group.poolConfig && <div className="rounded-md border border-border/50 bg-bg-2/40 px-3 py-3 space-y-3">
               {/* 标题 */}
               <div className="flex items-center gap-2 text-sm font-medium text-fg-0">
                 <TrendingUp size={14} className="text-blue-400" />
@@ -521,7 +524,7 @@ export function WeaponPoolCard({ group, showFiveStars, defaultExpanded = true }:
                   <span className="text-cyan-400 font-medium ml-1">{nextRewardText}</span>
                 </div>
               </div>
-            </div>
+            </div>}
           </div>
         </div>
       </div>
@@ -557,7 +560,7 @@ export function FreeSegmentDisplay({
           charId={charId}
           size="md"
           isUp={freeSixStarIsUp}
-          showOffBanner={!!freeSixStar && !freeSixStarIsUp}
+          showOffBanner={!!freeSixStar && !!poolConfig?.pool.up6_ids.length && !freeSixStarIsUp}
           isEmpty={!freeSixStar}
           emptyType="failed"
         />
@@ -779,7 +782,7 @@ export function PityProgressBar({
             rarity={6}
             size="md"
             isUp={segment.isUp}
-            showOffBanner={hasSixStar && !segment.isUp}
+            showOffBanner={hasSixStar && segment.isUp === false}
             isEmpty={!hasSixStar}
             emptyType="unknown"
           />
@@ -839,12 +842,12 @@ export function PoolGroupCard({ group, showFiveStars, defaultExpanded = true }: 
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [pityExpanded, setPityExpanded] = useState(false);
-  const [imgError, setImgError] = useState(false);
+  const [imageErrors, setImageErrors] = useState<string[]>([]);
   const panelId = `pool-group-${group.poolId}`;
   
   // 构建背景图片路径
-  const bgImagePath = `/content/${group.poolId}/up6_image.png`;
-  const showBgImage = !imgError;
+  const bgImagePath = [group.poolConfig?.pool.up6_banner, group.poolConfig?.pool.up6_image, `/content/${group.poolId}/up6_image.png`].find((url): url is string => !!url && !imageErrors.includes(url));
+  const showBgImage = !!bgImagePath;
   
   // 判断是否为限定池
   const isSpecialPool = group.poolId.startsWith('special');
@@ -873,7 +876,7 @@ export function PoolGroupCard({ group, showFiveStars, defaultExpanded = true }: 
                 minHeight: '120px',
               }}
               onError={() => {
-                setImgError(true);
+                if (bgImagePath) setImageErrors(previous => [...previous, bgImagePath]);
               }}
             />
           </div>
@@ -1044,6 +1047,7 @@ export function PoolGroupCard({ group, showFiveStars, defaultExpanded = true }: 
             
             {/* 免费十连展示（仅在有数据时显示，在进度条之后） */}
             <FreeSegmentDisplay freeSegment={group.freeSegment} poolConfig={group.poolConfig} />
+            {!group.poolConfig?.pool.up6_ids.length && <p className="text-xs text-fg-2">{t('stats.ui.missingPoolMetadata')}</p>}
 
             {/* 限定池当期里程碑进度条（不含免费十连） */}
             {isSpecialPool && group.specialMilestones && (
@@ -1052,9 +1056,9 @@ export function PoolGroupCard({ group, showFiveStars, defaultExpanded = true }: 
             
             {/* 保底状态面板（默认折叠） */}
             <div className="border-t border-border/50 pt-3">
-              {isSpecialPool ? (
+              {isSpecialPool || !['standard', 'beginner'].includes(group.poolConfig?.pool.pool_type ?? '') ? (
                 <div className="text-xs text-fg-2">
-                  {t('stats.ui.pityDetailsDesc')}
+                  {t(isSpecialPool ? 'stats.ui.pityDetailsDesc' : 'stats.ui.otherPoolPityHint')}
                 </div>
               ) : (
                 <>

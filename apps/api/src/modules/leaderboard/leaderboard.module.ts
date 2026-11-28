@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { LeaderboardController } from './leaderboard.controller';
 import { LeaderboardService } from './leaderboard.service';
+import { PoolCatalogService } from './pool-catalog.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -10,7 +11,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     ScheduleModule.forRoot(),
   ],
   controllers: [LeaderboardController],
-  providers: [LeaderboardService],
+  providers: [LeaderboardService, PoolCatalogService],
   exports: [LeaderboardService],
 })
 export class LeaderboardModule {}

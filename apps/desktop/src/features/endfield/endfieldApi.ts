@@ -223,7 +223,7 @@ export async function fetchU8TokenByUid(
   }
 
   // 3) 正常 JSON
-  let json: { data?: { token?: string } } | null = null;
+  let json: { data?: { token?: string } };
   try {
     json = JSON.parse(text) as { data?: { token?: string } };
   } catch {
@@ -252,6 +252,16 @@ export type FetchCharPoolRecordsResult = {
   hasMore: boolean;
   nextSeqId?: string | undefined;
 };
+
+function validateRecordPage(data: unknown): void {
+  if (!data || typeof data !== 'object' || !('list' in data) || !Array.isArray(data.list) ||
+    !('hasMore' in data) || typeof data.hasMore !== 'boolean') throw new Error('Invalid record page');
+  if (data.hasMore && data.list.length === 0) throw new Error('Invalid pagination: empty page with hasMore');
+  for (const record of data.list as unknown[]) {
+    if (!record || typeof record !== 'object' || !('seqId' in record) || typeof record.seqId !== 'string' || !record.seqId.trim() ||
+      !('poolId' in record) || typeof record.poolId !== 'string' || !record.poolId.trim()) throw new Error('Invalid record page identifiers');
+  }
+}
 
 /**
  * 拉取角色池的一页数据
@@ -285,8 +295,9 @@ export async function fetchCharPoolRecords(
 
   const json = (await res.json()) as EndFieldCharGachaResponse;
   if (json.code !== 0) throw new Error(`fetchCharPoolRecords: api error code=${json.code} msg=${json.msg}`);
+  validateRecordPage(json.data);
 
-  const list = json.data?.list ?? [];
+  const list = (json.data?.list ?? []).map(record => ({ ...record, isFree: record.isFree || record.kind?.startsWith('gift') === true }));
   const hasMore = Boolean(json.data?.hasMore);
   const last = list.at(-1);
 
@@ -301,6 +312,8 @@ export async function fetchCharPoolRecords(
 
 export type FetchWeaponPoolRecordsInput = {
   u8Token: string;
+  poolId?: string;
+  poolIds?: string[];
   /** @deprecated 武器池不再区分类型 */
   poolType?: EndFieldWeaponPoolType;
   seqId?: string;
@@ -325,13 +338,16 @@ export async function fetchWeaponPoolRecords(
   const domain = providerToDomain(provider);
   const base = `https://ef-webview.${domain}/api/record/weapon`;
 
-  // 武器池不需要 pool_type 参数
+  // 官方列表发现的普通池单独请求；重构池使用 pool_ids 合并请求。
   const query = new URLSearchParams({
     lang,
     token: input.u8Token,
     server_id: serverId,
   });
   if (input.seqId) query.set('seq_id', input.seqId);
+
+  if (input.poolIds?.length) query.set('pool_ids', input.poolIds.join(','));
+  else if (input.poolId) query.set('pool_id', input.poolId);
 
   const url = `${base}?${query.toString()}`;
   throwIfAborted(signal);
@@ -345,6 +361,7 @@ export async function fetchWeaponPoolRecords(
 
   const json = (await res.json()) as EndFieldWeaponGachaResponse;
   if (json.code !== 0) throw new Error(`fetchWeaponPoolRecords: api error code=${json.code} msg=${json.msg}`);
+  validateRecordPage(json.data);
 
   const list = json.data?.list ?? [];
   const hasMore = Boolean(json.data?.hasMore);
@@ -377,12 +394,11 @@ async function sleepAbortable(ms: number, signal?: AbortSignal) {
     return;
   }
   await new Promise<void>((resolve, reject) => {
-    let id: number;
     const onAbort = () => {
-      window.clearTimeout(id);
+      clearTimeout(id);
       reject(makeAbortError());
     };
-    id = window.setTimeout(() => {
+    const id = setTimeout(() => {
       signal.removeEventListener('abort', onAbort);
       resolve();
     }, ms);
@@ -404,6 +420,9 @@ export async function smartDelay(minMs: number = 800, maxMs: number = 1500): Pro
 }
 
 export type FetchAllPoolRecordsOptions = EndfieldClientOptions & {
+  onPoolFailure?: (poolId: string, error: unknown) => void;
+  weaponPoolId?: string;
+  weaponPoolIds?: string[];
   /** 分页请求之间的最小延迟 (ms)，默认 800 */
   minDelayMs?: number;
   /** 分页请求之间的最大延迟 (ms)，默认 1500 */
@@ -429,6 +448,7 @@ export async function fetchAllCharPoolRecords(
   const onProgress = options?.onProgress;
 
   const all: EndFieldCharInfo[] = [];
+  const cursors = new Set<string>();
   let seqId: string | undefined;
   let stoppedEarly = false;
 
@@ -463,6 +483,8 @@ export async function fetchAllCharPoolRecords(
     onProgress?.(all.length, false);
 
     if (!page.hasMore) break;
+    if (!page.nextSeqId || cursors.has(page.nextSeqId)) throw new Error('Invalid pagination: repeated character cursor');
+    cursors.add(page.nextSeqId);
     seqId = page.nextSeqId;
 
     await sleepAbortable(randomInt(minDelayMs, maxDelayMs), options?.signal);
@@ -487,13 +509,14 @@ export async function fetchAllWeaponPoolRecords(
   const onProgress = options?.onProgress;
 
   const all: EndFieldWeaponInfo[] = [];
+  const cursors = new Set<string>();
   let seqId: string | undefined;
   let stoppedEarly = false;
 
   for (;;) {
     throwIfAborted(options?.signal);
     const page = await fetchWeaponPoolRecords(
-      seqId ? { u8Token, seqId } : { u8Token },
+      { u8Token, ...(seqId ? { seqId } : {}), ...(options?.weaponPoolIds ? { poolIds: options.weaponPoolIds } : {}), ...(options?.weaponPoolId ? { poolId: options.weaponPoolId } : {}) },
       options,
     );
 
@@ -521,6 +544,8 @@ export async function fetchAllWeaponPoolRecords(
     onProgress?.(all.length, false);
 
     if (!page.hasMore) break;
+    if (!page.nextSeqId || cursors.has(page.nextSeqId)) throw new Error('Invalid pagination: repeated weapon cursor');
+    cursors.add(page.nextSeqId);
     seqId = page.nextSeqId;
 
     await sleepAbortable(randomInt(minDelayMs, maxDelayMs), options?.signal);
@@ -533,6 +558,55 @@ export async function fetchAllWeaponPoolRecords(
 export const fetchAllPoolRecords = fetchAllCharPoolRecords;
 
 // ============== 角色池批量拉取 ==============
+
+async function fetchDiscovery(path: 'char/meta' | 'weapon/pool', token: string, options?: EndfieldClientOptions): Promise<unknown> {
+  const { provider, serverId, lang, userAgent, fetcher, signal } = pickOptions(options);
+  const query = new URLSearchParams({ lang, token, server_id: serverId });
+  throwIfAborted(signal);
+  const response = await fetcher(`https://ef-webview.${providerToDomain(provider)}/api/record/${path}?${query}`, {
+    headers: { 'User-Agent': userAgent },
+    ...(signal ? { signal } : {}),
+  });
+  throwIfAborted(signal);
+  if (!response.ok) throw new Error(`Pool discovery HTTP ${response.status}`);
+  const json = await response.json() as { code?: number; data?: unknown };
+  if (json.code !== 0 || !json.data) throw new Error('Invalid pool discovery response');
+  return json.data;
+}
+
+export async function discoverCharPoolTypes(token: string, options?: EndfieldClientOptions): Promise<EndFieldCharPoolType[]> {
+  try {
+    const data = await fetchDiscovery('char/meta', token, options) as { tabs?: unknown };
+    if (!Array.isArray(data.tabs)) throw new Error('Missing character pool tabs');
+    const types = data.tabs.flatMap((tab: unknown) => {
+      const value = tab && typeof tab === 'object' && 'poolType' in tab ? tab.poolType : null;
+      return typeof value === 'string' && /^E_CharacterGachaPoolType_[A-Za-z]+$/.test(value) ? [value] : [];
+    });
+    if (!types.length) throw new Error('Empty character pool tabs');
+    return [...new Set(types)] as EndFieldCharPoolType[];
+  } catch (error) {
+    throwIfAborted(options?.signal);
+    console.warn('[endfield] 卡池类型获取失败，使用内置类型', error);
+    return [...END_FIELD_CHAR_POOL_TYPES];
+  }
+}
+
+export async function discoverWeaponPools(token: string, options?: EndfieldClientOptions): Promise<Array<{ poolId: string; poolType: string }> | null> {
+  try {
+    const data = await fetchDiscovery('weapon/pool', token, options);
+    if (!Array.isArray(data)) throw new Error('Missing weapon pool list');
+    const pools = new Map<string, { poolId: string; poolType: string }>();
+    for (const value of data as unknown[]) {
+      if (!value || typeof value !== 'object' || !('poolId' in value) || typeof value.poolId !== 'string' || !/^[a-z][a-z0-9_]+$/.test(value.poolId)) throw new Error('Invalid weapon pool ID');
+      pools.set(value.poolId, { poolId: value.poolId, poolType: 'poolType' in value && typeof value.poolType === 'string' ? value.poolType : '' });
+    }
+    return [...pools.values()];
+  } catch (error) {
+    throwIfAborted(options?.signal);
+    console.warn('[endfield] 武器池列表获取失败，尝试兼容接口', error);
+    return null;
+  }
+}
 
 export type FetchAllCharPoolsOptions = FetchAllPoolRecordsOptions & {
   /** 卡池切换之间的最小延迟 (ms)，默认 1500 */
@@ -558,10 +632,11 @@ export async function fetchAllCharPools(
   const onPoolProgress = options?.onPoolProgress;
 
   const result = {} as Record<EndFieldCharPoolType, EndFieldCharInfo[]>;
+  const poolTypes = await discoverCharPoolTypes(u8Token, options);
   
-  for (let i = 0; i < END_FIELD_CHAR_POOL_TYPES.length; i++) {
+  for (let i = 0; i < poolTypes.length; i++) {
     throwIfAborted(options?.signal);
-    const poolType = END_FIELD_CHAR_POOL_TYPES[i];
+    const poolType = poolTypes[i];
     if (!poolType) continue;
     
     const existingSeqIds = existingSeqIdsByPool?.[poolType];
@@ -569,19 +644,23 @@ export async function fetchAllCharPools(
     const fetchOptions: FetchAllPoolRecordsOptions = {
       ...options,
       onProgress: (fetched) => {
-        onPoolProgress?.(poolType, i + 1, END_FIELD_CHAR_POOL_TYPES.length, fetched);
+        onPoolProgress?.(poolType, i + 1, poolTypes.length, Object.values(result).reduce((sum, records) => sum + records.length, 0) + fetched);
       },
     };
     if (existingSeqIds) {
       fetchOptions.existingSeqIds = existingSeqIds;
     }
     
-    const records = await fetchAllCharPoolRecords(u8Token, poolType, fetchOptions);
+    try {
+      result[poolType] = await fetchAllCharPoolRecords(u8Token, poolType, fetchOptions);
+    } catch (error) {
+      throwIfAborted(options?.signal);
+      if (!options?.onPoolFailure) throw error;
+      options.onPoolFailure(poolType, error);
+    }
+    onPoolProgress?.(poolType, i + 1, poolTypes.length, Object.values(result).reduce((sum, records) => sum + records.length, 0));
     
-    result[poolType] = records;
-    onPoolProgress?.(poolType, i + 1, END_FIELD_CHAR_POOL_TYPES.length, records.length);
-    
-    if (i < END_FIELD_CHAR_POOL_TYPES.length - 1) {
+    if (i < poolTypes.length - 1) {
       await sleepAbortable(randomInt(poolSwitchMinDelayMs, poolSwitchMaxDelayMs), options?.signal);
     }
   }
@@ -592,6 +671,7 @@ export async function fetchAllCharPools(
 // ============== 武器池批量拉取 ==============
 
 export type FetchAllWeaponPoolsOptions = FetchAllPoolRecordsOptions & {
+  onDiscovered?: (poolIds: string[]) => void;
   poolSwitchMinDelayMs?: number;
   poolSwitchMaxDelayMs?: number;
   existingSeqIdsByPool?: Partial<Record<EndFieldWeaponPoolType, Set<string>>>;
@@ -600,7 +680,7 @@ export type FetchAllWeaponPoolsOptions = FetchAllPoolRecordsOptions & {
 
 /**
  * 拉取全部武器记录
- * 武器池不区分类型，统一请求一次即可
+ * 按官方列表拉取各武器池，保持原有统一返回格式。
  */
 export async function fetchAllWeaponPools(
   u8Token: string,
@@ -624,17 +704,29 @@ export async function fetchAllWeaponPools(
     }
   }
   
-  const fetchOptions: FetchAllPoolRecordsOptions = {
-    ...options,
-    ...(existingSeqIds.size > 0 && { existingSeqIds }),
-    onProgress: (fetched) => {
-      onPoolProgress?.(poolType, 1, 1, fetched);
-    },
-  };
-  
-  const records = await fetchAllWeaponPoolRecords(u8Token, undefined, fetchOptions);
-  
-  onPoolProgress?.(poolType, 1, 1, records.length);
+  const pools = await discoverWeaponPools(u8Token, options);
+  options?.onDiscovered?.(pools?.map(pool => pool.poolId) ?? []);
+  const rerun = pools?.filter(pool => pool.poolType === 'rerun' || pool.poolId.startsWith('rerun_')).map(pool => pool.poolId) ?? [];
+  const requests: Array<string[] | undefined> = pools === null ? [undefined] : pools.filter(pool => !rerun.includes(pool.poolId)).map(pool => [pool.poolId]);
+  if (rerun.length) requests.push(rerun);
+  const records: EndFieldWeaponInfo[] = [];
+  for (const [index, ids] of requests.entries()) {
+    try {
+      const fetched = await fetchAllWeaponPoolRecords(u8Token, undefined, {
+        ...options,
+        ...(ids === rerun ? { weaponPoolIds: ids } : ids?.[0] ? { weaponPoolId: ids[0] } : {}),
+        ...(existingSeqIds.size ? { existingSeqIds } : {}),
+        onProgress: count => onPoolProgress?.(ids?.join(',') ?? poolType, index + 1, requests.length, records.length + count),
+      });
+      records.push(...fetched);
+    } catch (error) {
+      throwIfAborted(options?.signal);
+      if (!options?.onPoolFailure) throw error;
+      options.onPoolFailure(ids?.join(',') ?? poolType, error);
+    }
+    onPoolProgress?.(ids?.join(',') ?? poolType, index + 1, requests.length, records.length);
+    if (index < requests.length - 1) await sleepAbortable(randomInt(options?.poolSwitchMinDelayMs ?? 1500, options?.poolSwitchMaxDelayMs ?? 2500), options?.signal);
+  }
   
   return { [poolType]: records };
 }
@@ -642,6 +734,8 @@ export async function fetchAllWeaponPools(
 // ============== 全量同步（角色 + 武器） ==============
 
 export type AllGachaRecords = {
+  failedPools: string[];
+  poolIds: string[];
   character: Record<EndFieldCharPoolType, EndFieldCharInfo[]>;
   weapon: Record<EndFieldWeaponPoolType, EndFieldWeaponInfo[]>;
 };
@@ -665,6 +759,11 @@ export async function fetchAllGachaRecords(
   options?: FetchAllGachaOptions,
 ): Promise<AllGachaRecords> {
   const categorySwitchDelayMs = options?.categorySwitchDelayMs ?? 2000;
+  const failedPools: string[] = [];
+  const onPoolFailure = (poolId: string, error: unknown) => {
+    failedPools.push(poolId);
+    options?.onPoolFailure?.(poolId, error);
+  };
   
   // 提取基础选项（使用条件展开避免 exactOptionalPropertyTypes 问题）
   const baseOptions: EndfieldClientOptions = {
@@ -679,6 +778,7 @@ export async function fetchAllGachaRecords(
   // 1. 拉取角色池
   const charPoolOptions: FetchAllCharPoolsOptions = {
     ...baseOptions,
+    onPoolFailure,
     ...(options?.minDelayMs !== undefined && { minDelayMs: options.minDelayMs }),
     ...(options?.maxDelayMs !== undefined && { maxDelayMs: options.maxDelayMs }),
     ...(options?.poolSwitchMinDelayMs !== undefined && { poolSwitchMinDelayMs: options.poolSwitchMinDelayMs }),
@@ -689,6 +789,7 @@ export async function fetchAllGachaRecords(
     },
   };
   const charRecords = await fetchAllCharPools(u8Token, charPoolOptions);
+  let weaponPoolIds: string[] = [];
 
   // 类别切换延迟
   await sleepAbortable(categorySwitchDelayMs, options?.signal);
@@ -696,6 +797,8 @@ export async function fetchAllGachaRecords(
   // 2. 拉取武器池
   const weaponPoolOptions: FetchAllWeaponPoolsOptions = {
     ...baseOptions,
+    onPoolFailure,
+    onDiscovered: ids => { weaponPoolIds = ids; },
     ...(options?.minDelayMs !== undefined && { minDelayMs: options.minDelayMs }),
     ...(options?.maxDelayMs !== undefined && { maxDelayMs: options.maxDelayMs }),
     ...(options?.poolSwitchMinDelayMs !== undefined && { poolSwitchMinDelayMs: options.poolSwitchMinDelayMs }),
@@ -708,6 +811,8 @@ export async function fetchAllGachaRecords(
   const weaponRecords = await fetchAllWeaponPools(u8Token, weaponPoolOptions);
 
   return {
+    failedPools,
+    poolIds: [...new Set([...weaponPoolIds, ...Object.values(charRecords).flat().map(record => record.poolId)])],
     character: charRecords,
     weapon: weaponRecords,
   };

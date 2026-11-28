@@ -292,6 +292,7 @@ const resources = {
         progress: '进度',
         fetched: '已获取',
         success: '同步完成',
+        incomplete: '部分卡池同步未完成，请重试',
         successDetail: '成功获取 {{count}} 条新记录',
         error: '同步失败',
         startSync: '开始同步',
@@ -303,6 +304,8 @@ const resources = {
         lastSync: '最后同步',
         // 动态类型名称（用于进度提示等）
         poolTypes: {
+          characterRerun: '重构寻访',
+          characterJoint: '特殊寻访',
           characterSpecial: '干员限定池',
           characterStandard: '干员常驻池',
           characterBeginner: '干员新手池',
@@ -398,7 +401,10 @@ const resources = {
         rarityDistDescWeapon: '各稀有度武器获取占比',
         units: '个',
         ui: {
+          otherPoolPityHint: '当前仅展示本地记录统计，尚未接入此类卡池的累计保底计数。',
+          missingPoolMetadata: '卡池资料暂不可用，UP / 歪数统计未包含此池。联网后同步可重试。',
           poolTabs: {
+            other: '其他寻访',
             special: '限定池',
             weapon: '武器池',
             standard: '常驻池',
@@ -934,6 +940,7 @@ const resources = {
         progress: 'Progress',
         fetched: 'Fetched',
         success: 'Sync Complete',
+        incomplete: 'Some banners failed to sync. Please retry.',
         successDetail: 'Successfully fetched {{count}} new records',
         error: 'Sync Failed',
         startSync: 'Start Sync',
@@ -944,6 +951,8 @@ const resources = {
         weaponRecords: 'Weapon Records',
         lastSync: 'Last Sync',
         poolTypes: {
+          characterRerun: 'Recollection Headhunting',
+          characterJoint: 'Special Headhunting',
           characterSpecial: 'Limited (Character)',
           characterStandard: 'Standard (Character)',
           characterBeginner: 'Beginner (Character)',
@@ -1039,7 +1048,10 @@ const resources = {
         rarityDistDescWeapon: 'Weapon pull ratio by rarity',
         units: 'items',
         ui: {
+          otherPoolPityHint: 'Showing local records only. Cumulative pity counts for this banner type are not available yet.',
+          missingPoolMetadata: 'Banner details are unavailable. This banner is excluded from UP/off-banner counts. Sync online to retry.',
           poolTabs: {
+            other: 'Other banners',
             special: 'Limited',
             weapon: 'Weapon',
             standard: 'Standard',
@@ -1573,6 +1585,7 @@ const resources = {
         progress: '進捗',
         fetched: '取得済み',
         success: '同期完了',
+        incomplete: '一部のスカウトを同期できませんでした。再試行してください。',
         successDetail: '新規 {{count}} 件を取得しました',
         error: '同期失敗',
         startSync: '同期開始',
@@ -1583,6 +1596,8 @@ const resources = {
         weaponRecords: '武器記録',
         lastSync: '最終同期',
         poolTypes: {
+          characterRerun: '再構築スカウト',
+          characterJoint: '特殊スカウト',
           characterSpecial: '限定（キャラ）',
           characterStandard: '常設（キャラ）',
           characterBeginner: '初心者（キャラ）',
@@ -1678,7 +1693,10 @@ const resources = {
         rarityDistDescWeapon: '武器のレア別割合',
         units: '件',
         ui: {
+          otherPoolPityHint: 'ローカル記録のみ表示しています。このスカウトの累計保証回数には未対応です。',
+          missingPoolMetadata: 'スカウト情報を取得できません。UP・すり抜けの集計対象外です。オンラインで再同期してください。',
           poolTabs: {
+            other: 'その他のスカウト',
             special: '限定',
             weapon: '武器',
             standard: '常設',

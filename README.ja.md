@@ -106,7 +106,9 @@ npm run tauri:build -w @efgachahelper/desktop
 
 ## ガチャプールのメタデータ
 
-ガチャプールのメタデータは `data/pools/<poolId>.json` のみで管理します。ビルド時にデスクトップ用 JSON と API 用データを生成し、API は実行時にデスクトップのファイルを参照しません。更新後は `npm run pools:generate`、整合性の確認には `npm run pools:check` を実行してください。[管理手順](data/pools/README.md)も参照してください。
+内蔵のフォールバックデータは `data/pools/<poolId>.json` のみで管理します。ビルド時にデスクトップ用 JSON と API 用データを生成し、API は実行時にデスクトップのファイルを参照しません。更新後は `npm run pools:generate`、整合性の確認には `npm run pools:check` を実行してください。[管理手順](data/pools/README.md)も参照してください。
+
+公式 API からスカウトの種類と武器プールを取得し、`/api/content` で詳細を補完します。デスクトップと API は `packages/pool-data` の解析・キャッシュ・UP ID 判定を共有します。`data/pools` はオフライン用の内蔵データです。サーバーのキャッシュ先は `POOL_CACHE_PATH` で指定できます。
 
 ## 作者とメンテナンス
 

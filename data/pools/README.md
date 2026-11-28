@@ -1,6 +1,19 @@
 # 卡池元数据
 
-这里是卡池数据的唯一维护位置，每个卡池一个 `<poolId>.json`。桌面端和 API 的数据由同一份源文件生成，不再分别维护 UP 名称。
+这里是内置卡池资料的唯一维护位置，每个卡池一个 `<poolId>.json`。运行时通过官方接口获取新卡池，内置资料用于离线或官方不再提供旧池资料时兜底。桌面和 API 共用 `packages/pool-data` 的解析、UP 判断与刷新规则。
+
+## 在线获取和缓存
+
+- 桌面同步通过 `/api/record/char/meta` 发现角色池类型；失败时回退到内置的 Special、Rerun、Joint、Standard、Beginner。武器池通过 `/api/record/weapon/pool` 发现，普通池逐池同步，重构池通过 `pool_ids` 合并请求。
+- 个别卡池同步失败不会丢弃其他已成功获取的池，完成页会列出失败项。失败池的分页结果整批不写入，避免下次增量同步因新记录已落库而跳过缺失的旧页。
+- 分页结构缺失、空页却声明还有下一页、缺少记录 ID 或游标重复均视为失败；仅一个重构武器池也使用官方合并参数 `pool_ids`。
+- 从角色记录与武器池列表获取真实 `poolId`，再请求 `/api/content?lang=zh-cn&pool_id=...&server_id=...`。不按游戏版本号拼接卡池 ID。新旧本地记录在同步后都会尝试补全资料，统计页也会按需补全。
+- 国服使用 `ef-webview.hypergryph.com`，国际服使用 `ef-webview.gryphline.com`。缓存按平台、区服、语言和卡池 ID 隔离，24 小时后重新请求；失败保留缓存/内置资料，5 分钟后允许重试，每端最多 3 个资料请求并行。
+- 桌面缓存存入现有 SQLite 的 `pool_metadata` 表。API 自行请求官方资料并写入 `POOL_CACHE_PATH`（默认 `.cache/pools.json`），不会信任客户端上传的 UP 判断，也不读取桌面目录。API 部署需包含工作区依赖 `@efgachahelper/pool-data` 及其 `dist` 构建产物；缓存目录需可写并持久化，多进程使用独立缓存文件。
+- UP 使用 `all` 中的六星物品 ID 匹配；特殊/联合池从 `rotate_reward_item_list` 解析多个 UP，不把普通轮换名单当作 UP 名单。元数据不完整时不计入“歪”，显示缺少资料的提示；已有抽卡记录仍会保留。
+- 多 UP 声明必须完整且每个名称唯一对应六星物品；资料缺失时不展示无法可靠计算的限定 UP 平均抽数。切换账号时不显示上一账号的卡池统计。
+- 新角色池类型显示在“其他寻访”中。此次接入负责卡池发现、记录同步和 UP 资料；重构池跨版本累计保底的 `/rerun-counts` 接口尚未接入，不将其当作普通限定池展示保底。
+- 重构武器池也不按普通武器池规则推算第 10/18 次累计奖励；排队中的资料请求支持立即取消，兜底文件暂时读取失败后允许重试。
 
 ## 新增或修改卡池
 
@@ -13,6 +26,7 @@
    npm run pools:generate
    npm run pools:check
    npm run test:pools
+   npm run test -w @efgachahelper/pool-data
    npm run test -w @efgachahelper/api
    npm run test -w @efgachahelper/desktop
    ```
@@ -55,4 +69,4 @@
 - `npm run pools:check` 只检查生成内容是否与源数据一致，不改文件。干净 checkout 尚无生成产物时先运行 `npm run pools:generate`。
 - 删除卡池源文件后再次生成，会删除对应的旧桌面 JSON，不删除图片目录。
 
-排行榜继续按原有名称匹配口径统计：角色限定池及所有武器池中，非 UP 六星计入“歪数”。未知卡池不猜测 UP；每轮刷新会汇总告警，提醒更新源数据并重新构建 API。生成器不联网更新游戏资料，新卡池仍需维护者核实后加入。
+排行榜按物品 ID 匹配 UP，包含有有效 UP 资料的新角色池及武器池。未知卡池不猜测 UP；每轮刷新汇总告警并按缓存重试规则补全。生成器只处理本地兜底快照，在线资料的获取与缓存由运行时代码完成。

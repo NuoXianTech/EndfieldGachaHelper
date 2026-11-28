@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { Card, CardHeader, CardContent, Button, Badge, RarityBadge, Input, CharacterAvatar, WeaponAvatar } from '../components';
 import { useAccounts, useGachaRecordsData } from '../../hooks/useEndfield';
-import { charRecordToUnified, weaponRecordToUnified, type UnifiedGachaRecord } from '../../lib/storage';
+import { charRecordToUnified, weaponRecordToUnified, getPoolTypePrefix, type UnifiedGachaRecord } from '../../lib/storage';
 import { formatDate, getTimestamp } from '../../lib/dateUtils';
 
 /** 卡池类型筛选 */
@@ -99,8 +99,8 @@ function filterByPoolType(records: UnifiedGachaRecord[], poolFilter: PoolFilter)
       // 限定池：角色池，poolId 不是 standard 或 beginner
       return records.filter(r => 
         r.category === 'character' && 
-        r.poolId !== 'standard' && 
-        r.poolId !== 'beginner'
+        getPoolTypePrefix(r.poolId) !== 'standard' &&
+        getPoolTypePrefix(r.poolId) !== 'beginner'
       );
     case 'weapon':
       // 武器池：所有武器记录
@@ -109,13 +109,13 @@ function filterByPoolType(records: UnifiedGachaRecord[], poolFilter: PoolFilter)
       // 常驻池：角色池，poolId === "standard"
       return records.filter(r => 
         r.category === 'character' && 
-        r.poolId === 'standard'
+        getPoolTypePrefix(r.poolId) === 'standard'
       );
     case 'beginner':
       // 新手池：角色池，poolId === "beginner"
       return records.filter(r => 
         r.category === 'character' && 
-        r.poolId === 'beginner'
+        getPoolTypePrefix(r.poolId) === 'beginner'
       );
     default:
       return records;

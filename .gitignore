@@ -5,6 +5,7 @@ node_modules
 dist
 dist-ssr
 .turbo
+.cache
 *.tsbuildinfo
 
 # generated from data/pools/*.json

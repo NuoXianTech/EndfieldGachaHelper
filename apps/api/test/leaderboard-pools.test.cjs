@@ -5,7 +5,7 @@ const { test } = require('node:test');
 require('reflect-metadata');
 const { Logger } = require('@nestjs/common');
 const { LeaderboardService } = require('../dist/modules/leaderboard/leaderboard.service');
-const { getPoolMetadata } = require('../dist/generated/pool-catalog');
+const { getBundledPoolConfig } = require('../dist/generated/pool-catalog');
 
 test('compiled leaderboard uses the canonical catalog for every pool without reading desktop files', async context => {
   const sourceDirectory = path.resolve(__dirname, '../../../data/pools');
@@ -40,7 +40,7 @@ test('compiled leaderboard uses the canonical catalog for every pool without rea
     },
     $transaction: async callback => callback(prisma),
   };
-  const service = new LeaderboardService(prisma);
+  const service = new LeaderboardService(prisma, { resolve: async poolId => getBundledPoolConfig(poolId) });
   await service.forceRefresh();
   assert.deepEqual(errors, []);
   const offBanner = cache.filter(row => row.type === 'off_banner_count');
@@ -49,8 +49,8 @@ test('compiled leaderboard uses the canonical catalog for every pool without rea
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /special_unknown/);
   for (const pool of pools) {
-    assert.equal(getPoolMetadata(pool.id).featuredItemId, pool.featuredItemId);
+    assert.equal(getBundledPoolConfig(pool.id).pool.up6_ids[0], pool.featuredItemId);
   }
-  assert.equal(getPoolMetadata('__proto__'), null);
-  assert.equal(getPoolMetadata('missing'), null);
+  assert.equal(getBundledPoolConfig('__proto__'), null);
+  assert.equal(getBundledPoolConfig('missing'), null);
 });

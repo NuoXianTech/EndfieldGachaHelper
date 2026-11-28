@@ -71,10 +71,10 @@ test('one new source updates both consumers; stale output is detected and remove
     const api = await import(pathToFileURL(path.join(root, 'apps/api/src/generated/pool-catalog.ts')).href);
     const desktopFile = path.join(root, `apps/desktop/public/data/pools/${second.id}.json`);
     const desktop = JSON.parse(await readFile(desktopFile, 'utf8'));
-    assert.equal(api.getPoolMetadata(second.id).featuredItemName, desktop.data.pool.up6_name);
-    assert.equal(api.getPoolMetadata(second.id).category, 'weapon');
-    assert.equal(api.getPoolMetadata('__proto__'), null);
-    assert.equal(api.getPoolMetadata('missing_pool'), null);
+    assert.equal(api.getBundledPoolConfig(second.id).pool.up6_name, desktop.data.pool.up6_name);
+    assert.equal(api.getBundledPoolConfig(second.id).pool.pool_gacha_type, 'weapon');
+    assert.equal(api.getBundledPoolConfig('__proto__'), null);
+    assert.equal(api.getBundledPoolConfig('missing_pool'), null);
 
     const imageFile = path.join(root, `apps/desktop/public/content/${first.id}/up6_image.png`);
     await mkdir(path.dirname(imageFile), { recursive: true });

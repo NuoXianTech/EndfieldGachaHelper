@@ -1,9 +1,26 @@
 // @vitest-environment node
 import { readFile, readdir } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
-import { loadPoolConfig, isUpItem } from './poolUtils';
+import { loadPoolConfig, isUpItem, aggregateWeaponRecordsToSessions, calculateWeaponPoolStatus } from './poolUtils';
+import type { UnifiedGachaRecord } from './storage';
+
+vi.mock('./db', () => ({ getDB: () => Promise.resolve({ execute: () => Promise.resolve({}), select: () => Promise.resolve([]) }) }));
+vi.mock('./tauriHttp', () => ({ tauriFetcher: () => Promise.resolve(new Response('', { status: 404 })) }));
 
 afterEach(() => { vi.unstubAllGlobals(); });
+
+it('does not invent normal-banner cumulative rewards for rerun weapons', () => {
+  const records: UnifiedGachaRecord[] = Array.from({ length: 18 }, (_, index) => ({
+    uid: 'account', recordUid: String(index), fetchedAt: 0, category: 'weapon', poolId: 'rerun_wpn_test', poolName: 'Rerun',
+    rarity: 4, isNew: false, gachaTs: String(1000 + index), seqId: String(index), weaponId: 'weapon', itemName: 'Weapon',
+  }));
+  const sessions = aggregateWeaponRecordsToSessions(records, null);
+  expect(sessions.every(session => session.cumulativeReward === undefined)).toBe(true);
+  expect(calculateWeaponPoolStatus(sessions, null).nextCumulativeReward).toBeUndefined();
+  const normal = aggregateWeaponRecordsToSessions(records.map(record => ({ ...record, poolId: 'weaponbox_test' })), null);
+  expect(normal[9]?.cumulativeReward).toBe('box');
+  expect(normal[17]?.cumulativeReward).toBe('up');
+});
 
 it('loads generated pool metadata and recognizes the featured item for every pool', async () => {
   const directory = new URL('../../public/data/pools/', import.meta.url);

@@ -1,7 +1,8 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
-import { getPoolMetadata } from '../../generated/pool-catalog';
+import { isFeaturedItem } from '@efgachahelper/pool-data';
+import { PoolCatalogService } from './pool-catalog.service';
 import {
   LeaderboardType,
   UpdateLeaderboardSettingsDto,
@@ -22,7 +23,7 @@ export class LeaderboardService implements OnModuleInit {
    */
   private lastUpdatedAt: Map<string, Date> = new Map();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly pools: PoolCatalogService) {}
 
   /**
    * 模块初始化时从数据库加载排行榜的最后更新时间
@@ -338,6 +339,7 @@ export class LeaderboardService implements OnModuleInit {
         gameAccountId: true,
         category: true,
         poolId: true,
+        itemId: true,
         itemName: true,
       },
     });
@@ -345,19 +347,29 @@ export class LeaderboardService implements OnModuleInit {
     // 统计每个账号的歪数
     const offBannerCounts = new Map<string, number>();
     const unknownPools = new Set<string>();
+    const regions = new Map(accounts.map(account => [account.id, account.region]));
+    const metadata = new Map<string, Awaited<ReturnType<PoolCatalogService['resolve']>>>();
+    // Resolve once per pool/region, outside the per-record counting loop.
+    const lookups = new Map<string, { poolId: string; region: string }>();
+    for (const record of sixStarRecords) {
+      const region = regions.get(record.gameAccountId) ?? '1';
+      const key = JSON.stringify([region, record.poolId]);
+      if (!/^(standard|beginner)(_|$)/.test(record.poolId)) lookups.set(key, { poolId: record.poolId, region });
+    }
+    await Promise.all([...lookups].map(async ([key, { poolId, region }]) => {
+      metadata.set(key, await this.pools.resolve(poolId, region));
+    }));
 
     for (const record of sixStarRecords) {
-      // 构建时从 data/pools 生成，与桌面端使用同一份元数据。
-      const pool = getPoolMetadata(record.poolId);
-      if (!pool) {
-        if (record.category === 'weapon' || record.poolId.startsWith('special_')) unknownPools.add(record.poolId);
+      const pool = metadata.get(JSON.stringify([regions.get(record.gameAccountId) ?? '1', record.poolId]));
+      if (!pool || pool.pool.up6_ids.length === 0) {
+        if (!/^(standard|beginner)(_|$)/.test(record.poolId)) unknownPools.add(record.poolId);
         continue;
       }
-      // 角色常驻/新手池不算歪；武器池沿用原统计口径。
-      if (record.category !== pool.category || (pool.category === 'character' && pool.poolType !== 'special')) continue;
-      if (!pool.featuredItemName) continue;
+      const category = pool.pool.pool_gacha_type === 'char' ? 'character' : 'weapon';
+      if (record.category !== category || (category === 'character' && ['standard', 'beginner'].includes(pool.pool.pool_type ?? ''))) continue;
 
-      const isOffBanner = record.itemName !== pool.featuredItemName;
+      const isOffBanner = !isFeaturedItem(pool, { id: record.itemId, name: record.itemName });
 
       if (isOffBanner) {
         const current = offBannerCounts.get(record.gameAccountId) ?? 0;
@@ -366,7 +378,7 @@ export class LeaderboardService implements OnModuleInit {
     }
 
     if (unknownPools.size > 0) {
-      this.logger.warn(`缺少卡池元数据，未计入歪数统计: ${[...unknownPools].sort().join(', ')}。请更新 data/pools 后重新构建 API。`);
+      this.logger.warn(`缺少卡池元数据，未计入歪数统计: ${[...unknownPools].sort().join(', ')}。下次刷新会重试官方资料接口。`);
     }
 
     // 合并数据并排序

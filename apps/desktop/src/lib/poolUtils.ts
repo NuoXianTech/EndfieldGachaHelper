@@ -6,80 +6,9 @@
 import type { UnifiedGachaRecord } from './storage';
 import { getTimestamp } from './dateUtils';
 
-/** 池子配置数据结构 */
-export type PoolConfig = {
-  pool: {
-    pool_gacha_type: 'char' | 'weapon';
-    pool_name: string;
-    /**
-     * 角色池类型（武器池配置里可能不存在该字段）
-     */
-    pool_type?: 'special' | 'weapon' | 'standard' | 'beginner';
-    up6_name: string;
-    up6_image: string;
-    /**
-     * 角色池字段（武器池配置里可能不存在）
-     */
-    up5_name?: string;
-    up5_image?: string;
-    up6_item_name?: string;
-    rotate_image?: string;
-    ticket_name?: string;
-    ticket_ten_name?: string;
-    rotate_list?: Array<{ name: string; times: number }>;
-    /**
-     * 武器池字段（角色池配置里可能不存在）
-     */
-    link_char_pool_name?: string;
-    gift_weapon_name?: string;
-    gift_weapon_box_name?: string;
-    gift_weapon_reward_name?: string;
-    gift_content?: Array<{ type: number; name: string }>;
-    all: Array<{
-      id: string;
-      name: string;
-      rarity: number;
-      type?: number;
-    }>;
-  };
-};
-
-/** 池子配置缓存 */
-const poolConfigCache = new Map<string, PoolConfig | null>();
-
-/**
- * 加载池子配置数据
- * @param poolId 池子ID
- * @returns 池子配置，加载失败返回 null
- */
-export async function loadPoolConfig(poolId: string): Promise<PoolConfig | null> {
-  // 检查缓存
-  if (poolConfigCache.has(poolId)) {
-    return poolConfigCache.get(poolId) || null;
-  }
-
-  try {
-    const response = await fetch(`/data/pools/${encodeURIComponent(poolId)}.json`);
-    if (!response.ok) {
-      console.warn(`[poolUtils] 无法加载池子配置: ${poolId}`);
-      poolConfigCache.set(poolId, null);
-      return null;
-    }
-    
-    const data = await response.json() as { code: number; data: PoolConfig };
-    if (data.code === 0 && data.data) {
-      poolConfigCache.set(poolId, data.data);
-      return data.data;
-    }
-    
-    poolConfigCache.set(poolId, null);
-    return null;
-  } catch (error) {
-    console.error(`[poolUtils] 加载池子配置失败: ${poolId}`, error);
-    poolConfigCache.set(poolId, null);
-    return null;
-  }
-}
+import { isFeaturedItem, type PoolConfig } from '@efgachahelper/pool-data';
+export type { PoolConfig } from '@efgachahelper/pool-data';
+export { loadPoolConfig } from './poolCatalog';
 
 /**
  * 判断角色是否为UP角色
@@ -87,17 +16,15 @@ export async function loadPoolConfig(poolId: string): Promise<PoolConfig | null>
  * @param poolConfig 池子配置
  * @returns 是否为UP角色
  */
-export function isUpCharacter(itemName: string, poolConfig: PoolConfig | null): boolean {
-  if (!poolConfig) return false;
-  return poolConfig.pool.up6_name === itemName;
+export function isUpCharacter(itemName: string, poolConfig: PoolConfig | null, itemId?: string): boolean {
+  return isFeaturedItem(poolConfig, { id: itemId, name: itemName });
 }
 
 /**
  * 判断条目是否为UP（角色/武器通用：均对比配置中的 up6_name）
  */
-export function isUpItem(itemName: string, poolConfig: PoolConfig | null): boolean {
-  if (!poolConfig) return false;
-  return poolConfig.pool.up6_name === itemName;
+export function isUpItem(itemName: string, poolConfig: PoolConfig | null, itemId?: string): boolean {
+  return isFeaturedItem(poolConfig, { id: itemId, name: itemName });
 }
 
 /**
@@ -241,7 +168,7 @@ export function calculatePityStatus(
     // 遇到6星
     if (record.rarity === 6) {
       hasSixStarInPool = true;
-      const isUp = isUpCharacter(record.itemName, poolConfig);
+      const isUp = isUpCharacter(record.itemName, poolConfig, record.charId);
       lastSixStarWasUp = isUp;
       pityTo6Star = 0;
       
@@ -340,7 +267,7 @@ export function calculateFreeSegmentStats(
     : undefined;
   
   const freeSixStarIsUp = freeSixStar 
-    ? isUpCharacter(freeSixStar.itemName, poolConfig) 
+    ? isUpCharacter(freeSixStar.itemName, poolConfig, freeSixStar.charId)
     : false;
   
   return {
@@ -472,7 +399,7 @@ export function aggregateWeaponRecordsToSessions(
     const bucketSorted = sortRecordsByTimeAndSeq(bucket);
     if (bucketSorted.length <= 11) {
       const sixStars = bucketSorted.filter((r) => r.rarity === 6);
-      const hasUp6 = poolConfig ? sixStars.some((r) => isUpItem(r.itemName, poolConfig)) : false;
+      const hasUp6 = poolConfig ? sixStars.some((r) => isUpItem(r.itemName, poolConfig, r.weaponId)) : false;
       sessions.push({
         gachaTs: ts,
         records: bucketSorted,
@@ -496,7 +423,7 @@ export function aggregateWeaponRecordsToSessions(
 
     for (const chunk of chunks) {
       const sixStars = chunk.filter((r) => r.rarity === 6);
-      const hasUp6 = poolConfig ? sixStars.some((r) => isUpItem(r.itemName, poolConfig)) : false;
+      const hasUp6 = poolConfig ? sixStars.some((r) => isUpItem(r.itemName, poolConfig, r.weaponId)) : false;
       sessions.push({
         gachaTs: ts,
         records: chunk,
@@ -507,13 +434,15 @@ export function aggregateWeaponRecordsToSessions(
     }
   }
 
+  // 重构池的累计奖励不能按当前本地记录序号推算。
+  const isRerun = poolConfig?.pool.pool_type === 'rerun' || records.some(record => record.poolId.startsWith('rerun_'));
   // 赋值 sessionNo，并补上累计奖励标记
   return sessions.map((s, idx) => {
     const sessionNo = idx + 1;
     return {
       ...s,
       sessionNo,
-      cumulativeReward: getWeaponCumulativeRewardTypeAtSession(sessionNo),
+      cumulativeReward: isRerun ? undefined : getWeaponCumulativeRewardTypeAtSession(sessionNo),
     };
   });
 }
@@ -526,9 +455,10 @@ export function calculateWeaponPoolStatus(
   poolConfig: PoolConfig | null
 ): WeaponPoolStatus {
   const totalSessions = sessions.length;
+  const isRerun = poolConfig?.pool.pool_type === 'rerun' || sessions.some(session => session.records.some(record => record.poolId.startsWith('rerun_')));
   const sixStarCount = sessions.reduce((sum, s) => sum + s.sixStars.length, 0);
   const up6Count = poolConfig
-    ? sessions.reduce((sum, s) => sum + s.sixStars.filter((r) => isUpItem(r.itemName, poolConfig)).length, 0)
+    ? sessions.reduce((sum, s) => sum + s.sixStars.filter((r) => isUpItem(r.itemName, poolConfig, r.weaponId)).length, 0)
     : 0;
   const hasUp6 = up6Count > 0;
 
@@ -550,6 +480,6 @@ export function calculateWeaponPoolStatus(
     sessionsToUp6HardPity,
     sixStarCount,
     up6Count,
-    nextCumulativeReward: getNextWeaponCumulativeReward(totalSessions),
+    nextCumulativeReward: isRerun ? undefined : getNextWeaponCumulativeReward(totalSessions),
   };
 }

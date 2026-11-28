@@ -6,11 +6,12 @@ import type { UnifiedGachaRecord } from '../../../lib/storage';
 import type { PoolConfig, PityStatus, FreeSegmentStats, WeaponDrawSession, WeaponPoolStatus } from '../../../lib/poolUtils';
 
 /** 卡池类型标签 */
-export type PoolTab = 'special' | 'weapon' | 'standard' | 'beginner';
+export type PoolTab = 'other' | 'special' | 'weapon' | 'standard' | 'beginner';
 
 /** 卡池标签名称 */
 export const POOL_TAB_LABEL_KEYS: Record<PoolTab, string> = {
   special: 'stats.ui.poolTabs.special',
+  other: 'stats.ui.poolTabs.other',
   weapon: 'stats.ui.poolTabs.weapon',
   standard: 'stats.ui.poolTabs.standard',
   beginner: 'stats.ui.poolTabs.beginner',
@@ -86,6 +87,7 @@ export type CountedItem = {
 
 /** 池分组数据 */
 export type PoolGroupedData = {
+  other: PoolGroupStats[];
   special: PoolGroupStats[];
   weapon: WeaponPoolGroupStats[];
   standard: UnifiedGachaRecord[];

@@ -21,6 +21,7 @@ import {
   HttpError,
 } from '../features/endfield/endfieldApi';
 import { tauriFetcher } from '../lib/tauriHttp';
+import { loadPoolConfig, getPoolContext } from '../lib/poolCatalog';
 import {
   saveAppToken,
   getAppToken,
@@ -60,6 +61,7 @@ export type SyncProgress = {
   /** 总记录数 */
   recordsFetched?: number;
   error?: string;
+  failedPools?: string[];
 };
 
 const defaultOptions = { fetcher: tauriFetcher };
@@ -163,6 +165,11 @@ function getCharPoolTypeFromPoolId(poolId: string): EndFieldCharPoolType | null 
   switch (prefix) {
     case 'special':
       return 'E_CharacterGachaPoolType_Special';
+    case 'rerun':
+      return 'E_CharacterGachaPoolType_Rerun';
+    case 'joint':
+    case 'extra':
+      return 'E_CharacterGachaPoolType_Joint';
     case 'standard':
       return 'E_CharacterGachaPoolType_Standard';
     case 'beginner':
@@ -207,14 +214,13 @@ async function buildExistingWeaponSeqIds(uid: string): Promise<Set<string>> {
 }
 
 /** 
- * 总卡池数量
- * 角色池 3 种（限定池、常驻池、新手池）+ 武器池 1 种 = 4
+ * 官方类型列表返回前显示的预估卡池数量。
  */
-const TOTAL_POOLS = END_FIELD_CHAR_POOL_TYPES.length + 1; // 3 + 1 = 4
+const TOTAL_POOLS = END_FIELD_CHAR_POOL_TYPES.length + 1;
 
 /**
  * 抽卡记录同步 Hook
- * 同步四个卡池：限定池、常驻池、新手池、武器池
+ * 根据官方列表同步角色与武器卡池。
  * 支持增量同步：检测已存在的记录，避免重复拉取
  * 增加请求延迟防止触发 API 风控
  */
@@ -290,6 +296,8 @@ export function useGachaSync() {
         recordsFetched: 0,
       });
 
+      let fetchedCharacters = 0;
+      let characterPoolCount: number = END_FIELD_CHAR_POOL_TYPES.length;
       const allRecords = await fetchAllGachaRecords(u8Token, {
         ...options,
         signal: controller.signal,
@@ -307,26 +315,25 @@ export function useGachaSync() {
           'E_WeaponGachaPoolType_All': existingWeaponSeqIds,
         },
         // 进度回调
-        onProgress: (category, poolType, poolIndex, _totalPools, recordsFetched) => {
-          // 计算总进度：角色池 3 个 + 武器池 1 个
-          const currentPoolIndex = category === 'weapon' ? END_FIELD_CHAR_POOL_TYPES.length + 1 : poolIndex;
+        onProgress: (category, poolType, poolIndex, totalPools, recordsFetched) => {
+          if (category === 'character') { characterPoolCount = totalPools; fetchedCharacters = recordsFetched; }
+          const currentPoolIndex = category === 'weapon' ? characterPoolCount + poolIndex : poolIndex;
           
           setProgress({
             status: 'fetching_records',
             category,
             poolType,
             poolIndex: currentPoolIndex,
-            totalPools: TOTAL_POOLS,
-            charRecordsFetched: category === 'character' ? recordsFetched : charAdded,
+            totalPools: category === 'weapon' ? characterPoolCount + totalPools : totalPools + 1,
+            charRecordsFetched: fetchedCharacters,
             weaponRecordsFetched: category === 'weapon' ? recordsFetched : weaponAdded,
-            recordsFetched: charAdded + weaponAdded + recordsFetched,
+            recordsFetched: category === 'character' ? recordsFetched : fetchedCharacters + recordsFetched,
           });
         },
       });
 
       // 4. 保存角色记录
-      for (const poolType of END_FIELD_CHAR_POOL_TYPES) {
-        const records = allRecords.character[poolType];
+      for (const records of Object.values(allRecords.character)) {
         if (records && records.length > 0) {
           const added = await addGachaRecords(uid, records);
           charAdded += added;
@@ -340,9 +347,17 @@ export function useGachaSync() {
         weaponAdded += added;
       }
 
+      // Include saved records so an earlier metadata failure is retried even when
+      // incremental sync brings no new pulls (including records restored from cloud).
+      const savedRecords = [...await getGachaRecords(uid), ...await getWeaponRecords(uid)];
+      const poolIds = new Set([...allRecords.poolIds, ...savedRecords.map(record => record.poolId)]);
+      for (const poolId of poolIds) await loadPoolConfig(poolId, getPoolContext(account), controller.signal);
+      notifyStorageChange({ reason: 'poolMetadataUpdated' });
+
       const totalAdded = charAdded + weaponAdded;
       setProgress({ 
         status: 'done', 
+        failedPools: allRecords.failedPools,
         charRecordsFetched: charAdded,
         weaponRecordsFetched: weaponAdded,
         recordsFetched: totalAdded,

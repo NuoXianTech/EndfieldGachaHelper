@@ -1,0 +1,104 @@
+export type PoolContext = {
+  provider: 'hypergryph' | 'gryphline';
+  serverId: string;
+  lang?: string;
+};
+
+export type PoolItem = { id: string; name: string; rarity: number; type?: number };
+export type PoolConfig = {
+  pool: {
+    pool_gacha_type: 'char' | 'weapon';
+    pool_name: string;
+    pool_type?: string;
+    version_num?: string;
+    up6_name: string;
+    up6_image: string;
+    up6_banner?: string;
+    up6_ids: string[];
+    up5_name?: string;
+    up5_image?: string;
+    up6_item_name?: string;
+    rotate_image?: string;
+    ticket_name?: string;
+    ticket_ten_name?: string;
+    rotate_list?: Array<{ name: string; times: number }>;
+    rotate_reward_item_list?: string[];
+    link_char_pool_name?: string;
+    gift_weapon_name?: string;
+    gift_weapon_box_name?: string;
+    gift_weapon_reward_name?: string;
+    gift_content?: Array<{ type: number; name: string }>;
+    all: PoolItem[];
+  };
+};
+
+function object(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+
+/** Both bundled snapshots and official responses enter through this validator. */
+export function parsePoolContent(value: unknown): PoolConfig | null {
+  const response = object(value);
+  const raw = object(object(response?.data)?.pool);
+  if (response?.code !== 0 || !raw || !['char', 'weapon'].includes(String(raw.pool_gacha_type))) return null;
+  if (typeof raw.pool_name !== 'string' || !raw.pool_name.trim() || !Array.isArray(raw.all) || raw.all.length === 0) return null;
+  const all: PoolItem[] = [];
+  const ids = new Set<string>();
+  for (const value of raw.all) {
+    const item = object(value);
+    if (!item || typeof item.id !== 'string' || !item.id || typeof item.name !== 'string' || !item.name ||
+      typeof item.rarity !== 'number' || !Number.isInteger(item.rarity) || item.rarity < 3 || item.rarity > 6 || ids.has(item.id)) return null;
+    ids.add(item.id);
+    all.push({ id: item.id, name: item.name, rarity: item.rarity, ...(typeof item.type === 'number' ? { type: item.type } : {}) });
+  }
+  const pool: PoolConfig['pool'] = {
+    pool_gacha_type: raw.pool_gacha_type as 'char' | 'weapon',
+    pool_name: raw.pool_name,
+    up6_name: typeof raw.up6_name === 'string' ? raw.up6_name : '',
+    up6_image: typeof raw.up6_image === 'string' ? raw.up6_image : '',
+    up6_ids: [], all,
+  };
+  for (const key of ['pool_type', 'version_num', 'up6_banner', 'up5_name', 'up5_image', 'up6_item_name', 'rotate_image', 'ticket_name', 'ticket_ten_name', 'link_char_pool_name', 'gift_weapon_name', 'gift_weapon_box_name', 'gift_weapon_reward_name'] as const) {
+    if (typeof raw[key] === 'string') pool[key] = raw[key];
+  }
+  if (Array.isArray(raw.rotate_list)) {
+    pool.rotate_list = raw.rotate_list.flatMap(value => {
+      const item = object(value);
+      return item && typeof item.name === 'string' && typeof item.times === 'number' ? [{ name: item.name, times: item.times }] : [];
+    });
+  }
+  if (Array.isArray(raw.gift_content)) {
+    pool.gift_content = raw.gift_content.flatMap(value => {
+      const item = object(value);
+      return item && typeof item.name === 'string' && typeof item.type === 'number' ? [{ name: item.name, type: item.type }] : [];
+    });
+  }
+  // Special/joint banners may feature several operators. Never treat the ordinary
+  // rotation list (which also includes off-banner operators) as the UP list.
+  if (raw.rotate_reward_item_list !== undefined) {
+    if (!Array.isArray(raw.rotate_reward_item_list) || raw.rotate_reward_item_list.some(name => typeof name !== 'string' || !name.trim())) return null;
+    pool.rotate_reward_item_list = raw.rotate_reward_item_list as string[];
+  }
+  const rewards = pool.pool_type === 'extra' || pool.pool_type === 'joint' ? pool.rotate_reward_item_list ?? [] : [];
+  const names = rewards.length ? rewards.map(name => name.replace(/的信物$/, '').trim()) : [pool.up6_name.trim()].filter(Boolean);
+  const matches = names.map(name => all.filter(item => item.rarity === 6 && item.name === name));
+  // Partial/malformed UP information must not become an authoritative off-banner rule.
+  if (matches.some(items => items.length !== 1)) return null;
+  pool.up6_ids = [...new Set(matches.flatMap(items => items.map(item => item.id)))];
+  if (!pool.up6_ids.length && !['standard', 'beginner'].includes(pool.pool_type ?? '')) return null;
+  for (const key of ['up6_image', 'up6_banner', 'up5_image', 'rotate_image'] as const) {
+    const url = pool[key];
+    if (url && !/^https:\/\//i.test(url)) pool[key] = '';
+  }
+  return { pool };
+}
+
+export function isFeaturedItem(config: PoolConfig | null, item: { id?: string | undefined; name: string }): boolean {
+  if (!config) return false;
+  if (item.id) return config.pool.up6_ids.includes(item.id);
+  return config.pool.all.some(entry => config.pool.up6_ids.includes(entry.id) && entry.name === item.name);
+}
+
+export function poolCacheKey(poolId: string, context: PoolContext): string {
+  return JSON.stringify([context.provider, context.serverId, context.lang ?? 'zh-cn', poolId]);
+}

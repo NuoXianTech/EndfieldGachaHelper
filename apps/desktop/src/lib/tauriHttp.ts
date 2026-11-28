@@ -40,26 +40,28 @@ export const createTauriFetch = (): FetchLike => {
         if (init?.body) {
           options.body = init.body;
         }
+        if (init?.signal) options.signal = init.signal;
         
-        console.log('[TauriHTTP] Fetching:', url, options.method);
+        console.log('[TauriHTTP] Fetching:', new URL(url).pathname, options.method);
         const response = await tauriFetch(url, options);
         console.log('[TauriHTTP] Response status:', response.status);
         return response;
       } catch (error) {
+        init?.signal?.throwIfAborted();
         console.error('[TauriHTTP] Fetch error:', error);
         // 包装错误信息使其更友好
         const errorMessage = error instanceof Error ? error.message : String(error);
         if (errorMessage.includes('not allowed') || errorMessage.includes('permission')) {
-          throw new Error('网络请求被拒绝，请检查权限配置');
+          throw new Error('网络请求被拒绝，请检查权限配置', { cause: error });
         }
-        throw new Error(`网络请求失败: ${errorMessage}`);
+        throw new Error(`网络请求失败: ${errorMessage}`, { cause: error });
       }
     }
     
     // 非 Tauri 环境（如纯浏览器开发）使用原生 fetch
     // 注意：这会受到 CORS 限制，仅用于开发调试
     console.warn('[BrowserHTTP] Not in Tauri environment, using browser fetch (CORS may block requests)');
-    console.log('[BrowserHTTP] Fetching:', url);
+    console.log('[BrowserHTTP] Fetching:', new URL(url).pathname);
     return fetch(url, init);
   };
 };

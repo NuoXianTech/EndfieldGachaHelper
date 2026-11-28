@@ -11,6 +11,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
+      '@efgachahelper/pool-data': path.resolve(import.meta.dirname, '../../packages/pool-data/src/index.ts'),
       '@efgachahelper/shared': path.resolve(import.meta.dirname, '../../packages/shared/src/index.ts'),
     },
   },

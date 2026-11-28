@@ -19,6 +19,7 @@
     "tauri:build": "npm run icons:generate && tauri build"
   },
   "dependencies": {
+    "@efgachahelper/pool-data": "*",
     "@efgachahelper/shared": "*",
     "@tauri-apps/plugin-dialog": "^2.8.4",
     "@tauri-apps/plugin-fs": "^2.7.1",
