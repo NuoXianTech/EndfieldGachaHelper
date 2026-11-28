@@ -296,7 +296,7 @@ export function AboutPage() {
                               </Button>
                             </a>
                             <a
-                              href="https://yukiovo.com/420.html"
+                              href="https://nxvav.cn"
                               target="_blank"
                               rel="noopener noreferrer"
                             >
