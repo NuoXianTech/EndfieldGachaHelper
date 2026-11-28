@@ -30,6 +30,7 @@ import {
 import { setTheme, useTheme } from '../theme';
 import { useAccounts } from '../../hooks/useEndfield';
 import { useSyncConfig, useSyncHealth } from '../../hooks/useSync';
+import { useAutoSync } from '../../hooks/sync/useAutoSync';
 import { useTray } from '../../hooks/useTray';
 import { TitleBar, ParticleBackground, CloseConfirmModal, PageTransition, UpdateToast, InteractionLockOverlay } from '../components';
 import { PageLoading } from '../components/PageLoading';
@@ -64,6 +65,7 @@ export function MainLayout() {
   const { status, lastSyncAt } = useSyncConfig();
   const { hasUpdate } = useUpdate();
   useSyncHealth(); // 初始化健康检查
+  useAutoSync(); // 主窗口持续调度，不随内容页切换卸载
   const [sidebarCollapsed, setSidebarCollapsedState] = useState<boolean>(() => getSidebarCollapsed());
 
   // 托盘功能

@@ -28,7 +28,7 @@ import {
   UserX,
 } from 'lucide-react';
 import { Card, CardHeader, CardContent, Button, Badge, ConfirmDialog, SyncAuthModal } from '../components';
-import { useSyncConfig, useSyncAuth, useSyncHealth, useAutoSync, useCloudSyncStatus } from '../../hooks/useSync';
+import { useSyncConfig, useSyncAuth, useSyncHealth, useCloudSyncStatus } from '../../hooks/useSync';
 import { formatDistanceToNow } from '../../lib/dateUtils';
 
 export function CloudSyncPage() {
@@ -58,9 +58,6 @@ export function CloudSyncPage() {
   } | null>(null);
   const { isHealthy, checking, checkHealth } = useSyncHealth();
   const { status: cloudStatus, refresh: refreshCloudStatus } = useCloudSyncStatus();
-  
-  // 启用自动同步
-  useAutoSync();
   
   // 弹窗状态
   const [authModalOpen, setAuthModalOpen] = useState(false);
