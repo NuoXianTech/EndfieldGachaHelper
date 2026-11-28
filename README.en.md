@@ -104,6 +104,10 @@ npm run tauri:build -w @efgachahelper/desktop
 └── infra/           # Infrastructure scripts
 ```
 
+## Pool Metadata
+
+Pool metadata is maintained only in `data/pools/<poolId>.json`. Builds generate desktop JSON and an API catalog; the API does not read desktop files at runtime. Run `npm run pools:generate` after editing data and `npm run pools:check` to check generated outputs. See [pool maintenance instructions](data/pools/README.md).
+
 ## Author and Maintenance
 
 - Original author: @Yuki

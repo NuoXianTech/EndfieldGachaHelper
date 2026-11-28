@@ -1,70 +1,16 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
+import { getPoolMetadata } from '../../generated/pool-catalog';
 import {
   LeaderboardType,
   UpdateLeaderboardSettingsDto,
-  LeaderboardEntry,
   LeaderboardResponse,
   LeaderboardSettingsResponse,
 } from './dto/leaderboard.dto';
 
 // 常量定义
 const MAX_LEADERBOARD_SIZE = 100;
-
-/**
- * 卡池 UP 物品映射表
- *
- * 用于判断六星是否"歪"（即抽到非 UP 的六星）
- * 需要手动维护：每次新增限定池/武器池时，需要在此添加对应的 poolId → up6Name 映射
- *
- * 数据来源：apps/desktop/public/content/{poolId}/data.json 中的 pool.up6_name
- */
-const POOL_UP_MAP: Record<string, string> = {
-  // ============== 角色限定池（特许寻访） ==============
-  // poolId 格式: special_{version}_{subversion}_{index}
-  'special_1_0_1': '莱万汀',
-  'special_1_0_2': '伊冯',
-  'special_1_0_3': '洁尔佩塔',
-
-  // ============== 武器限定池（与角色限定池关联） ==============
-  // poolId 格式: weponbox_{version}_{subversion}_{index}（注意：API 返回的是 weponbox 而非 weaponbox）
-  'weponbox_1_0_1': '熔铸火焰',
-  'weponbox_1_0_2': '艺术暴君',
-  'weponbox_1_0_3': '使命必达',
-
-  // ============== 武器常驻池 ==============
-  // poolId 格式: weaponbox_constant_{index}
-  'weaponbox_constant_1': '赫拉芬格',
-  'weaponbox_constant_2': '沧溟星梦',
-  'weaponbox_constant_3': '不知归',
-  'weaponbox_constant_4': '负山',
-  'weaponbox_constant_5': '大雷斑',
-};
-
-/**
- * 判断 poolId 是否为角色限定池（特许寻访）
- * 只有特许寻访池中抽到非 UP 角色才算"歪"
- */
-function isCharacterUpPool(poolId: string): boolean {
-  return poolId.startsWith('special_');
-}
-
-/**
- * 判断 poolId 是否为武器池
- * 武器池中抽到非 UP 武器算"歪"
- */
-function isWeaponPool(poolId: string): boolean {
-  // 兼容两种拼写：weponbox（API 实际返回）和 weaponbox（常驻池）
-  return poolId.includes('weponbox') || poolId.includes('weaponbox');
-}
-
-/**
- * 获取指定 poolId 的 UP 物品名称
- */
-function getPoolUpName(poolId: string): string | null {
-  return POOL_UP_MAP[poolId] ?? null;
-}
 
 @Injectable()
 export class LeaderboardService implements OnModuleInit {
@@ -398,32 +344,29 @@ export class LeaderboardService implements OnModuleInit {
 
     // 统计每个账号的歪数
     const offBannerCounts = new Map<string, number>();
+    const unknownPools = new Set<string>();
 
     for (const record of sixStarRecords) {
-      // 通过 poolId 前缀判断池类型
-      const isUpPool =
-        (record.category === 'character' && isCharacterUpPool(record.poolId)) ||
-        (record.category === 'weapon' && isWeaponPool(record.poolId));
-
-      // 如果不是限定池/武器池，跳过（常驻池的六星不算歪）
-      if (!isUpPool) continue;
-
-      // 获取该池的 UP 物品名称
-      const upName = getPoolUpName(record.poolId);
-
-      // 判断是否歪：如果抽到的物品不是 UP 物品，则为歪
-      // 注意：如果该 poolId 不在映射表中（upName 为 null），则无法判断，跳过
-      if (!upName) {
-        this.logger.warn(`未知的 poolId: ${record.poolId}，无法判断是否歪`);
+      // 构建时从 data/pools 生成，与桌面端使用同一份元数据。
+      const pool = getPoolMetadata(record.poolId);
+      if (!pool) {
+        if (record.category === 'weapon' || record.poolId.startsWith('special_')) unknownPools.add(record.poolId);
         continue;
       }
+      // 角色常驻/新手池不算歪；武器池沿用原统计口径。
+      if (record.category !== pool.category || (pool.category === 'character' && pool.poolType !== 'special')) continue;
+      if (!pool.featuredItemName) continue;
 
-      const isOffBanner = record.itemName !== upName;
+      const isOffBanner = record.itemName !== pool.featuredItemName;
 
       if (isOffBanner) {
         const current = offBannerCounts.get(record.gameAccountId) ?? 0;
         offBannerCounts.set(record.gameAccountId, current + 1);
       }
+    }
+
+    if (unknownPools.size > 0) {
+      this.logger.warn(`缺少卡池元数据，未计入歪数统计: ${[...unknownPools].sort().join(', ')}。请更新 data/pools 后重新构建 API。`);
     }
 
     // 合并数据并排序

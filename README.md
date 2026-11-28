@@ -101,8 +101,16 @@ npm run tauri:build -w @efgachahelper/desktop
 │   └── api/         # NestJS 后端 API
 ├── packages/
 │   └── shared/      # 共享类型定义
+├── data/pools/      # 前后端共用的卡池元数据源
+├── scripts/         # 数据生成与校验工具
 └── infra/           # 基础设施脚本
 ```
+
+## 卡池数据维护
+
+卡池元数据只在 `data/pools/<poolId>.json` 中维护。桌面 JSON 和 API 内嵌目录由构建脚本自动生成，API 运行时不读取桌面文件。
+
+修改后可执行 `npm run pools:generate` 和 `npm run pools:check`。字段说明、图片位置及验证方法见 [卡池维护说明](data/pools/README.md)。
 
 ## 作者与维护
 

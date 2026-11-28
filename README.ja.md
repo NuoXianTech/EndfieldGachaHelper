@@ -104,6 +104,10 @@ npm run tauri:build -w @efgachahelper/desktop
 └── infra/           # インフラ関連スクリプト
 ```
 
+## ガチャプールのメタデータ
+
+ガチャプールのメタデータは `data/pools/<poolId>.json` のみで管理します。ビルド時にデスクトップ用 JSON と API 用データを生成し、API は実行時にデスクトップのファイルを参照しません。更新後は `npm run pools:generate`、整合性の確認には `npm run pools:check` を実行してください。[管理手順](data/pools/README.md)も参照してください。
+
 ## 作者とメンテナンス
 
 - 原作者：@Yuki

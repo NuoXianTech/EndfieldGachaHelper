@@ -59,7 +59,7 @@ export async function loadPoolConfig(poolId: string): Promise<PoolConfig | null>
   }
 
   try {
-    const response = await fetch(`/content/${poolId}/data.json`);
+    const response = await fetch(`/data/pools/${encodeURIComponent(poolId)}.json`);
     if (!response.ok) {
       console.warn(`[poolUtils] 无法加载池子配置: ${poolId}`);
       poolConfigCache.set(poolId, null);

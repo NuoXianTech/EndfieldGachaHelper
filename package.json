@@ -12,6 +12,9 @@
     "build": "npm -ws run build",
     "typecheck": "npm -ws run typecheck",
     "lint": "npm -ws run lint",
+    "pools:generate": "node scripts/generate-pool-data.mjs",
+    "pools:check": "node scripts/generate-pool-data.mjs --check",
+    "test:pools": "node --test scripts/pool-data.test.mjs",
     "format": "prettier -w ."
   },
   "devDependencies": {

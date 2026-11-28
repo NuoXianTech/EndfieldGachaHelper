@@ -7,6 +7,10 @@ dist-ssr
 .turbo
 *.tsbuildinfo
 
+# generated from data/pools/*.json
+/apps/api/src/generated/pool-catalog.ts
+/apps/desktop/public/data/pools/
+
 # env files
 .env
 .env.*

@@ -5,10 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "npm run -w @efgachahelper/shared build && vite",
+    "predev": "node ../../scripts/generate-pool-data.mjs --target=desktop",
     "build": "tsc -b && vite build",
+    "prebuild": "node ../../scripts/generate-pool-data.mjs --target=desktop",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false",
     "test": "vitest run",
+    "pretest": "node ../../scripts/generate-pool-data.mjs --target=desktop",
     "lint": "eslint .",
     "tauri": "tauri",
     "icons:generate": "tauri icon -o src-tauri/icons public/app-icon.svg",

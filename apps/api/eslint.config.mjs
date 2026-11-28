@@ -3,7 +3,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'prisma/migrations', 'eslint.config.mjs', 'scripts/**/*.mjs'] },
+  { ignores: ['dist', 'node_modules', 'prisma/migrations', 'eslint.config.mjs', 'scripts/**/*.mjs', 'test/**/*.cjs'] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   {
