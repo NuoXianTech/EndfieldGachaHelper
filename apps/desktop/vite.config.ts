@@ -11,13 +11,16 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@efgachahelper/shared': path.resolve(__dirname, '../../packages/shared/src/index.ts'),
+      '@efgachahelper/shared': path.resolve(import.meta.dirname, '../../packages/shared/src/index.ts'),
     },
   },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version ?? '0.0.0'),
   },
   clearScreen: false,
+  optimizeDeps: {
+    entries: ['index.html'],
+  },
   server: {
     port: 5273,
     strictPort: true,
@@ -38,7 +41,7 @@ export default defineConfig({
   envPrefix: ['VITE_', 'TAURI_ENV_*'],
   build: {
     target: process.env.TAURI_ENV_PLATFORM === 'windows' ? 'chrome105' : 'safari13',
-    minify: !process.env.TAURI_ENV_DEBUG ? 'esbuild' : false,
+    minify: !process.env.TAURI_ENV_DEBUG ? 'oxc' : false,
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
   },
 });
