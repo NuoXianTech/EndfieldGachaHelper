@@ -1,7 +1,18 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { UpdateProvider } from '../hooks/update';
+import { PageLoading } from './components/PageLoading';
 import { MainLayout } from './layouts/MainLayout';
-import { RecordsPage, SyncPage, StatsPage, AccountPage, SettingsPage, CloudSyncPage, LeaderboardPage, AboutPage, TrayMenuPage } from './pages';
+import { StatsPage } from './pages/StatsPage';
+
+const RecordsPage = lazy(() => import('./pages/RecordsPage'));
+const SyncPage = lazy(() => import('./pages/SyncPage'));
+const AccountPage = lazy(() => import('./pages/AccountPage'));
+const CloudSyncPage = lazy(() => import('./pages/CloudSyncPage'));
+const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const TrayMenuPage = lazy(() => import('./pages/TrayMenuPage').then((module) => ({ default: module.TrayMenuPage })));
 
 export default function App() {
   return (
@@ -9,7 +20,14 @@ export default function App() {
       <UpdateProvider>
         <Routes>
           {/* 托盘菜单窗口 - 独立路由，不使用 MainLayout */}
-          <Route path="/tray-menu" element={<TrayMenuPage />} />
+          <Route
+            path="/tray-menu"
+            element={
+              <Suspense fallback={<PageLoading />}>
+                <TrayMenuPage />
+              </Suspense>
+            }
+          />
           
           {/* 主应用路由 */}
           <Route element={<MainLayout />}>

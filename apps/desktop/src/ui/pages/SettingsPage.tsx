@@ -35,6 +35,8 @@ import {
   clearWeaponRecords,
   getCloseBehavior,
   clearCloseBehavior,
+  getGachaRecords,
+  getWeaponRecords,
   type ExportData,
   type CloseBehavior,
 } from '../../lib/storage';
@@ -67,7 +69,6 @@ export function SettingsPage() {
   useEffect(() => {
     const loadTotalRecords = async () => {
       try {
-        const { getGachaRecords, getWeaponRecords } = await import('../../lib/storage');
         const allChar = await getGachaRecords();
         const allWeapon = await getWeaponRecords();
         setTotalCharRecords(allChar.length);

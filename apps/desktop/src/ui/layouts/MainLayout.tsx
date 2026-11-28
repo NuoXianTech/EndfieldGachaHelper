@@ -4,7 +4,7 @@
  * 基于 Design.md 工业科幻风格设计
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { listen } from '@tauri-apps/api/event';
@@ -32,6 +32,7 @@ import { useAccounts } from '../../hooks/useEndfield';
 import { useSyncConfig, useSyncHealth } from '../../hooks/useSync';
 import { useTray } from '../../hooks/useTray';
 import { TitleBar, ParticleBackground, CloseConfirmModal, PageTransition, UpdateToast, InteractionLockOverlay } from '../components';
+import { PageLoading } from '../components/PageLoading';
 import { formatDistanceToNow } from '../../lib/dateUtils';
 import { getSidebarCollapsed, parseAccountKey, setSidebarCollapsed } from '../../lib/storage';
 import { useUpdate } from '../../hooks/update';
@@ -409,7 +410,9 @@ export function MainLayout() {
             locationKey={`${location.pathname}${location.search}${location.hash}`}
             className="flex-1 overflow-auto"
           >
-            {outlet}
+            <Suspense fallback={<PageLoading />}>
+              {outlet}
+            </Suspense>
           </PageTransition>
         </main>
       </div>
