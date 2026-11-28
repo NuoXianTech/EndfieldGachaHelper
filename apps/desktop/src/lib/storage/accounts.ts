@@ -106,7 +106,7 @@ function dbAccountToStored(dbAccount: {
 
   const uidIsLegacyHgUid = typeof dbAccount.uid === 'string' && dbAccount.uid.length > 0 && !dbAccount.uid.includes(':');
   const hgUid = dbAccount.hg_uid ?? (uidIsLegacyHgUid ? dbAccount.uid : null);
-  const provider = (dbAccount.provider === 'gryphline' ? 'gryphline' : 'hypergryph') as AccountProvider;
+  const provider = dbAccount.provider === 'gryphline' ? 'gryphline' : 'hypergryph';
 
   return {
     uid: dbAccount.uid,

@@ -636,7 +636,7 @@ export async function fetchAllWeaponPools(
   
   onPoolProgress?.(poolType, 1, 1, records.length);
   
-  return { [poolType]: records } as Record<EndFieldWeaponPoolType, EndFieldWeaponInfo[]>;
+  return { [poolType]: records };
 }
 
 // ============== 全量同步（角色 + 武器） ==============

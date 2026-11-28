@@ -171,7 +171,7 @@ export function RarityStackBar({
     const wrap = wrapRef.current;
     if (!wrap) return;
     const wrapRect = wrap.getBoundingClientRect();
-    const segRect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
+    const segRect = e.currentTarget.getBoundingClientRect();
     const left = segRect.left - wrapRect.left + segRect.width / 2;
     const pct = (seg.count / total) * 100;
     setHover({ rarity: seg.rarity, count: seg.count, pct, left });
