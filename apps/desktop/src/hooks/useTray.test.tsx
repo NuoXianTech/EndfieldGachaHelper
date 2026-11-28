@@ -19,12 +19,12 @@ afterEach(cleanup);
 it('unsubscribes listeners that finish registering after StrictMode cleanup', async () => {
   const registrations: Array<{
     resolve: (unlisten: () => void) => void;
-    unlisten: ReturnType<typeof vi.fn>;
+    unlisten: ReturnType<typeof vi.fn<() => void>>;
   }> = [];
   fixture.listen.mockImplementation(
     () =>
       new Promise((resolve) => {
-        registrations.push({ resolve, unlisten: vi.fn() });
+        registrations.push({ resolve, unlisten: vi.fn<() => void>() });
       }),
   );
   const view = renderHook(() => useTray(), { wrapper: StrictMode });
