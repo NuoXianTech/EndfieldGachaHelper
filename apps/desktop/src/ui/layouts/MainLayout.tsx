@@ -342,7 +342,7 @@ export function MainLayout() {
                       className="whitespace-nowrap max-sm:hidden"
                       icon={<ArrowDownToLine size={15} />}
                       onClick={() => {
-                        void navigate('/settings#record-transfer');
+                        void navigate('/settings#data-management');
                       }}
                     >
                       {t('workspace.transfer')}

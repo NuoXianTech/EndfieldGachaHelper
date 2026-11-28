@@ -13,7 +13,6 @@ import {
 import { getTimestamp } from '../dateUtils';
 import type { GachaRecord } from './types';
 import { notifyStorageChange } from './events';
-import { readRecordMetadata } from './recordMetadata';
 
 // ============== 辅助函数 ==============
 
@@ -34,9 +33,7 @@ export const generateRecordUid = generateCharRecordUid;
  * 将 DB 格式转换为 GachaRecord
  */
 function dbRecordToGachaRecord(dbRecord: DBGachaRecord): GachaRecord {
-  const metadata = readRecordMetadata(dbRecord.transfer_metadata);
   return {
-    ...(metadata ? { metadata } : {}),
     uid: dbRecord.uid,
     recordUid: dbRecord.record_uid,
     fetchedAt: dbRecord.fetched_at,
@@ -58,7 +55,6 @@ function dbRecordToGachaRecord(dbRecord: DBGachaRecord): GachaRecord {
  */
 function gachaRecordToDB(record: GachaRecord): DBGachaRecord {
   return {
-    transfer_metadata: record.metadata ? JSON.stringify(record.metadata) : null,
     record_uid: record.recordUid,
     uid: record.uid,
     pool_id: record.poolId,
@@ -92,10 +88,10 @@ export async function getGachaRecords(uid?: string): Promise<GachaRecord[]> {
  * @param records 要保存的记录
  * @returns 实际新增的记录数量
  */
-export async function saveGachaRecords(records: GachaRecord[], strict = false): Promise<number> {
+export async function saveGachaRecords(records: GachaRecord[]): Promise<number> {
   const dbRecords = records.map(gachaRecordToDB);
   try {
-    return await dbSaveGachaRecords(dbRecords, strict);
+    return await dbSaveGachaRecords(dbRecords);
   } finally {
     notifyStorageChange({ keys: ['gachaRecords'], reason: 'saveGachaRecords' });
   }
@@ -107,7 +103,10 @@ export async function saveGachaRecords(records: GachaRecord[], strict = false): 
  * @param newRecords 新记录
  * @returns 新增的记录数量
  */
-export async function addGachaRecords(uid: string, newRecords: EndFieldCharInfo[]): Promise<number> {
+export async function addGachaRecords(
+  uid: string,
+  newRecords: EndFieldCharInfo[],
+): Promise<number> {
   if (newRecords.length === 0) return 0;
 
   const now = Date.now();
@@ -124,7 +123,7 @@ export async function addGachaRecords(uid: string, newRecords: EndFieldCharInfo[
     const timeA = getTimestamp(a.gachaTs);
     const timeB = getTimestamp(b.gachaTs);
     if (timeA !== timeB) return timeB - timeA;
-    
+
     // 时间相同时，按 seqId 倒序
     const seqA = Number(a.seqId);
     const seqB = Number(b.seqId);

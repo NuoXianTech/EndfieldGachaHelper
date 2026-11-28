@@ -27,7 +27,6 @@ import {
 import { Card, CardHeader, CardContent, Button, ConfirmDialog, Popover } from '../components';
 import { useAccounts, useGachaRecordsData } from '../../hooks/useEndfield';
 import { markForceFullDownload } from '../../hooks/useSync';
-import { RecordTransferPanel } from './SettingsPage/RecordTransferPanel';
 import {
   exportData,
   importData,
@@ -60,8 +59,8 @@ export function SettingsPage() {
   const { t, i18n } = useTranslation();
   const { hash } = useLocation();
   useEffect(() => {
-    if (hash === '#record-transfer')
-      document.getElementById('record-transfer')?.scrollIntoView({ block: 'start' });
+    if (hash === '#data-management')
+      document.getElementById('data-management')?.scrollIntoView({ block: 'start' });
   }, [hash]);
   const { activeUid, activeAccount, accounts } = useAccounts();
   const { gachaRecords, weaponRecords } = useGachaRecordsData(activeUid);
@@ -124,7 +123,7 @@ export function SettingsPage() {
       setExporting(true);
       try {
         const data = await exportData();
-        const fileName = `endfield-gacha-${new Date().toISOString().split('T')[0]}.endfieldgacha.json`;
+        const fileName = `EndfieldGachaHelper-${new Date().toISOString().split('T')[0]}.endfieldgacha.json`;
 
         // 使用 Tauri 对话框选择保存位置
         const filePath = await save({
@@ -155,7 +154,7 @@ export function SettingsPage() {
       setExporting(true);
       try {
         const csvContent = await exportAllRecordsToCSV();
-        const fileName = `endfield-gacha-${new Date().toISOString().split('T')[0]}.csv`;
+        const fileName = `EndfieldGachaHelper-${new Date().toISOString().split('T')[0]}.csv`;
 
         // 使用 Tauri 对话框选择保存位置
         const filePath = await save({
@@ -344,7 +343,7 @@ export function SettingsPage() {
       )}
 
       {/* JSON 数据导出导入 */}
-      <Card id="record-transfer">
+      <Card id="data-management">
         <CardHeader accent>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center">
@@ -427,8 +426,6 @@ export function SettingsPage() {
                 </Button>
               </div>
             </div>
-
-            <RecordTransferPanel account={activeAccount ?? undefined} onMessage={setMessage} />
 
             {/* 说明 */}
             <div className="flex items-start gap-2 p-3 rounded-md bg-blue-500/10 text-sm text-blue-700 dark:text-blue-400">

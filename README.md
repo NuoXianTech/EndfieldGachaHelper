@@ -54,11 +54,11 @@
 
 ## 技术栈
 
-| 模块 | 技术 |
-|------|------|
-| 桌面端 | Tauri v2 + React + Vite + TailwindCSS |
-| 后端 API | NestJS + Fastify + Prisma |
-| 数据库 | MySQL |
+| 模块     | 技术                                  |
+| -------- | ------------------------------------- |
+| 桌面端   | Tauri v2 + React + Vite + TailwindCSS |
+| 后端 API | NestJS + Fastify + Prisma             |
+| 数据库   | MySQL                                 |
 
 ## 快速开始
 
@@ -113,17 +113,6 @@ npm run tauri:build -w @efgachahelper/desktop
 修改后可执行 `npm run pools:generate` 和 `npm run pools:check`。字段说明、图片位置及验证方法见 [卡池维护说明](apps/desktop/public/data/pools/README.md)。
 
 卡池维护入口统一位于 `packages/pool-data/tools/pools.mjs`，直接复用共享解析器；`npm run test:pools` 包含解析、生成、更新和头像资源校验。根目录 npm 命令仅转发到该工作区。
-
-## 与 endfield-gacha 交换抽卡记录
-
-在“设置 → 数据管理 → endfield-gacha 兼容”中，可以导入和导出 JSON、XLSX：
-
-- JSON 兼容参考项目的 `userdata/gacha/<账号>.json` 和 WebDAV 账号备份。带账号信息的文件按平台、区服、角色识别账号；没有账号信息的原始文件导入当前选中的账号。导出仅包含当前账号，不携带登录凭证。
-- XLSX 使用“角色记录”“武器记录”两个工作表，以及原项目的八列表头。导入前选择目标账号；文件没有物品 ID，需从对应卡池资料唯一匹配角色/武器，无法匹配时整份文件不写入。
-- 重复记录按账号、类别和 `seqId` 去重，超长序号保留为字符串；冲突记录会阻止导入。JSON 中的分组、`kind`、`poolVersion`、`poolType` 和 `nameText` 会保留，已有记录缺失的附加信息也会补齐；明确冲突的卡池版本会阻止导入。
-- XLSX 时间使用本机时区，精度为秒；原格式不含账号、物品 ID、武器类型和卡池版本，不能代替完整 JSON 备份。奖励条目和重构累计次数不作为抽卡记录导入，奖励跳过数量会在结果中显示。
-
-所参考的源码没有 XLSX 导入入口；此处导出的 XLSX 与其导出表格一致，供查看及导回本项目。兼容 JSON 可用于其原始记录文件或 WebDAV 账号备份；缺少内部登录 UID 的本地账号只导出不带账号信息的原始记录格式。
 
 ## 作者与维护
 

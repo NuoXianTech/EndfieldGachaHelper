@@ -51,7 +51,6 @@ Cargo.lock -diff -merge
 *.doc binary
 *.docx binary
 *.xls binary
-*.xlsx binary
 *.mp3 binary
 *.mp4 binary
 *.mov binary

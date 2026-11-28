@@ -45,7 +45,7 @@ export async function getDB(): Promise<Database> {
  */
 async function initTables(): Promise<void> {
   if (!db) return;
-  
+
   // 账号表
   await db.execute(`
     CREATE TABLE IF NOT EXISTS accounts (
@@ -60,7 +60,7 @@ async function initTables(): Promise<void> {
 
   // 数据库升级：为旧版本 accounts 表补齐缺失列（hg_uid / provider）
   await ensureAccountsSchema();
-  
+
   // 角色抽卡记录表
   await db.execute(`
     CREATE TABLE IF NOT EXISTS gacha_records (
@@ -77,11 +77,10 @@ async function initTables(): Promise<void> {
       seq_id TEXT NOT NULL,
       fetched_at INTEGER NOT NULL,
       category TEXT NOT NULL DEFAULT 'character',
-      transfer_metadata TEXT,
       FOREIGN KEY (uid) REFERENCES accounts(uid)
     )
   `);
-  
+
   // 武器抽卡记录表
   await db.execute(`
     CREATE TABLE IF NOT EXISTS weapon_records (
@@ -98,18 +97,9 @@ async function initTables(): Promise<void> {
       seq_id TEXT NOT NULL,
       fetched_at INTEGER NOT NULL,
       category TEXT NOT NULL DEFAULT 'weapon',
-      transfer_metadata TEXT,
       FOREIGN KEY (uid) REFERENCES accounts(uid)
     )
   `);
-  
-  // Existing installations keep all records when the optional transfer metadata is added.
-  for (const table of ['gacha_records', 'weapon_records']) {
-    const columns = await db.select<{ name: string }[]>(`PRAGMA table_info(${table})`);
-    if (!columns.some(column => column.name === 'transfer_metadata')) {
-      await db.execute(`ALTER TABLE ${table} ADD COLUMN transfer_metadata TEXT`);
-    }
-  }
 
   // 创建索引
   await db.execute(`
@@ -141,7 +131,7 @@ async function ensureAccountsSchema(): Promise<void> {
     const hasProvider = columns.some((c) => c?.name === 'provider');
     if (!hasProvider) {
       // 兼容旧库：先加可空列，后续读取时将 null 视为 hypergryph
-      await db.execute("ALTER TABLE accounts ADD COLUMN provider TEXT");
+      await db.execute('ALTER TABLE accounts ADD COLUMN provider TEXT');
     }
   } catch (e) {
     // 保底：避免因为迁移失败导致整个应用无法启动
@@ -163,7 +153,10 @@ export async function closeDB(): Promise<void> {
  * 清理本地数据库中的重复记录
  * 在同一账号内按 seq_id 去重，按 record_uid 排序保留第一条
  */
-export async function cleanupLocalDuplicates(): Promise<{ charDeleted: number; weaponDeleted: number }> {
+export async function cleanupLocalDuplicates(): Promise<{
+  charDeleted: number;
+  weaponDeleted: number;
+}> {
   const database = await getDB();
   let charDeleted = 0;
   let weaponDeleted = 0;
@@ -172,23 +165,23 @@ export async function cleanupLocalDuplicates(): Promise<{ charDeleted: number; w
     // 清理角色记录重复
     // 找出每个账号内重复的 seq_id；不同账号的相同序号互不影响
     const charDuplicates = await database.select<{ uid: string; seq_id: string }[]>(
-      `SELECT uid, seq_id FROM gacha_records GROUP BY uid, seq_id HAVING COUNT(*) > 1`
+      `SELECT uid, seq_id FROM gacha_records GROUP BY uid, seq_id HAVING COUNT(*) > 1`,
     );
-    
+
     for (const dup of charDuplicates) {
       // 查询与删除均限制到当前账号和序号
       const records = await database.select<{ record_uid: string }[]>(
         `SELECT record_uid FROM gacha_records WHERE uid = $1 AND seq_id = $2 ORDER BY record_uid`,
-        [dup.uid, dup.seq_id]
+        [dup.uid, dup.seq_id],
       );
-      
+
       if (records.length > 1) {
         // 删除除第一条外的所有记录
-        const toDelete = records.slice(1).map(r => r.record_uid);
+        const toDelete = records.slice(1).map((r) => r.record_uid);
         for (const recordUid of toDelete) {
           const result = await database.execute(
             `DELETE FROM gacha_records WHERE uid = $1 AND seq_id = $2 AND record_uid = $3`,
-            [dup.uid, dup.seq_id, recordUid]
+            [dup.uid, dup.seq_id, recordUid],
           );
           charDeleted += result.rowsAffected;
         }
@@ -197,21 +190,21 @@ export async function cleanupLocalDuplicates(): Promise<{ charDeleted: number; w
 
     // 清理武器记录重复
     const weaponDuplicates = await database.select<{ uid: string; seq_id: string }[]>(
-      `SELECT uid, seq_id FROM weapon_records GROUP BY uid, seq_id HAVING COUNT(*) > 1`
+      `SELECT uid, seq_id FROM weapon_records GROUP BY uid, seq_id HAVING COUNT(*) > 1`,
     );
-    
+
     for (const dup of weaponDuplicates) {
       const records = await database.select<{ record_uid: string }[]>(
         `SELECT record_uid FROM weapon_records WHERE uid = $1 AND seq_id = $2 ORDER BY record_uid`,
-        [dup.uid, dup.seq_id]
+        [dup.uid, dup.seq_id],
       );
-      
+
       if (records.length > 1) {
-        const toDelete = records.slice(1).map(r => r.record_uid);
+        const toDelete = records.slice(1).map((r) => r.record_uid);
         for (const recordUid of toDelete) {
           const result = await database.execute(
             `DELETE FROM weapon_records WHERE uid = $1 AND seq_id = $2 AND record_uid = $3`,
-            [dup.uid, dup.seq_id, recordUid]
+            [dup.uid, dup.seq_id, recordUid],
           );
           weaponDeleted += result.rowsAffected;
         }
@@ -252,7 +245,14 @@ export async function dbSaveAccount(account: DBAccount): Promise<void> {
   const database = await getDB();
   await database.execute(
     `INSERT OR REPLACE INTO accounts (uid, hg_uid, provider, channel_name, roles, added_at) VALUES ($1, $2, $3, $4, $5, $6)`,
-    [account.uid, account.hg_uid, account.provider, account.channel_name, account.roles, account.added_at],
+    [
+      account.uid,
+      account.hg_uid,
+      account.provider,
+      account.channel_name,
+      account.roles,
+      account.added_at,
+    ],
   );
 }
 
@@ -267,7 +267,6 @@ export async function dbRemoveAccount(uid: string): Promise<void> {
 // ============== 角色抽卡记录操作 ==============
 
 export type DBGachaRecord = {
-  transfer_metadata?: string | null;
   record_uid: string;
   uid: string;
   pool_id: string;
@@ -292,11 +291,11 @@ export async function dbGetGachaRecords(uid?: string): Promise<DBGachaRecord[]> 
   if (uid) {
     return await database.select<DBGachaRecord[]>(
       'SELECT * FROM gacha_records WHERE uid = $1 ORDER BY gacha_ts DESC, seq_id DESC',
-      [uid]
+      [uid],
     );
   }
   return await database.select<DBGachaRecord[]>(
-    'SELECT * FROM gacha_records ORDER BY gacha_ts DESC, seq_id DESC'
+    'SELECT * FROM gacha_records ORDER BY gacha_ts DESC, seq_id DESC',
   );
 }
 
@@ -304,34 +303,43 @@ export async function dbGetGachaRecords(uid?: string): Promise<DBGachaRecord[]> 
  * 批量保存角色抽卡记录
  * @returns 实际新增的记录数量（不包括因主键冲突被忽略的记录）
  */
-export async function dbSaveGachaRecords(records: DBGachaRecord[], strict = false): Promise<number> {
+export async function dbSaveGachaRecords(records: DBGachaRecord[]): Promise<number> {
   if (records.length === 0) return 0;
-  
+
   const database = await getDB();
   let added = 0;
-  
+
   for (const record of records) {
     try {
       const result = await database.execute(
         `INSERT OR IGNORE INTO gacha_records 
-         (record_uid, uid, pool_id, pool_name, char_id, char_name, rarity, is_new, is_free, gacha_ts, seq_id, fetched_at, category, transfer_metadata)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+         (record_uid, uid, pool_id, pool_name, char_id, char_name, rarity, is_new, is_free, gacha_ts, seq_id, fetched_at, category)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
         [
-          record.record_uid, record.uid, record.pool_id, record.pool_name,
-          record.char_id, record.char_name, record.rarity, record.is_new,
-          record.is_free, record.gacha_ts, record.seq_id, record.fetched_at, record.category, record.transfer_metadata ?? null
-        ]
+          record.record_uid,
+          record.uid,
+          record.pool_id,
+          record.pool_name,
+          record.char_id,
+          record.char_name,
+          record.rarity,
+          record.is_new,
+          record.is_free,
+          record.gacha_ts,
+          record.seq_id,
+          record.fetched_at,
+          record.category,
+        ],
       );
       // INSERT OR IGNORE 成功插入时 rowsAffected 为 1，被忽略时为 0
       if (result.rowsAffected > 0) {
         added++;
       }
-    } catch (error) {
-      if (strict) throw error;
+    } catch {
       // 其他数据库错误，忽略该条记录
     }
   }
-  
+
   return added;
 }
 
@@ -346,7 +354,6 @@ export async function dbClearGachaRecords(uid: string): Promise<void> {
 // ============== 武器抽卡记录操作 ==============
 
 export type DBWeaponRecord = {
-  transfer_metadata?: string | null;
   record_uid: string;
   uid: string;
   pool_id: string;
@@ -371,11 +378,11 @@ export async function dbGetWeaponRecords(uid?: string): Promise<DBWeaponRecord[]
   if (uid) {
     return await database.select<DBWeaponRecord[]>(
       'SELECT * FROM weapon_records WHERE uid = $1 ORDER BY gacha_ts DESC, seq_id DESC',
-      [uid]
+      [uid],
     );
   }
   return await database.select<DBWeaponRecord[]>(
-    'SELECT * FROM weapon_records ORDER BY gacha_ts DESC, seq_id DESC'
+    'SELECT * FROM weapon_records ORDER BY gacha_ts DESC, seq_id DESC',
   );
 }
 
@@ -383,34 +390,43 @@ export async function dbGetWeaponRecords(uid?: string): Promise<DBWeaponRecord[]
  * 批量保存武器抽卡记录
  * @returns 实际新增的记录数量（不包括因主键冲突被忽略的记录）
  */
-export async function dbSaveWeaponRecords(records: DBWeaponRecord[], strict = false): Promise<number> {
+export async function dbSaveWeaponRecords(records: DBWeaponRecord[]): Promise<number> {
   if (records.length === 0) return 0;
-  
+
   const database = await getDB();
   let added = 0;
-  
+
   for (const record of records) {
     try {
       const result = await database.execute(
         `INSERT OR IGNORE INTO weapon_records 
-         (record_uid, uid, pool_id, pool_name, weapon_id, weapon_name, weapon_type, rarity, is_new, gacha_ts, seq_id, fetched_at, category, transfer_metadata)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+         (record_uid, uid, pool_id, pool_name, weapon_id, weapon_name, weapon_type, rarity, is_new, gacha_ts, seq_id, fetched_at, category)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
         [
-          record.record_uid, record.uid, record.pool_id, record.pool_name,
-          record.weapon_id, record.weapon_name, record.weapon_type, record.rarity,
-          record.is_new, record.gacha_ts, record.seq_id, record.fetched_at, record.category, record.transfer_metadata ?? null
-        ]
+          record.record_uid,
+          record.uid,
+          record.pool_id,
+          record.pool_name,
+          record.weapon_id,
+          record.weapon_name,
+          record.weapon_type,
+          record.rarity,
+          record.is_new,
+          record.gacha_ts,
+          record.seq_id,
+          record.fetched_at,
+          record.category,
+        ],
       );
       // INSERT OR IGNORE 成功插入时 rowsAffected 为 1，被忽略时为 0
       if (result.rowsAffected > 0) {
         added++;
       }
-    } catch (error) {
-      if (strict) throw error;
+    } catch {
       // 其他数据库错误，忽略该条记录
     }
   }
-  
+
   return added;
 }
 
@@ -431,24 +447,24 @@ export async function dbClearWeaponRecords(uid: string): Promise<void> {
  */
 export async function checkAndMigrateData(): Promise<boolean> {
   const database = await getDB();
-  
+
   // 检查数据库是否为空
   const accounts = await database.select<{ count: number }[]>(
-    'SELECT COUNT(*) as count FROM accounts'
+    'SELECT COUNT(*) as count FROM accounts',
   );
-  
+
   // 如果数据库已有数据，不需要迁移
   const count = accounts[0]?.count ?? 0;
   if (count > 0) {
     return false;
   }
-  
+
   // 检查 localStorage 是否有数据
   const localAccounts = localStorage.getItem('efgh.accounts');
   if (!localAccounts) {
     return false;
   }
-  
+
   return true;
 }
 
@@ -474,7 +490,7 @@ export async function migrateFromLocalStorage(): Promise<{
       return null;
     }
   };
-  
+
   // 迁移账号
   const localAccounts = localStorage.getItem('efgh.accounts');
   if (localAccounts) {
@@ -508,7 +524,7 @@ export async function migrateFromLocalStorage(): Promise<{
       console.error('迁移账号失败:', e);
     }
   }
-  
+
   // 迁移角色记录
   const localGachaRecords = localStorage.getItem('efgh.gachaRecords');
   if (localGachaRecords) {
@@ -566,7 +582,7 @@ export async function migrateFromLocalStorage(): Promise<{
       console.error('迁移角色记录失败:', e);
     }
   }
-  
+
   // 迁移武器记录
   const localWeaponRecords = localStorage.getItem('efgh.weaponRecords');
   if (localWeaponRecords) {
@@ -626,12 +642,12 @@ export async function migrateFromLocalStorage(): Promise<{
       console.error('迁移武器记录失败:', e);
     }
   }
-  
+
   // 注意：
   // 当前应用的读写仍主要依赖 localStorage（见 storage.ts 中的 getAccounts/getGachaRecords 等），
   // 如果在迁移完成后清除 localStorage，会导致 UI 侧“数据消失”。
   // 因此这里暂不清除 localStorage，避免丢数据/白屏。
   // 后续如果完全切换到 SQLite 作为读写源，再考虑清理逻辑或迁移标记。
-  
+
   return result;
 }

@@ -13,7 +13,6 @@ import {
 import { getTimestamp } from '../dateUtils';
 import type { WeaponRecord } from './types';
 import { notifyStorageChange } from './events';
-import { readRecordMetadata } from './recordMetadata';
 
 // ============== 辅助函数 ==============
 
@@ -30,9 +29,7 @@ export function generateWeaponRecordUid(uid: string, record: EndFieldWeaponInfo)
  * 将 DB 格式转换为 WeaponRecord
  */
 function dbRecordToWeaponRecord(dbRecord: DBWeaponRecord): WeaponRecord {
-  const metadata = readRecordMetadata(dbRecord.transfer_metadata);
   return {
-    ...(metadata ? { metadata } : {}),
     uid: dbRecord.uid,
     recordUid: dbRecord.record_uid,
     fetchedAt: dbRecord.fetched_at,
@@ -54,7 +51,6 @@ function dbRecordToWeaponRecord(dbRecord: DBWeaponRecord): WeaponRecord {
  */
 function weaponRecordToDB(record: WeaponRecord): DBWeaponRecord {
   return {
-    transfer_metadata: record.metadata ? JSON.stringify(record.metadata) : null,
     record_uid: record.recordUid,
     uid: record.uid,
     pool_id: record.poolId,
@@ -88,10 +84,10 @@ export async function getWeaponRecords(uid?: string): Promise<WeaponRecord[]> {
  * @param records 要保存的记录
  * @returns 实际新增的记录数量
  */
-export async function saveWeaponRecords(records: WeaponRecord[], strict = false): Promise<number> {
+export async function saveWeaponRecords(records: WeaponRecord[]): Promise<number> {
   const dbRecords = records.map(weaponRecordToDB);
   try {
-    return await dbSaveWeaponRecords(dbRecords, strict);
+    return await dbSaveWeaponRecords(dbRecords);
   } finally {
     notifyStorageChange({ keys: ['weaponRecords'], reason: 'saveWeaponRecords' });
   }
@@ -103,7 +99,10 @@ export async function saveWeaponRecords(records: WeaponRecord[], strict = false)
  * @param newRecords 新记录
  * @returns 新增的记录数量
  */
-export async function addWeaponRecords(uid: string, newRecords: EndFieldWeaponInfo[]): Promise<number> {
+export async function addWeaponRecords(
+  uid: string,
+  newRecords: EndFieldWeaponInfo[],
+): Promise<number> {
   if (newRecords.length === 0) return 0;
 
   const now = Date.now();
@@ -120,7 +119,7 @@ export async function addWeaponRecords(uid: string, newRecords: EndFieldWeaponIn
     const timeA = getTimestamp(a.gachaTs);
     const timeB = getTimestamp(b.gachaTs);
     if (timeA !== timeB) return timeB - timeA;
-    
+
     // 时间相同时，按 seqId 倒序
     const seqA = Number(a.seqId);
     const seqB = Number(b.seqId);

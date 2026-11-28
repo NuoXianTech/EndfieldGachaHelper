@@ -328,7 +328,7 @@ export function ArchiveEmpty({ hasAccount }: { hasAccount: boolean }) {
         </Link>
         <Link
           className="border border-border px-5 py-3 text-xs text-fg-1"
-          to="/settings#record-transfer"
+          to="/settings#data-management"
         >
           {t('workspace.transfer')}
         </Link>
