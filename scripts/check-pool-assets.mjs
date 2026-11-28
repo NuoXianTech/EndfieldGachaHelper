@@ -1,11 +1,11 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readPoolCatalog } from './lib/pool-data.mjs';
+import { poolDirectory, readPoolCatalog } from './lib/pool-data.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const publicDirectory = path.join(root, 'apps/desktop/public');
-const pools = await readPoolCatalog(path.join(root, 'data/pools'));
+const pools = await readPoolCatalog(path.join(root, poolDirectory));
 const files = new Set();
 for (const pool of pools) {
   for (const item of pool.items) files.add(path.join(pool.category === 'character' ? 'charimg' : 'wpnimg', `${item.id}.png`));

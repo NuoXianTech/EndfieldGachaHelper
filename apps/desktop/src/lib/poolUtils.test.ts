@@ -22,7 +22,7 @@ it('does not invent normal-banner cumulative rewards for rerun weapons', () => {
   expect(normal[17]?.cumulativeReward).toBe('up');
 });
 
-it('loads generated pool metadata and recognizes the featured item for every pool', async () => {
+it('loads bundled pool metadata and recognizes the featured item for every pool', async () => {
   const directory = new URL('../../public/data/pools/', import.meta.url);
   const files = (await readdir(directory)).filter(file => file.endsWith('.json'));
   const fetchMock = vi.fn(async (url: string) => {

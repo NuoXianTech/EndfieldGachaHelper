@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
-const { readdirSync, readFileSync } = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { test } = require('node:test');
 require('reflect-metadata');
 const { Logger } = require('@nestjs/common');
@@ -8,12 +8,11 @@ const { LeaderboardService } = require('../dist/modules/leaderboard/leaderboard.
 const { getBundledPoolConfig } = require('../dist/generated/pool-catalog');
 
 test('compiled leaderboard uses the canonical catalog for every pool without reading desktop files', async context => {
-  const sourceDirectory = path.resolve(__dirname, '../../../data/pools');
-  const pools = readdirSync(sourceDirectory).filter(file => file.endsWith('.json')).map(file => JSON.parse(readFileSync(path.join(sourceDirectory, file), 'utf8')));
-  const getFeaturedIds = pool => pool.featuredItemIds ?? (pool.featuredItemId ? [pool.featuredItemId] : []);
-  const eligiblePools = pools.filter(pool => getFeaturedIds(pool).length > 0);
+  const { readPoolCatalog, poolDirectory, getFeaturedItemIds } = await import(pathToFileURL(path.resolve(__dirname, '../../../scripts/lib/pool-data.mjs')).href);
+  const pools = await readPoolCatalog(path.resolve(__dirname, '../../..', poolDirectory));
+  const eligiblePools = pools.filter(pool => getFeaturedItemIds(pool).length > 0);
   const records = eligiblePools.flatMap(pool => [
-    ...getFeaturedIds(pool).map(itemId => ({ gameAccountId: 'account', category: pool.category, poolId: pool.id, itemId, itemName: 'localized UP name' })),
+    ...getFeaturedItemIds(pool).map(itemId => ({ gameAccountId: 'account', category: pool.category, poolId: pool.id, itemId, itemName: 'localized UP name' })),
     { gameAccountId: 'account', category: pool.category, poolId: pool.id, itemId: 'off_banner', itemName: 'off-banner fixture' },
   ]);
   records.push(
@@ -50,7 +49,7 @@ test('compiled leaderboard uses the canonical catalog for every pool without rea
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /special_unknown/);
   for (const pool of pools) {
-    assert.deepEqual(getBundledPoolConfig(pool.id).pool.up6_ids, getFeaturedIds(pool));
+    assert.deepEqual(getBundledPoolConfig(pool.id).pool.up6_ids, getFeaturedItemIds(pool));
   }
   assert.equal(getBundledPoolConfig('__proto__'), null);
   assert.equal(getBundledPoolConfig('missing'), null);

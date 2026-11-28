@@ -98,11 +98,11 @@ npm run tauri:build -w @efgachahelper/desktop
 ```
 ├── apps/
 │   ├── desktop/     # Tauri 桌面端
+│   │   └── public/data/pools/  # 中文卡池数据的唯一维护位置
 │   └── api/         # NestJS 后端 API
 ├── packages/
 │   ├── shared/      # 共享类型定义
 │   └── pool-data/   # 官方卡池资料解析与缓存规则
-├── data/pools/      # 前后端共用的卡池元数据源
 ├── scripts/         # 数据生成与校验工具
 └── infra/           # 基础设施脚本
 ```
@@ -111,9 +111,9 @@ npm run tauri:build -w @efgachahelper/desktop
 
 卡池类型与武器池列表由官方接口发现，UP 等资料通过官方 `/api/content` 获取。桌面与 API 共用 `packages/pool-data` 的校验、缓存和 ID 匹配规则；新卡池不再要求手工添加 JSON。
 
-`data/pools/<poolId>.json` 保留为唯一的内置兜底数据源，构建时生成桌面 JSON 和 API 内嵌资料。桌面缓存存入 SQLite，API 缓存位置由 `POOL_CACHE_PATH` 指定，API 运行时不读取桌面目录。
+`apps/desktop/public/data/pools/<poolId>.json` 是唯一的内置兜底数据源，直接提交到 Git。`npm run pools:update` 默认更新此目录，桌面按需读取这些 JSON，构建时从同一份数据生成 API 内嵌资料和标题头像映射。桌面缓存存入 SQLite，API 缓存位置由 `POOL_CACHE_PATH` 指定，API 运行时不读取桌面目录。
 
-修改后可执行 `npm run pools:generate` 和 `npm run pools:check`。字段说明、图片位置及验证方法见 [卡池维护说明](data/pools/README.md)。
+修改后可执行 `npm run pools:generate` 和 `npm run pools:check`。字段说明、图片位置及验证方法见 [卡池维护说明](apps/desktop/public/data/pools/README.md)。
 
 ## 作者与维护
 

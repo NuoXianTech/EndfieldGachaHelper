@@ -106,9 +106,9 @@ npm run tauri:build -w @efgachahelper/desktop
 
 ## ガチャプールのメタデータ
 
-内蔵のフォールバックデータは `data/pools/<poolId>.json` のみで管理します。ビルド時にデスクトップ用 JSON と API 用データを生成し、API は実行時にデスクトップのファイルを参照しません。更新後は `npm run pools:generate`、整合性の確認には `npm run pools:check` を実行してください。[管理手順](data/pools/README.md)も参照してください。
+内蔵のフォールバックデータは `apps/desktop/public/data/pools/<poolId>.json` のみで管理し、Git にコミットします。`npm run pools:update` は中国語のデータをこのディレクトリに直接保存します。デスクトップは JSON を直接読み込み、ビルド時には API 用データとアバターマッピングのみを生成します。API は実行時にデスクトップのファイルを参照しません。更新後は `npm run pools:generate`、整合性の確認には `npm run pools:check` を実行してください。[管理手順](apps/desktop/public/data/pools/README.md)も参照してください。
 
-公式 API からスカウトの種類と武器プールを取得し、`/api/content` で詳細を補完します。デスクトップと API は `packages/pool-data` の解析・キャッシュ・UP ID 判定を共有します。`data/pools` はオフライン用の内蔵データです。サーバーのキャッシュ先は `POOL_CACHE_PATH` で指定できます。
+公式 API からスカウトの種類と武器プールを取得し、`/api/content` で詳細を補完します。デスクトップと API は `packages/pool-data` の解析・キャッシュ・UP ID 判定を共有します。`public/data/pools` はオフライン用の内蔵データです。サーバーのキャッシュ先は `POOL_CACHE_PATH` で指定できます。
 
 ## 作者とメンテナンス
 

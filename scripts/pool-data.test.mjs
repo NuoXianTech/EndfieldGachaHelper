@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
-import { createPoolArtifacts, readPoolCatalog, validatePoolCatalog, getFeaturedItemIds, poolContentToSource } from './lib/pool-data.mjs';
+import { createPoolArtifacts, poolDirectory, readPoolCatalog, validatePoolCatalog, getFeaturedItemIds, poolContentToSource } from './lib/pool-data.mjs';
 import poolData from '@efgachahelper/pool-data';
 import { generatePoolData } from './generate-pool-data.mjs';
 import { updatePoolData } from './update-pool-data.mjs';
@@ -16,12 +16,16 @@ const fixture = () => ({
   items: [{ id: 'featured', name: '测试干员', rarity: 6 }, { id: 'other', name: '其他干员', rarity: 5 }],
 });
 
+const snapshot = pool => createPoolArtifacts([pool]).desktop.get(`${pool.id}.json`);
+
 test('the catalog resolves featured items by id and produces deterministic artifacts', async () => {
-  const catalog = await readPoolCatalog(fileURLToPath(new URL('../data/pools', import.meta.url)));
+  const directory = fileURLToPath(new URL(`../${poolDirectory}`, import.meta.url));
+  const catalog = await readPoolCatalog(directory);
   const result = createPoolArtifacts(catalog);
   assert.equal(result.desktop.size, catalog.length);
   assert.deepEqual(createPoolArtifacts([...catalog].reverse()), result);
   for (const pool of catalog) {
+    assert.deepEqual(JSON.parse(await readFile(path.join(directory, `${pool.id}.json`), 'utf8')), JSON.parse(result.desktop.get(`${pool.id}.json`)));
     const desktop = JSON.parse(result.desktop.get(`${pool.id}.json`)).data;
     const featuredIds = getFeaturedItemIds(pool);
     assert.equal(desktop.pool.up6_name, pool.items.find(item => item.id === featuredIds[0])?.name ?? '');
@@ -87,9 +91,9 @@ test('multiple UP items, rerun versions, and Chinese display data survive normal
 test('official refresh preserves unavailable snapshots, imports banners, and is repeatable', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'efgacha-pools-'));
   try {
-    const directory = path.join(root, 'data/pools');
+    const directory = path.join(root, poolDirectory);
     await mkdir(directory, { recursive: true });
-    const old = JSON.stringify(fixture(), null, 2) + '\n';
+    const old = snapshot(fixture());
     await writeFile(path.join(directory, 'special_test_1.json'), old);
     const fetcher = async url => {
       const id = new URL(url).searchParams.get('pool_id');
@@ -105,9 +109,15 @@ test('official refresh preserves unavailable snapshots, imports banners, and is 
     assert.deepEqual(result.unavailable, ['special_test_1']);
     assert.equal(result.failed[0].id, 'weaponbox_invalid');
     assert.equal(await readFile(path.join(directory, 'special_test_1.json'), 'utf8'), old);
-    const generated = JSON.parse(await readFile(path.join(root, 'apps/desktop/public/data/pools/weaponbox_new.json'), 'utf8'));
+    const generated = JSON.parse(await readFile(path.join(directory, 'weaponbox_new.json'), 'utf8'));
     assert.equal(generated.data.pool.up6_banner, 'https://web.hycdn.cn/banner.png');
+    await assert.rejects(readFile(path.join(directory, 'weaponbox_invalid.json')), { code: 'ENOENT' });
+    await assert.rejects(readFile(path.join(root, 'data/pools/weaponbox_new.json')), { code: 'ENOENT' });
     assert.deepEqual((await updatePoolData({ root, fetcher })).unchanged, ['weaponbox_new']);
+    const beforeInvalidRefresh = await readFile(path.join(directory, 'weaponbox_new.json'), 'utf8');
+    const failed = await updatePoolData({ root, fetcher: async () => Response.json({ code: 0, data: { pool: {} } }) });
+    assert.equal(failed.failed.length, 2);
+    assert.equal(await readFile(path.join(directory, 'weaponbox_new.json'), 'utf8'), beforeInvalidRefresh);
     await assert.rejects(updatePoolData({ root, poolIds: ['../unsafe'], fetcher }), /Invalid pool ID/);
   } finally {
     assert.equal(path.dirname(path.resolve(root)), path.resolve(os.tmpdir()));
@@ -116,43 +126,54 @@ test('official refresh preserves unavailable snapshots, imports banners, and is 
   }
 });
 
-test('one new source updates both consumers; stale output is detected and removed without touching images', async () => {
+test('public snapshots drive both consumers without being overwritten or recreated during generation', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'efgacha-pools-'));
   try {
-    const sources = path.join(root, 'data/pools');
+    const sources = path.join(root, poolDirectory);
     await mkdir(sources, { recursive: true });
     const first = fixture();
-    await writeFile(path.join(sources, `${first.id}.json`), JSON.stringify(first));
+    const firstFile = path.join(sources, `${first.id}.json`);
+    const firstContents = JSON.stringify(JSON.parse(snapshot(first)));
+    await writeFile(firstFile, firstContents);
     await generatePoolData({ root });
     await generatePoolData({ root, check: true });
+    assert.equal(await readFile(firstFile, 'utf8'), firstContents);
 
     const second = { ...fixture(), id: 'weponbox_test_2', category: 'weapon', poolType: 'weapon' };
-    await writeFile(path.join(sources, `${second.id}.json`), JSON.stringify(second));
+    await writeFile(path.join(sources, `${second.id}.json`), snapshot(second));
     await assert.rejects(generatePoolData({ root, check: true }), /missing or stale/);
     await generatePoolData({ root });
-    const api = await import(pathToFileURL(path.join(root, 'apps/api/src/generated/pool-catalog.ts')).href);
-    const desktopFile = path.join(root, `apps/desktop/public/data/pools/${second.id}.json`);
+    const apiFile = path.join(root, 'apps/api/src/generated/pool-catalog.ts');
+    const avatarFile = path.join(root, 'apps/desktop/src/generated/pool-avatars.ts');
+    const api = await import(pathToFileURL(apiFile).href);
+    const desktopFile = path.join(sources, `${second.id}.json`);
     const desktop = JSON.parse(await readFile(desktopFile, 'utf8'));
     assert.equal(api.getBundledPoolConfig(second.id).pool.up6_name, desktop.data.pool.up6_name);
     assert.equal(api.getBundledPoolConfig(second.id).pool.pool_gacha_type, 'weapon');
     assert.equal(api.getBundledPoolConfig('__proto__'), null);
     assert.equal(api.getBundledPoolConfig('missing_pool'), null);
 
-    const imageFile = path.join(root, `apps/desktop/public/content/${first.id}/up6_image.png`);
+    const imageFile = path.join(root, 'apps/desktop/public/charimg/featured.png');
     await mkdir(path.dirname(imageFile), { recursive: true });
     await writeFile(imageFile, 'image fixture');
-    await unlink(path.join(sources, `${first.id}.json`));
+    await unlink(firstFile);
     await assert.rejects(generatePoolData({ root, check: true }), /stale/);
     const result = await generatePoolData({ root });
-    assert.equal(result.removed, 1);
+    assert.equal(result.pools, 1);
+    assert.equal(result.updated, 2);
+    await assert.rejects(readFile(firstFile), { code: 'ENOENT' });
+    assert.ok(!(await readFile(apiFile, 'utf8')).includes(first.id));
+    assert.ok(!(await readFile(avatarFile, 'utf8')).includes(first.id));
     assert.equal(await readFile(imageFile, 'utf8'), 'image fixture');
     await generatePoolData({ root, check: true });
 
-    const beforeInvalidChange = await readFile(desktopFile, 'utf8');
-    second.featuredItemId = 'missing';
-    await writeFile(path.join(sources, `${second.id}.json`), JSON.stringify(second));
-    await assert.rejects(generatePoolData({ root }), /featuredItemId/);
-    assert.equal(await readFile(desktopFile, 'utf8'), beforeInvalidChange);
+    const beforeInvalidChange = await Promise.all([readFile(apiFile, 'utf8'), readFile(avatarFile, 'utf8')]);
+    desktop.data.pool.up6_name = 'missing';
+    const invalidContents = JSON.stringify(desktop);
+    await writeFile(desktopFile, invalidContents);
+    await assert.rejects(generatePoolData({ root }), /invalid official pool content/);
+    assert.deepEqual(await Promise.all([readFile(apiFile, 'utf8'), readFile(avatarFile, 'utf8')]), beforeInvalidChange);
+    assert.equal(await readFile(desktopFile, 'utf8'), invalidContents);
   } finally {
     assert.equal(path.dirname(path.resolve(root)), path.resolve(os.tmpdir()));
     assert.ok(path.basename(root).startsWith('efgacha-pools-'));

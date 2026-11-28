@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import poolData from '@efgachahelper/pool-data';
-import { readPoolCatalog, poolContentToSource } from './lib/pool-data.mjs';
+import { createPoolArtifacts, poolDirectory, readPoolCatalog, poolContentToSource } from './lib/pool-data.mjs';
 import { generatePoolData } from './generate-pool-data.mjs';
 
 const repositoryRoot = fileURLToPath(new URL('../', import.meta.url));
@@ -12,7 +12,7 @@ export async function updatePoolData({ root = repositoryRoot, poolIds = [], fetc
   for (const id of poolIds) {
     if (!/^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(id) || id.length > 160) throw new Error(`Invalid pool ID: ${id}`);
   }
-  const directory = path.join(root, 'data/pools');
+  const directory = path.join(root, poolDirectory);
   const existing = await readPoolCatalog(directory);
   const ids = [...new Set([...existing.map(pool => pool.id), ...poolIds])].sort();
   const result = { added: [], updated: [], unchanged: [], unavailable: [], failed: [] };
@@ -33,7 +33,7 @@ export async function updatePoolData({ root = repositoryRoot, poolIds = [], fetc
     let previous;
     try { previous = await readFile(filename, 'utf8'); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
-    const contents = JSON.stringify(source, null, 2) + '\n';
+    const contents = createPoolArtifacts([source]).desktop.get(`${id}.json`);
     if (previous?.replace(/\r\n/g, '\n') === contents) result.unchanged.push(id);
     else {
       await writeFile(filename, contents, 'utf8');

@@ -106,7 +106,7 @@ npm run tauri:build -w @efgachahelper/desktop
 
 ## Pool Metadata
 
-Banner types and weapon pools are discovered through the official APIs; `/api/content` supplies banner details. Desktop and API share parsing, caching and featured-item ID matching through `packages/pool-data`. Desktop uses SQLite; API uses `POOL_CACHE_PATH` (default `.cache/pools.json`). `data/pools/<poolId>.json` remains the bundled fallback source; API never reads desktop files at runtime. Run `npm run pools:generate` after editing data and `npm run pools:check` to check generated outputs. See [pool maintenance instructions](data/pools/README.md).
+Banner types and weapon pools are discovered through the official APIs; `/api/content` supplies banner details. Desktop and API share parsing, caching and featured-item ID matching through `packages/pool-data`. Desktop uses SQLite; API uses `POOL_CACHE_PATH` (default `.cache/pools.json`). `apps/desktop/public/data/pools/<poolId>.json` is the only bundled fallback source and is tracked in Git. `npm run pools:update` writes Chinese snapshots directly there. Desktop reads these files; builds derive the API catalog and avatar mapping without overwriting the snapshots. API never reads desktop files at runtime. Run `npm run pools:generate` after editing data and `npm run pools:check` to check generated outputs. See [pool maintenance instructions](apps/desktop/public/data/pools/README.md).
 
 ## Author and Maintenance
 
