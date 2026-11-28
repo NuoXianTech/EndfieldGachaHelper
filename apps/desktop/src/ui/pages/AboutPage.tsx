@@ -114,7 +114,7 @@ export function AboutPage() {
           />
           
           <div className="relative px-6 py-8">
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center gap-6">
               {/* 应用图标 */}
               <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-brand/20 to-purple-500/20 p-1 shadow-lg shadow-brand/20 border border-brand/30">
                 <img 
@@ -137,11 +137,18 @@ export function AboutPage() {
                 </div>
               </div>
               
-              {/* 作者信息 */}
-              <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-brand/10 border border-brand/20">
-                <Heart size={14} className="text-brand" />
-                <span className="text-xs text-fg-2">{t('settings.author', '作者')}</span>
-                <span className="text-sm font-medium text-brand">@nuoxi4n</span>
+              {/* 原作者与维护作者 */}
+              <div className="flex flex-col items-start gap-2">
+                <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-brand/10 border border-brand/20">
+                  <Heart size={14} className="text-brand" />
+                  <span className="text-xs text-fg-2">{t('settings.originalAuthor', '原作者')}</span>
+                  <span className="text-sm font-medium text-brand">@Yuki</span>
+                </div>
+                <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-brand/10 border border-brand/20">
+                  <Code2 size={14} className="text-brand" />
+                  <span className="text-xs text-fg-2">{t('settings.maintainer', '维护作者')}</span>
+                  <span className="text-sm font-medium text-brand">@nuoxi4n</span>
+                </div>
               </div>
             </div>
           </div>

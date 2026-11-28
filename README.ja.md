@@ -104,6 +104,11 @@ npm run tauri:build -w @efgachahelper/desktop
 └── infra/           # インフラ関連スクリプト
 ```
 
+## 作者とメンテナンス
+
+- 原作者：@Yuki
+- 保守開発者：@nuoxi4n
+
 ## ライセンス
 
 [Apache License 2.0](LICENSE)
