@@ -14,6 +14,9 @@
     "lint": "npm -ws run lint",
     "pools:generate": "node scripts/generate-pool-data.mjs",
     "pools:check": "node scripts/generate-pool-data.mjs --check",
+    "pools:assets:check": "node scripts/check-pool-assets.mjs",
+    "pools:update": "npm run build -w @efgachahelper/pool-data && node scripts/update-pool-data.mjs",
+    "pretest:pools": "npm run build -w @efgachahelper/pool-data",
     "test:pools": "node --test scripts/pool-data.test.mjs",
     "format": "prettier -w ."
   },

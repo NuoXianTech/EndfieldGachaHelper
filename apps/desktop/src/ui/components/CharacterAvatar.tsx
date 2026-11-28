@@ -47,8 +47,10 @@ export function CharacterAvatar({
   emptyType = 'unknown',
   className = '',
 }: CharacterAvatarProps) {
-  const [imgError, setImgError] = useState(false);
-  const [imgLoaded, setImgLoaded] = useState(false);
+  const [failedId, setFailedId] = useState<string | undefined>();
+  const [loadedId, setLoadedId] = useState<string | undefined>();
+  const imgError = failedId === charId;
+  const imgLoaded = loadedId === charId;
   
   const sizeClass = sizeMap[size];
   const iconSize = iconSizeMap[size];
@@ -107,8 +109,8 @@ export function CharacterAvatar({
           className={`w-full h-full object-cover transition-opacity duration-300 ${
             imgLoaded ? 'opacity-100' : 'opacity-0'
           }`}
-          onLoad={() => setImgLoaded(true)}
-          onError={() => setImgError(true)}
+          onLoad={() => setLoadedId(charId)}
+          onError={() => setFailedId(charId)}
         />
       </div>
       

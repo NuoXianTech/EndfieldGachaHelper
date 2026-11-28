@@ -4,8 +4,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
-import { createPoolArtifacts, readPoolCatalog, validatePoolCatalog } from './lib/pool-data.mjs';
+import { createPoolArtifacts, readPoolCatalog, validatePoolCatalog, getFeaturedItemIds, poolContentToSource } from './lib/pool-data.mjs';
+import poolData from '@efgachahelper/pool-data';
 import { generatePoolData } from './generate-pool-data.mjs';
+import { updatePoolData } from './update-pool-data.mjs';
 
 const fixture = () => ({
   schemaVersion: 1, id: 'special_test_1', category: 'character', poolType: 'special',
@@ -21,7 +23,9 @@ test('the catalog resolves featured items by id and produces deterministic artif
   assert.deepEqual(createPoolArtifacts([...catalog].reverse()), result);
   for (const pool of catalog) {
     const desktop = JSON.parse(result.desktop.get(`${pool.id}.json`)).data;
-    assert.equal(desktop.pool.up6_name, pool.items.find(item => item.id === pool.featuredItemId).name);
+    const featuredIds = getFeaturedItemIds(pool);
+    assert.equal(desktop.pool.up6_name, pool.items.find(item => item.id === featuredIds[0])?.name ?? '');
+    assert.deepEqual(poolData.parsePoolContent({ code: 0, data: desktop }).pool.up6_ids, featuredIds);
     assert.deepEqual(desktop.pool.all, pool.items);
     assert.equal(desktop.timezone, pool.timezone);
   }
@@ -52,6 +56,64 @@ test('rejects duplicate pool ids and unsupported schemas', () => {
 test('allows a non-UP character pool without incorrectly assigning a featured item', () => {
   const pool = { ...fixture(), id: 'standard_test_1', poolType: 'standard', featuredItemId: null };
   assert.equal(JSON.parse(createPoolArtifacts([pool]).desktop.get('standard_test_1.json')).data.pool.up6_name, '');
+});
+
+test('multiple UP items, rerun versions, and Chinese display data survive normalization and generation', () => {
+  const response = { code: 0, data: { timezone: 8, pool: {
+    pool_gacha_type: 'char', pool_type: 'extra', pool_name: '联合寻访', version_num: '2',
+    up6_name: '甲', up6_image: '', up6_avatar: 'https://example.com/avatar.png',
+    all: [{ id: 'chr_one', name: '甲', rarity: 6 }, { id: 'chr_two', name: '乙', rarity: 6 }],
+    rotate_list: [{ name: '甲', times: 3, image: 'https://example.com/rotation.png' }],
+    rotate_reward_item_list: ['甲的信物', '乙的信物'], once_reward_name: '调用凭证', rotate_reward_name: '信物补给', hard_guarantee_char_list: [],
+  } } };
+  const entry = poolContentToSource('joint_fixture', response, poolData.parsePoolContent(response));
+  assert.deepEqual(entry.featuredItemIds, ['chr_one', 'chr_two']);
+  assert.equal(Object.hasOwn(entry, 'featuredItemId'), false);
+  const generated = JSON.parse(createPoolArtifacts([entry]).desktop.get('joint_fixture.json'));
+  assert.deepEqual(generated.data, response.data);
+  assert.deepEqual(poolData.parsePoolContent(generated).pool.up6_ids, entry.featuredItemIds);
+  assert.throws(() => validatePoolCatalog([{ ...entry, featuredItemId: 'chr_one' }]), /either/);
+  assert.throws(() => validatePoolCatalog([{ ...entry, featuredItemIds: ['chr_one', 'chr_one'] }]), /duplicate/);
+  assert.throws(() => validatePoolCatalog([{ ...entry, featuredItemIds: ['chr_one', 'missing'] }]), /six-star/);
+
+  const rerun = { ...fixture(), id: 'rerun_chr_fixture', poolType: 'rerun', versionNum: '3' };
+  const output = JSON.parse(createPoolArtifacts([rerun]).desktop.get(`${rerun.id}.json`));
+  assert.equal(output.data.pool.pool_type, 'rerun');
+  assert.equal(output.data.pool.version_num, '3');
+  const weapon = { ...rerun, id: 'rerun_wpn_fixture', category: 'weapon' };
+  assert.equal(JSON.parse(createPoolArtifacts([weapon]).desktop.get(`${weapon.id}.json`)).data.pool.pool_type, 'rerun');
+});
+
+test('official refresh preserves unavailable snapshots, imports banners, and is repeatable', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'efgacha-pools-'));
+  try {
+    const directory = path.join(root, 'data/pools');
+    await mkdir(directory, { recursive: true });
+    const old = JSON.stringify(fixture(), null, 2) + '\n';
+    await writeFile(path.join(directory, 'special_test_1.json'), old);
+    const fetcher = async url => {
+      const id = new URL(url).searchParams.get('pool_id');
+      if (id === 'special_test_1') return Response.json({ code: 40402, data: {} });
+      return Response.json({ code: 0, data: { timezone: 8, pool: {
+        pool_gacha_type: 'weapon', pool_type: 'normal', pool_name: 'New weapon pool', up6_name: id === 'weaponbox_invalid' ? 'Missing' : 'Weapon',
+        up6_image: '', up6_banner: 'https://web.hycdn.cn/banner.png',
+        all: [{ id: 'weapon', name: 'Weapon', rarity: 6, type: 1 }],
+      } } });
+    };
+    const result = await updatePoolData({ root, poolIds: ['weaponbox_new', 'weaponbox_invalid'], fetcher });
+    assert.deepEqual(result.added, ['weaponbox_new']);
+    assert.deepEqual(result.unavailable, ['special_test_1']);
+    assert.equal(result.failed[0].id, 'weaponbox_invalid');
+    assert.equal(await readFile(path.join(directory, 'special_test_1.json'), 'utf8'), old);
+    const generated = JSON.parse(await readFile(path.join(root, 'apps/desktop/public/data/pools/weaponbox_new.json'), 'utf8'));
+    assert.equal(generated.data.pool.up6_banner, 'https://web.hycdn.cn/banner.png');
+    assert.deepEqual((await updatePoolData({ root, fetcher })).unchanged, ['weaponbox_new']);
+    await assert.rejects(updatePoolData({ root, poolIds: ['../unsafe'], fetcher }), /Invalid pool ID/);
+  } finally {
+    assert.equal(path.dirname(path.resolve(root)), path.resolve(os.tmpdir()));
+    assert.ok(path.basename(root).startsWith('efgacha-pools-'));
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test('one new source updates both consumers; stale output is detected and removed without touching images', async () => {

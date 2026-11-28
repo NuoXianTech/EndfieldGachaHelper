@@ -11,6 +11,7 @@ dist-ssr
 # generated from data/pools/*.json
 /apps/api/src/generated/pool-catalog.ts
 /apps/desktop/public/data/pools/
+/apps/desktop/src/generated/pool-avatars.ts
 
 # env files
 .env

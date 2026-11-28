@@ -7,7 +7,7 @@
   "featuredItemId": "wpn_funnel_0011",
   "timezone": 8,
   "display": {
-    "featuredImage": "https://web.hycdn.cn/upload/image/20260109/78c2abe23a2de578e31c2334f66edb5b.png",
+    "featuredImage": "https://web-static.hg-cdn.com/upload/image/20260112/78c2abe23a2de578e31c2334f66edb5b.png",
     "linkedCharacterPoolName": "轻飘飘的信使",
     "giftWeaponName": "使命必达",
     "giftBoxName": "补充武库箱·迅行",
@@ -222,7 +222,7 @@
     },
     {
       "id": "wpn_sword_0008",
-      "name": "应急手段",
+      "name": "显锋",
       "rarity": 4,
       "type": 1
     },

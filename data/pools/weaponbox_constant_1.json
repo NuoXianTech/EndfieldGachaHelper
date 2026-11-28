@@ -7,7 +7,7 @@
   "featuredItemId": "wpn_claym_0013",
   "timezone": 8,
   "display": {
-    "featuredImage": "https://web.hycdn.cn/upload/image/20260109/74d3edde0bae5ef518521cb0b21db17a.png",
+    "featuredImage": "https://web-static.hg-cdn.com/upload/image/20260112/74d3edde0bae5ef518521cb0b21db17a.png",
     "linkedCharacterPoolName": "",
     "giftWeaponName": "赫拉芬格",
     "giftBoxName": "补充武库箱·坚冰",
@@ -222,7 +222,7 @@
     },
     {
       "id": "wpn_sword_0008",
-      "name": "应急手段",
+      "name": "显锋",
       "rarity": 4,
       "type": 1
     },

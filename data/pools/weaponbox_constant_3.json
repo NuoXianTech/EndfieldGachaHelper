@@ -7,7 +7,7 @@
   "featuredItemId": "wpn_sword_0016",
   "timezone": 8,
   "display": {
-    "featuredImage": "https://web.hycdn.cn/upload/image/20260109/a6c9860df8009e7e5f93daca39b3edaf.png",
+    "featuredImage": "https://web-static.hg-cdn.com/upload/image/20260112/a6c9860df8009e7e5f93daca39b3edaf.png",
     "linkedCharacterPoolName": "",
     "giftWeaponName": "不知归",
     "giftBoxName": "补充武库箱·远途",
@@ -222,7 +222,7 @@
     },
     {
       "id": "wpn_sword_0008",
-      "name": "应急手段",
+      "name": "显锋",
       "rarity": 4,
       "type": 1
     },

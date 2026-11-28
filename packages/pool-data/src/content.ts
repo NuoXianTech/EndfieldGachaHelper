@@ -14,6 +14,7 @@ export type PoolConfig = {
     up6_name: string;
     up6_image: string;
     up6_banner?: string;
+    up6_avatar?: string;
     up6_ids: string[];
     up5_name?: string;
     up5_image?: string;
@@ -21,8 +22,11 @@ export type PoolConfig = {
     rotate_image?: string;
     ticket_name?: string;
     ticket_ten_name?: string;
-    rotate_list?: Array<{ name: string; times: number }>;
+    rotate_list?: Array<{ name: string; times: number; image?: string }>;
     rotate_reward_item_list?: string[];
+    once_reward_name?: string;
+    rotate_reward_name?: string;
+    hard_guarantee_char_list?: string[];
     link_char_pool_name?: string;
     gift_weapon_name?: string;
     gift_weapon_box_name?: string;
@@ -58,13 +62,14 @@ export function parsePoolContent(value: unknown): PoolConfig | null {
     up6_image: typeof raw.up6_image === 'string' ? raw.up6_image : '',
     up6_ids: [], all,
   };
-  for (const key of ['pool_type', 'version_num', 'up6_banner', 'up5_name', 'up5_image', 'up6_item_name', 'rotate_image', 'ticket_name', 'ticket_ten_name', 'link_char_pool_name', 'gift_weapon_name', 'gift_weapon_box_name', 'gift_weapon_reward_name'] as const) {
+  for (const key of ['pool_type', 'version_num', 'up6_banner', 'up6_avatar', 'up5_name', 'up5_image', 'up6_item_name', 'rotate_image', 'ticket_name', 'ticket_ten_name', 'link_char_pool_name', 'gift_weapon_name', 'gift_weapon_box_name', 'gift_weapon_reward_name', 'once_reward_name', 'rotate_reward_name'] as const) {
     if (typeof raw[key] === 'string') pool[key] = raw[key];
   }
   if (Array.isArray(raw.rotate_list)) {
     pool.rotate_list = raw.rotate_list.flatMap(value => {
       const item = object(value);
-      return item && typeof item.name === 'string' && typeof item.times === 'number' ? [{ name: item.name, times: item.times }] : [];
+      return item && typeof item.name === 'string' && typeof item.times === 'number'
+        ? [{ name: item.name, times: item.times, ...(typeof item.image === 'string' ? { image: item.image } : {}) }] : [];
     });
   }
   if (Array.isArray(raw.gift_content)) {
@@ -79,6 +84,10 @@ export function parsePoolContent(value: unknown): PoolConfig | null {
     if (!Array.isArray(raw.rotate_reward_item_list) || raw.rotate_reward_item_list.some(name => typeof name !== 'string' || !name.trim())) return null;
     pool.rotate_reward_item_list = raw.rotate_reward_item_list as string[];
   }
+  if (raw.hard_guarantee_char_list !== undefined) {
+    if (!Array.isArray(raw.hard_guarantee_char_list) || raw.hard_guarantee_char_list.some(value => typeof value !== 'string')) return null;
+    pool.hard_guarantee_char_list = raw.hard_guarantee_char_list as string[];
+  }
   const rewards = pool.pool_type === 'extra' || pool.pool_type === 'joint' ? pool.rotate_reward_item_list ?? [] : [];
   const names = rewards.length ? rewards.map(name => name.replace(/的信物$/, '').trim()) : [pool.up6_name.trim()].filter(Boolean);
   const matches = names.map(name => all.filter(item => item.rarity === 6 && item.name === name));
@@ -86,7 +95,7 @@ export function parsePoolContent(value: unknown): PoolConfig | null {
   if (matches.some(items => items.length !== 1)) return null;
   pool.up6_ids = [...new Set(matches.flatMap(items => items.map(item => item.id)))];
   if (!pool.up6_ids.length && !['standard', 'beginner'].includes(pool.pool_type ?? '')) return null;
-  for (const key of ['up6_image', 'up6_banner', 'up5_image', 'rotate_image'] as const) {
+  for (const key of ['up6_image', 'up6_banner', 'up6_avatar', 'up5_image', 'rotate_image'] as const) {
     const url = pool[key];
     if (url && !/^https:\/\//i.test(url)) pool[key] = '';
   }

@@ -37,10 +37,14 @@ it('loads generated pool metadata and recognizes the featured item for every poo
     const featured = config!.pool.all.find(item => item.name === config!.pool.up6_name);
     expect(featured?.rarity).toBe(6);
     expect(isUpItem(featured!.name, config)).toBe(true);
+    for (const id of config!.pool.up6_ids) expect(isUpItem('localized name', config, id)).toBe(true);
     expect(isUpItem('not-the-featured-item', config)).toBe(false);
     expect(await loadPoolConfig(file.slice(0, -5))).toBe(config);
   }
   expect(fetchMock).toHaveBeenCalledTimes(files.length);
+  const joint = await loadPoolConfig('joint_1_2_2');
+  expect(joint?.pool.up6_ids).toHaveLength(4);
+  expect((await loadPoolConfig('rerun_chr_aglina'))?.pool.version_num).toBe('1');
 });
 
 it('keeps unknown pool metadata unavailable instead of making up UP information', async () => {

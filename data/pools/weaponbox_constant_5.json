@@ -7,7 +7,7 @@
   "featuredItemId": "wpn_claym_0007",
   "timezone": 8,
   "display": {
-    "featuredImage": "https://web.hycdn.cn/upload/image/20260109/1fba39b9d2e544f0c0a15bcbca493d35.png",
+    "featuredImage": "https://web-static.hg-cdn.com/upload/image/20260112/1fba39b9d2e544f0c0a15bcbca493d35.png",
     "linkedCharacterPoolName": "",
     "giftWeaponName": "大雷斑",
     "giftBoxName": "补充武库箱·雷鸣",
@@ -222,7 +222,7 @@
     },
     {
       "id": "wpn_sword_0008",
-      "name": "应急手段",
+      "name": "显锋",
       "rarity": 4,
       "type": 1
     },

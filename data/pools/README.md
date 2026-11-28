@@ -17,9 +17,21 @@
 
 ## 新增或修改卡池
 
+优先通过官方公开接口刷新已有快照，额外参数用于添加已经确认的卡池 ID：
+
+```sh
+npm run pools:update
+npm run pools:update -- weaponbox_1_6_1 weaponbox_1_6_2
+npm run pools:assets:check
+```
+
+目录仅维护中文角色池和武器池，目前包含 18 个角色池、24 个武器池。已合并 38 份中文资料，另外 4 个未提供中文版本的旧池保留项目已有中文快照。JSON 使用 UTF-8 编码和两空格缩进。
+
+命令按国服、`zh-cn`、`server_id=1` 获取资料，校验后更新源文件并生成两端产物。官方返回 `40402` 时保留旧文件；网络错误或资料不完整会报告失败，不覆盖旧资料。支持重构池、多 UP 池及版本字段。此命令不使用登录凭证，也不自动枚举完整卡池列表。
+
 1. 复制同类卡池的 JSON，文件名必须与 `id` 一致。保留官方 ID 的原始拼写，例如 `weponbox_1_0_1`，不要改为 `weaponbox_1_0_1`。
-2. 填写名称、分类、物品列表和展示信息。`featuredItemId` 必须引用 `items` 中的六星物品；UP 名称由该物品的 `name` 自动生成，不再单独填一份。
-3. 新增图片时放在 `apps/desktop/public/content/<poolId>/up6_image.png`，沿用现有图片路径。图片是桌面素材，不是 API 运行依赖。
+2. 填写名称、分类、物品列表和展示信息。单 UP 使用 `featuredItemId`，多 UP 使用 `featuredItemIds`，两者不能同时填写；所有 ID 必须引用 `items` 中的六星物品。UP 名称及多 UP 信物列表由物品名称生成。
+3. 角色头像放在 `apps/desktop/public/charimg/<itemId>.png`，武器头像放在 `apps/desktop/public/wpnimg/<itemId>.png`，文件名必须与物品 ID 对应。卡池不再显示背景图，无需维护 `public/content` 素材。
 4. 在仓库根目录执行：
 
    ```sh
@@ -33,6 +45,10 @@
 
 提交 `data/pools` 中的源文件和新增图片即可。生成文件被 Git 忽略，不能在生成文件中直接维护数据。
 
+`pools:assets:check` 检查卡池引用的头像是否缺失，并验证 `charimg`、`wpnimg` 中的全部 PNG。头像库独立于内置卡池快照维护：在线同步可能返回快照尚未收录的角色，不能因当前快照未引用某个角色就删除其头像。界面从本地头像库加载图片，不加载卡池背景图。
+
+卡池标题优先使用官方配置的 `up6_ids`，直接读取本地角色/武器头像；官方完整资料不可用时，使用同一份 `data/pools` 自动生成的标题头像映射，多 UP 池显示多个头像。无需另外手工维护头像与卡池 ID 对照。
+
 ## 字段
 
 | 字段 | 说明 |
@@ -40,19 +56,24 @@
 | `schemaVersion` | 当前为 `1` |
 | `id` | 官方卡池 ID，与文件名一致，仅允许小写字母、数字、下划线分段 |
 | `category` | `character` 或 `weapon` |
-| `poolType` | 角色为 `special`、`standard`、`beginner`；武器为 `weapon` |
+| `poolType` | 角色为 `special`、`standard`、`beginner`、`rerun`、`extra`、`joint`；武器为 `weapon`（原资料无类型字段）、`normal`、`rerun` |
 | `name` | 卡池名称 |
 | `featuredItemId` | UP 六星物品 ID；仅没有 UP 的角色常驻/新手池允许 `null` |
+| `featuredItemIds` | 多 UP 角色池的六星物品 ID 数组，与 `featuredItemId` 二选一 |
+| `versionNum` | 可选的官方卡池版本字符串，保留重构池版本 |
 | `timezone` | 原始卡池资料使用的整数时区偏移 |
 | `items` | 物品列表：`id`、`name`、`rarity`；武器可带 `type` |
 | `display` | 展示信息，见下表 |
 
 | `display` 字段 | 说明 |
 | --- | --- |
-| `featuredImage` | 原始 UP 图片地址，可为空字符串；桌面卡片仍使用已有本地图片 |
+| `featuredImage` / `featuredBanner` | 官方返回的图片/横幅地址，保留数据兼容，界面不渲染 |
+| `featuredAvatar` | 可选官方 UP 头像地址；当前界面优先使用本地头像 |
 | `fiveStarName` / `fiveStarImage` | 可选五星展示信息 |
 | `featuredTokenName` | 可选角色信物名称 |
-| `rotationImage` / `rotation` | 可选轮换图和 `{ name, times }` 列表 |
+| `rotationImage` / `rotation` | 可选轮换图和 `{ name, times, image? }` 列表 |
+| `onceRewardName` / `rotationRewardName` | 可选的一次性与轮换奖励名称 |
+| `hardGuaranteeCharacters` | 可选的官方保证角色列表 |
 | `ticketName` / `tenPullTicketName` | 可选寻访凭证名称 |
 | `linkedCharacterPoolName` | 可选关联角色池名称 |
 | `giftWeaponName` / `giftBoxName` / `giftRewardName` | 可选武器赠礼名称 |
@@ -62,8 +83,9 @@
 
 ## 生成产物和开发流程
 
-- 桌面：`apps/desktop/public/data/pools/<poolId>.json`，保持原有 `{ code, data: { pool, timezone }, msg }` 数据形状，通过 `/data/pools/<poolId>.json` 按需加载。已有 `/content/<poolId>/up6_image.png` 图片路径不变。
+- 桌面：`apps/desktop/public/data/pools/<poolId>.json`，保持原有 `{ code, data: { pool, timezone }, msg }` 数据形状，通过 `/data/pools/<poolId>.json` 按需加载。卡池背景已移除，仅使用物品头像。
 - API：`apps/api/src/generated/pool-catalog.ts`，编译进入 `apps/api/dist/generated/pool-catalog.js`。生产运行无需仓库的 `data` 目录或桌面 `public` 目录，只需正常 API 构建产物及其依赖。
+- 标题头像映射：`apps/desktop/src/generated/pool-avatars.ts`，由卡池 UP ID 自动生成，和其他生成产物一样不提交。
 - `npm run build`、单独 API/桌面 build、Tauri build、`npm run dev`、`npm run start:dev -w @efgachahelper/api` 会在启动前生成各自产物。
 - 开发服务器已在运行时修改元数据，需要重新运行 `npm run pools:generate`；API 的 Node watch 会跟随 TypeScript 重新编译后的文件重启，桌面刷新页面即可重新读取新数据。
 - `npm run pools:check` 只检查生成内容是否与源数据一致，不改文件。干净 checkout 尚无生成产物时先运行 `npm run pools:generate`。

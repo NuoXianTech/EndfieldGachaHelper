@@ -47,8 +47,10 @@ export function WeaponAvatar({
   emptyType = 'unknown',
   className = '',
 }: WeaponAvatarProps) {
-  const [imgError, setImgError] = useState(false);
-  const [imgLoaded, setImgLoaded] = useState(false);
+  const [failedId, setFailedId] = useState<string | undefined>();
+  const [loadedId, setLoadedId] = useState<string | undefined>();
+  const imgError = failedId === weaponId;
+  const imgLoaded = loadedId === weaponId;
 
   const sizeClass = sizeMap[size];
   const iconSize = iconSizeMap[size];
@@ -95,8 +97,8 @@ export function WeaponAvatar({
           src={imagePath}
           alt=""
           className={`w-full h-full object-cover transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
-          onLoad={() => setImgLoaded(true)}
-          onError={() => setImgError(true)}
+          onLoad={() => setLoadedId(weaponId)}
+          onError={() => setFailedId(weaponId)}
         />
       </div>
 

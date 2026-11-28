@@ -13,11 +13,12 @@ async function readIfPresent(file) {
 export async function generatePoolData({ root = repositoryRoot, target = 'all', check = false } = {}) {
   if (!['all', 'api', 'desktop'].includes(target)) throw new Error(`Unknown generation target: ${target}`);
   const catalog = await readPoolCatalog(path.join(root, 'data/pools'));
-  const { desktop, apiSource } = createPoolArtifacts(catalog);
+  const { desktop, apiSource, avatarSource } = createPoolArtifacts(catalog);
   const expected = new Map();
   const stale = [];
   if (target !== 'desktop') expected.set(path.join(root, 'apps/api/src/generated/pool-catalog.ts'), apiSource);
   if (target !== 'api') {
+    expected.set(path.join(root, 'apps/desktop/src/generated/pool-avatars.ts'), avatarSource);
     const outputDirectory = path.join(root, 'apps/desktop/public/data/pools');
     for (const [name, contents] of desktop) expected.set(path.join(outputDirectory, name), contents);
     let files = [];

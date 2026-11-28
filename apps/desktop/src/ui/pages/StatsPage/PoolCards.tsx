@@ -29,6 +29,7 @@ import {
 import type { UnifiedGachaRecord } from '../../../lib/storage';
 import type { PitySegment, PoolGroupStats, WeaponPoolGroupStats, SpecialMilestones } from './types';
 import { groupById, resolveWeaponId, calculatePoolSegments } from './utils';
+import { getPoolAvatarIds } from '../../../lib/poolAvatars';
 
 /** 计数徽章 */
 export function CountBadge({ count }: { count: number }) {
@@ -175,22 +176,14 @@ export function SharedSpecialPityCard({ pityStatus }: { pityStatus: PityStatus }
 export function WeaponPoolCard({ group, showFiveStars, defaultExpanded = true }: { group: WeaponPoolGroupStats; showFiveStars: boolean; defaultExpanded?: boolean }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(defaultExpanded);
-  const [imageErrors, setImageErrors] = useState<string[]>([]);
   const panelId = `weapon-pool-${group.poolId}`;
 
-  const bgImagePath = [group.poolConfig?.pool.up6_banner, group.poolConfig?.pool.up6_image, `/content/${group.poolId}/up6_image.png`].find((url): url is string => !!url && !imageErrors.includes(url));
-  const showBgImage = !!bgImagePath;
 
   const { status } = group;
   const isRerunPool = group.poolId.startsWith('rerun_');
   const upName = group.poolConfig?.pool?.up6_name;
   
-  // 获取 UP 武器的 ID（用于标题头像）
-  const upWeaponId = useMemo(() => {
-    if (!group.poolConfig || !upName) return undefined;
-    const weapon = group.poolConfig.pool.all.find(w => w.name === upName);
-    return weapon?.id;
-  }, [group.poolConfig, upName]);
+  const upWeaponIds = getPoolAvatarIds(group.poolId, 'weapon', group.poolConfig);
   const boxName = group.poolConfig?.pool?.gift_weapon_box_name || t('stats.ui.weaponPool.fallbackBox');
   const giftName = group.poolConfig?.pool?.gift_weapon_reward_name || t('stats.ui.weaponPool.fallbackGift');
 
@@ -228,132 +221,53 @@ export function WeaponPoolCard({ group, showFiveStars, defaultExpanded = true }:
 
   return (
     <div className="border border-border rounded-md overflow-hidden relative group">
-      {/* 背景图片层 */}
-      {showBgImage && (
-        <>
-          <div className="absolute top-0 left-0 right-0 h-[120px] pointer-events-none overflow-hidden">
-            <img
-              src={bgImagePath}
-              alt=""
-              className="w-full h-auto object-contain"
-              style={{
-                objectPosition: 'center top',
-                opacity: 0.4,
-                minHeight: '120px',
-              }}
-              onError={() => { if (bgImagePath) setImageErrors(previous => [...previous, bgImagePath]); }}
-            />
-          </div>
-          {/* 遮罩层 */}
-          <div
-            aria-hidden="true"
-            className="absolute top-0 left-0 right-0 h-[120px] pointer-events-none bg-bg-2/0 backdrop-blur-sm transition-colors group-hover:bg-bg-3/0"
-          />
-        </>
-      )}
-
       <button
-        className={[
-          'relative w-full px-4 py-3 flex items-start justify-between transition-all duration-300',
-          showBgImage ? 'bg-transparent' : 'bg-bg-2/80 backdrop-blur-sm hover:bg-bg-3/90',
-          // 展开时扩展到背景图高度，折叠时保持紧凑
-          showBgImage && expanded ? 'min-h-[120px] items-center' : 'items-center',
-        ].join(' ')}
+        className="w-full px-4 py-3 flex items-center justify-between gap-3 bg-bg-2 hover:bg-bg-3 transition-colors"
         onClick={() => setExpanded(!expanded)}
         type="button"
         aria-expanded={expanded}
         aria-controls={panelId}
       >
-        {/* 展开状态：纵向布局，文字更大 */}
-        {showBgImage && expanded ? (
-          <div className="flex flex-col justify-center gap-2 py-1">
-            {/* 卡池名 - 展开时更大更醒目 */}
-            <div className="flex items-center gap-2.5">
-              <WeaponAvatar 
-                weaponId={upWeaponId} 
-                rarity={6} 
-                size="md" 
-                isUp 
-                className="drop-shadow-lg"
-              />
-              <span className="text-lg font-semibold text-fg-0 drop-shadow-md">
-                {group.poolName}
-              </span>
-            </div>
-            {/* 统计数据行 - 展开时字体稍大 */}
-            <div className="flex items-center gap-4 flex-wrap">
-              <span className="text-base text-fg-1 drop-shadow-sm font-medium">
-                {t('stats.ui.weaponPool.totalSessions', { count: status.totalSessions })}
-              </span>
-              {status.sixStarCount > 0 && (
-                <span className="text-base text-orange-500 drop-shadow-sm font-medium">
-                  {t('stats.ui.poolSummary.sixStarLabel', { count: status.sixStarCount })}
-                </span>
-              )}
-              {showFiveStars && (() => {
-                const fiveStarCount = group.sessions.reduce((sum, s) => sum + s.records.filter(r => r.rarity === 5).length, 0);
-                return fiveStarCount > 0 ? (
-                  <span className="text-base text-amber-400 drop-shadow-sm font-medium">
-                    {t('stats.ui.poolSummary.fiveStarLabel', { count: fiveStarCount })}
-                  </span>
-                ) : null;
-              })()}
-              {/* 歪的数量 */}
-              {(() => {
-                const offBannerCount = group.poolConfig?.pool.up6_ids.length ? status.sixStarCount - status.up6Count : 0;
-                return offBannerCount > 0 ? (
-                  <span className="text-base text-red-400 drop-shadow-sm font-medium">
-                    {t('stats.ui.poolSummary.offBannerLabel', { count: offBannerCount })}
-                  </span>
-                ) : null;
-              })()}
-            </div>
-          </div>
-        ) : (
-          /* 折叠状态：保持原有的横向紧凑布局 */
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="font-medium text-fg-0 drop-shadow-sm flex items-center gap-2">
-              <WeaponAvatar 
-                weaponId={upWeaponId} 
-                rarity={6} 
-                size="sm" 
-                isUp 
-                className="drop-shadow-md"
-              />
-              {group.poolName}
+        <div className="flex items-center gap-3 flex-wrap">
+          <span className="font-medium text-fg-0 drop-shadow-sm flex items-center gap-2">
+            <span className="flex items-center gap-1">
+              {upWeaponIds.length ? upWeaponIds.map(id => (
+                <WeaponAvatar key={id} weaponId={id} rarity={6} size="sm" isUp className="drop-shadow-md" />
+              )) : <WeaponAvatar rarity={6} size="sm" />}
             </span>
-            <span className="text-sm text-fg-1 drop-shadow-sm">
-              {t('stats.ui.weaponPool.totalSessions', { count: status.totalSessions })}
+            {group.poolName}
+          </span>
+          <span className="text-sm text-fg-1 drop-shadow-sm">
+            {t('stats.ui.weaponPool.totalSessions', { count: status.totalSessions })}
+          </span>
+          {status.sixStarCount > 0 && (
+            <span className="text-sm text-orange-500 drop-shadow-sm">
+              {t('stats.ui.poolSummary.sixStarLabel', { count: status.sixStarCount })}
             </span>
-            {status.sixStarCount > 0 && (
-              <span className="text-sm text-orange-500 drop-shadow-sm">
-                {t('stats.ui.poolSummary.sixStarLabel', { count: status.sixStarCount })}
+          )}
+          {showFiveStars && (() => {
+            const fiveStarCount = group.sessions.reduce((sum, s) => sum + s.records.filter(r => r.rarity === 5).length, 0);
+            return fiveStarCount > 0 ? (
+              <span className="text-sm text-amber-400 drop-shadow-sm">
+                {t('stats.ui.poolSummary.fiveStarLabel', { count: fiveStarCount })}
               </span>
-            )}
-            {showFiveStars && (() => {
-              const fiveStarCount = group.sessions.reduce((sum, s) => sum + s.records.filter(r => r.rarity === 5).length, 0);
-              return fiveStarCount > 0 ? (
-                <span className="text-sm text-amber-400 drop-shadow-sm">
-                  {t('stats.ui.poolSummary.fiveStarLabel', { count: fiveStarCount })}
-                </span>
-              ) : null;
-            })()}
-            {/* 歪的数量 */}
-            {(() => {
-              const offBannerCount = group.poolConfig?.pool.up6_ids.length ? status.sixStarCount - status.up6Count : 0;
-              return offBannerCount > 0 ? (
-                <span className="text-sm text-red-400 drop-shadow-sm">
-                  {t('stats.ui.poolSummary.offBannerLabel', { count: offBannerCount })}
-                </span>
-              ) : null;
-            })()}
-          </div>
-        )}
+            ) : null;
+          })()}
+          {/* 歪的数量 */}
+          {(() => {
+            const offBannerCount = group.poolConfig?.pool.up6_ids.length ? status.sixStarCount - status.up6Count : 0;
+            return offBannerCount > 0 ? (
+              <span className="text-sm text-red-400 drop-shadow-sm">
+                {t('stats.ui.poolSummary.offBannerLabel', { count: offBannerCount })}
+              </span>
+            ) : null;
+          })()}
+        </div>
         <ChevronDown
-          size={expanded && showBgImage ? 18 : 16}
+          size={16}
           className={`text-fg-2 transition-transform drop-shadow-sm flex-shrink-0 ${expanded ? 'rotate-180' : ''}`}
         />
-      </button>
+</button>
 
       <div
         id={panelId}
@@ -361,7 +275,7 @@ export function WeaponPoolCard({ group, showFiveStars, defaultExpanded = true }:
         data-expanded={expanded ? 'true' : 'false'}
       >
         <div className="ef-collapse__inner">
-          {/* 分割线：图片和内容之间的美观分隔 */}
+          {/* 标题与内容分隔线 */}
           <div 
             className="ef-pool-card-divider mx-4"
             aria-hidden="true"
@@ -548,9 +462,9 @@ export function FreeSegmentDisplay({
   // 只在有免费十连数据时显示
   if (!hasFree || freeCount === 0) return null;
   
-  const charId: string | undefined = freeSixStar && poolConfig 
-    ? getCharacterId(freeSixStar.itemName, poolConfig) 
-    : undefined;
+  const charId = freeSixStar?.charId || (freeSixStar && poolConfig
+    ? getCharacterId(freeSixStar.itemName, poolConfig)
+    : undefined);
   
   return (
     <div className="flex items-center gap-3 py-1.5 bg-green-500/5 rounded-md px-2 border border-green-500/20">
@@ -842,181 +756,76 @@ export function PoolGroupCard({ group, showFiveStars, defaultExpanded = true }: 
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [pityExpanded, setPityExpanded] = useState(false);
-  const [imageErrors, setImageErrors] = useState<string[]>([]);
   const panelId = `pool-group-${group.poolId}`;
   
-  // 构建背景图片路径
-  const bgImagePath = [group.poolConfig?.pool.up6_banner, group.poolConfig?.pool.up6_image, `/content/${group.poolId}/up6_image.png`].find((url): url is string => !!url && !imageErrors.includes(url));
-  const showBgImage = !!bgImagePath;
   
   // 判断是否为限定池
   const isSpecialPool = group.poolId.startsWith('special');
   
-  // 获取 UP 角色的 ID（用于标题头像）
-  const upCharId = useMemo(() => {
-    if (!group.poolConfig) return undefined;
-    const upName = group.poolConfig.pool.up6_name;
-    return getCharacterId(upName, group.poolConfig);
-  }, [group.poolConfig]);
+  const upCharIds = getPoolAvatarIds(group.poolId, 'character', group.poolConfig);
 
   return (
     <div className="border border-border rounded-md overflow-hidden relative group">
-      {/* 背景图片层 */}
-      {showBgImage && (
-        <>
-          <div className="absolute top-0 left-0 right-0 h-[120px] pointer-events-none overflow-hidden">
-            {/* 背景图片 */}
-            <img
-              src={bgImagePath}
-              alt=""
-              className="w-full h-auto object-contain"
-              style={{
-                objectPosition: 'center top',
-                opacity: 0.4,
-                minHeight: '120px',
-              }}
-              onError={() => {
-                if (bgImagePath) setImageErrors(previous => [...previous, bgImagePath]);
-              }}
-            />
-          </div>
-          {/* 遮罩层 */}
-          <div
-            aria-hidden="true"
-            className="absolute top-0 left-0 right-0 h-[120px] pointer-events-none bg-bg-2/0 backdrop-blur-sm transition-colors group-hover:bg-bg-3/0"
-          />
-        </>
-      )}
-      
-      {/* 池名称和概要 */}
       <button
-        className={[
-          'relative w-full px-4 py-3 flex items-start justify-between transition-all duration-300',
-          showBgImage ? 'bg-transparent' : 'bg-bg-2/80 backdrop-blur-sm hover:bg-bg-3/90',
-          // 展开时扩展到背景图高度，折叠时保持紧凑
-          showBgImage && expanded ? 'min-h-[120px] items-center' : 'items-center',
-        ].join(' ')}
+        className="w-full px-4 py-3 flex items-center justify-between gap-3 bg-bg-2 hover:bg-bg-3 transition-colors"
         onClick={() => setExpanded(!expanded)}
         type="button"
         aria-expanded={expanded}
         aria-controls={panelId}
       >
-        {/* 展开状态：纵向布局，文字更大 */}
-        {showBgImage && expanded ? (
-          <div className="flex flex-col justify-center gap-2 py-1">
-            {/* 卡池名 - 展开时更大更醒目 */}
-            <div className="flex items-center gap-2.5">
-              <CharacterAvatar 
-                charId={upCharId} 
-                rarity={6} 
-                size="md" 
-                isUp 
-                className="drop-shadow-lg"
-              />
-              <span className="text-lg font-semibold text-fg-0 drop-shadow-md">
-                {group.poolName}
-              </span>
-            </div>
-            {/* 统计数据行 - 展开时字体稍大 */}
-            <div className="flex items-center gap-4 flex-wrap">
-              <span className="text-base text-fg-1 drop-shadow-sm font-medium">
-                {t('stats.ui.poolSummary.subtitle', { count: group.total })}
-              </span>
-              {group.sixStarCount > 0 && (
-                <span className="text-base text-orange-500 drop-shadow-sm font-medium">
-                  {t('stats.ui.poolSummary.sixStarLabel', { count: group.sixStarCount })}
-                </span>
-              )}
-              {showFiveStars && group.fiveStarCount > 0 && (
-                <span className="text-base text-amber-400 drop-shadow-sm font-medium">
-                  {t('stats.ui.poolSummary.fiveStarLabel', { count: group.fiveStarCount })}
-                </span>
-              )}
-              {/* 歪的数量 */}
-              {(() => {
-                const offBannerCount = group.segments.filter(s => s.sixStar && s.isUp === false).length;
-                return offBannerCount > 0 ? (
-                  <span className="text-base text-red-400 drop-shadow-sm font-medium">
-                    {t('stats.ui.poolSummary.offBannerLabel', { count: offBannerCount })}
-                  </span>
-                ) : null;
-              })()}
-              {/* 武库配额 */}
-              {group.armoryQuota > 0 && (
-                <span className="flex items-center gap-1.5 text-base drop-shadow-sm">
-                  <img 
-                    src="/efimg/gameEntryId=930.png" 
-                    alt={t('stats.ui.armoryQuota')} 
-                    className="w-5 h-5"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
-                  <span className="ef-armory-quota-label font-medium">{t('stats.ui.armoryQuotaProduced')}</span>
-                  <span className="ef-armory-quota-value font-medium">{formatArmoryQuota(group.armoryQuota)}</span>
-                  <HelpTooltip text={t('stats.ui.calcMayDifferHint')} />
-                </span>
-              )}
-            </div>
-          </div>
-        ) : (
-          /* 折叠状态：保持原有的横向紧凑布局 */
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="font-medium text-fg-0 drop-shadow-sm flex items-center gap-2">
-              <CharacterAvatar 
-                charId={upCharId} 
-                rarity={6} 
-                size="sm" 
-                isUp 
-                className="drop-shadow-md"
-              />
-              {group.poolName}
+        <div className="flex items-center gap-3 flex-wrap">
+          <span className="font-medium text-fg-0 drop-shadow-sm flex items-center gap-2">
+            <span className="flex items-center gap-1">
+              {upCharIds.length ? upCharIds.map(id => (
+                <CharacterAvatar key={id} charId={id} rarity={6} size="sm" isUp className="drop-shadow-md" />
+              )) : <CharacterAvatar rarity={6} size="sm" />}
             </span>
-            <span className="text-sm text-fg-1 drop-shadow-sm">
-              {t('stats.ui.poolSummary.subtitle', { count: group.total })}
+            {group.poolName}
+          </span>
+          <span className="text-sm text-fg-1 drop-shadow-sm">
+            {t('stats.ui.poolSummary.subtitle', { count: group.total })}
+          </span>
+          {group.sixStarCount > 0 && (
+            <span className="text-sm text-orange-500 drop-shadow-sm">
+              {t('stats.ui.poolSummary.sixStarLabel', { count: group.sixStarCount })}
             </span>
-            {group.sixStarCount > 0 && (
-              <span className="text-sm text-orange-500 drop-shadow-sm">
-                {t('stats.ui.poolSummary.sixStarLabel', { count: group.sixStarCount })}
+          )}
+          {showFiveStars && group.fiveStarCount > 0 && (
+            <span className="text-sm text-amber-400 drop-shadow-sm">
+              {t('stats.ui.poolSummary.fiveStarLabel', { count: group.fiveStarCount })}
+            </span>
+          )}
+          {/* 歪的数量 */}
+          {(() => {
+            const offBannerCount = group.segments.filter(s => s.sixStar && s.isUp === false).length;
+            return offBannerCount > 0 ? (
+              <span className="text-sm text-red-400 drop-shadow-sm">
+                {t('stats.ui.poolSummary.offBannerLabel', { count: offBannerCount })}
               </span>
-            )}
-            {showFiveStars && group.fiveStarCount > 0 && (
-              <span className="text-sm text-amber-400 drop-shadow-sm">
-                {t('stats.ui.poolSummary.fiveStarLabel', { count: group.fiveStarCount })}
-              </span>
-            )}
-            {/* 歪的数量 */}
-            {(() => {
-              const offBannerCount = group.segments.filter(s => s.sixStar && s.isUp === false).length;
-              return offBannerCount > 0 ? (
-                <span className="text-sm text-red-400 drop-shadow-sm">
-                  {t('stats.ui.poolSummary.offBannerLabel', { count: offBannerCount })}
-                </span>
-              ) : null;
-            })()}
-            {/* 武库配额 */}
-            {group.armoryQuota > 0 && (
-              <span className="flex items-center gap-1 text-sm drop-shadow-sm">
-                <img 
-                  src="/efimg/gameEntryId=930.png" 
-                  alt={t('stats.ui.armoryQuota')} 
-                  className="w-4 h-4"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                  }}
-                />
-                <span className="ef-armory-quota-label">{t('stats.ui.armoryQuotaProduced')}</span>
-                <span className="ef-armory-quota-value">{formatArmoryQuota(group.armoryQuota)}</span>
-                <HelpTooltip text={t('stats.ui.calcMayDifferHint')} />
-              </span>
-            )}
-          </div>
-        )}
+            ) : null;
+          })()}
+          {/* 武库配额 */}
+          {group.armoryQuota > 0 && (
+            <span className="flex items-center gap-1 text-sm drop-shadow-sm">
+              <img
+                src="/efimg/gameEntryId=930.png"
+                alt={t('stats.ui.armoryQuota')}
+                className="w-4 h-4"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+              />
+              <span className="ef-armory-quota-label">{t('stats.ui.armoryQuotaProduced')}</span>
+              <span className="ef-armory-quota-value">{formatArmoryQuota(group.armoryQuota)}</span>
+              <HelpTooltip text={t('stats.ui.calcMayDifferHint')} />
+            </span>
+          )}
+        </div>
         <ChevronDown
-          size={expanded && showBgImage ? 18 : 16}
+          size={16}
           className={`text-fg-2 transition-transform drop-shadow-sm flex-shrink-0 ${expanded ? 'rotate-180' : ''}`}
         />
-      </button>
+</button>
       
       {/* 展开内容 */}
       <div
@@ -1025,7 +834,7 @@ export function PoolGroupCard({ group, showFiveStars, defaultExpanded = true }: 
         data-expanded={expanded ? 'true' : 'false'}
       >
         <div className="ef-collapse__inner">
-          {/* 分割线：图片和内容之间的美观分隔 */}
+          {/* 标题与内容分隔线 */}
           <div 
             className="ef-pool-card-divider mx-4"
             aria-hidden="true"
