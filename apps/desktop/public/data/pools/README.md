@@ -45,7 +45,7 @@ npm run pools:assets:check
 
 提交 `apps/desktop/public/data/pools` 中的 JSON 和新增图片即可。API 内嵌资料和桌面标题头像映射是衍生文件，被 Git 忽略。
 
-`pools:assets:check` 检查卡池引用的头像是否缺失，并验证 `charimg`、`wpnimg` 中的全部 PNG。头像库独立于内置卡池快照维护：在线同步可能返回快照尚未收录的角色，不能因当前快照未引用某个角色就删除其头像。界面从本地头像库加载图片，不加载卡池背景图。
+`pools:assets:check` 运行共享包的资源测试，检查卡池引用的头像是否缺失，并验证 `charimg`、`wpnimg` 中的全部 PNG；`test:pools` 和共享包完整测试也会执行这些检查。头像库独立于内置卡池快照维护：在线同步可能返回快照尚未收录的角色，不能因当前快照未引用某个角色就删除其头像。界面从本地头像库加载图片，不加载卡池背景图。
 
 卡池标题优先使用解析后的 `up6_ids`，直接读取本地角色/武器头像；官方完整资料不可用时，使用本目录自动生成的标题头像映射，多 UP 池显示多个头像。无需另外手工维护头像与卡池 ID 对照。
 
@@ -78,9 +78,11 @@ npm run pools:assets:check
 | `gift_weapon_name` / `gift_weapon_box_name` / `gift_weapon_reward_name` | 可选武器赠礼名称 |
 | `gift_content` | 可选 `{ type, name }` 礼物列表 |
 
-生成器通过共享解析器读取 JSON，再检查分类对应关系、物品唯一性、UP 引用及展示结构。无效数据会阻止生成和构建，衍生文件只在整个目录校验通过后更新。
+生成、更新和运行时统一使用 `packages/pool-data` 的解析器检查物品唯一性、UP 引用及展示结构。维护工具只补充文件名和快照时区的要求，不再维护另一套字段格式。无效数据会阻止生成和构建，衍生文件只在整个目录校验通过后更新。
 
 ## 生成产物和开发流程
+
+生成和更新入口统一位于 `packages/pool-data/tools/pools.mjs`。根目录的 `pools:generate`、`pools:check`、`pools:update`、`pools:assets:check` 和 `test:pools` 命令继续可用，实际工作由共享包执行。
 
 - 桌面直接通过 `/data/pools/<poolId>.json` 按需加载本目录的 JSON；它们是受版本控制的源文件，构建不会覆盖或清理这些文件。
 - API：`apps/api/src/generated/pool-catalog.ts`，编译进入 `apps/api/dist/generated/pool-catalog.js`。生产运行无需仓库的 `data` 目录或桌面 `public` 目录，只需正常 API 构建产物及其依赖。

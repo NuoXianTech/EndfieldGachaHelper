@@ -8,7 +8,11 @@
   "scripts": {
     "build": "tsc -b",
     "typecheck": "tsc -b --pretty false",
-    "test": "npm run build && node --test test/*.cjs",
-    "lint": "eslint src"
+    "test": "npm run build && node --test test/*.cjs test/*.test.mjs",
+    "test:assets": "npm run build && node --test test/assets.test.mjs",
+    "pools:generate": "npm run build && node tools/pools.mjs generate",
+    "pools:check": "npm run build && node tools/pools.mjs generate --check",
+    "pools:update": "npm run build && node tools/pools.mjs update",
+    "lint": "eslint src tools test"
   }
 }

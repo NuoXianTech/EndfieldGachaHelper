@@ -8,18 +8,18 @@ const { LeaderboardService } = require('../dist/modules/leaderboard/leaderboard.
 const { getBundledPoolConfig } = require('../dist/generated/pool-catalog');
 
 test('compiled leaderboard uses the canonical catalog for every pool without reading desktop files', async context => {
-  const { readPoolCatalog, poolDirectory, getFeaturedItemIds } = await import(pathToFileURL(path.resolve(__dirname, '../../../scripts/lib/pool-data.mjs')).href);
-  const pools = await readPoolCatalog(path.resolve(__dirname, '../../..', poolDirectory));
-  const eligiblePools = pools.filter(pool => getFeaturedItemIds(pool).length > 0);
-  const records = eligiblePools.flatMap(pool => [
-    ...getFeaturedItemIds(pool).map(itemId => ({ gameAccountId: 'account', category: pool.category, poolId: pool.id, itemId, itemName: 'localized UP name' })),
-    { gameAccountId: 'account', category: pool.category, poolId: pool.id, itemId: 'off_banner', itemName: 'off-banner fixture' },
+  const { readPoolCatalog } = await import(pathToFileURL(path.resolve(__dirname, '../../../packages/pool-data/tools/pools.mjs')).href);
+  const pools = await readPoolCatalog();
+  const eligiblePools = [...pools].filter(([, config]) => config.pool.up6_ids.length > 0);
+  const records = eligiblePools.flatMap(([poolId, config]) => [
+    ...config.pool.up6_ids.map(itemId => ({ gameAccountId: 'account', category: config.pool.pool_gacha_type === 'char' ? 'character' : 'weapon', poolId, itemId, itemName: 'localized UP name' })),
+    { gameAccountId: 'account', category: config.pool.pool_gacha_type === 'char' ? 'character' : 'weapon', poolId, itemId: 'off_banner', itemName: 'off-banner fixture' },
   ]);
   records.push(
     { gameAccountId: 'account', category: 'character', poolId: 'special_unknown', itemName: 'unknown' },
     { gameAccountId: 'account', category: 'character', poolId: 'special_unknown', itemName: 'unknown' },
     { gameAccountId: 'account', category: 'character', poolId: 'standard_unknown', itemName: 'standard' },
-    { gameAccountId: 'account', category: 'character', poolId: eligiblePools.find(pool => pool.category === 'weapon').id, itemName: 'wrong category' },
+    { gameAccountId: 'account', category: 'character', poolId: eligiblePools.find(([, config]) => config.pool.pool_gacha_type === 'weapon')[0], itemName: 'wrong category' },
   );
   const cache = [];
   const warnings = [];
@@ -48,8 +48,8 @@ test('compiled leaderboard uses the canonical catalog for every pool without rea
   assert.equal(offBanner[0].value, eligiblePools.length);
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /special_unknown/);
-  for (const pool of pools) {
-    assert.deepEqual(getBundledPoolConfig(pool.id).pool.up6_ids, getFeaturedItemIds(pool));
+  for (const [poolId, config] of pools) {
+    assert.deepEqual(getBundledPoolConfig(poolId), config);
   }
   assert.equal(getBundledPoolConfig('__proto__'), null);
   assert.equal(getBundledPoolConfig('missing'), null);

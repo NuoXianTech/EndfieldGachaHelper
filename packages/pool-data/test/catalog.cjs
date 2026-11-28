@@ -29,6 +29,28 @@ test('rejects incomplete multi-UP declarations and ambiguous featured names', ()
   assert.equal(parsePoolContent(response({ all: [{ id: 'first', name: 'First', rarity: 6 }, { id: 'other', name: 'First', rarity: 6 }] })), null);
 });
 
+test('runtime and maintenance share validation for malformed item, display and timezone fields', () => {
+  for (const overrides of [
+    { all: [{ id: 'first', name: 'First', rarity: 5 }] },
+    { all: [{ id: 'first', name: 'First', rarity: 6, type: 0 }] },
+    { all: [{ id: 'first', name: 'First', rarity: 6 }, { id: 'first', name: 'Duplicate', rarity: 6 }] },
+    { pool_gacha_type: ['char'] },
+    { up6_name: 123 }, { up6_banner: 123 }, { version_num: 'bad' },
+    { rotate_list: 'bad' }, { rotate_list: [{ name: 'First', times: 0 }] },
+    { rotate_list: [{ name: 'First', times: 2, image: 123 }] },
+    { gift_content: 'bad' }, { gift_content: [{ name: 'Gift', type: -1 }] },
+    { pool_gacha_type: 'weapon', pool_type: 'standard', up6_name: '' },
+  ]) assert.equal(parsePoolContent(response(overrides)), null, JSON.stringify(overrides));
+  for (const timezone of [null, '8', 15, -13, 1.5]) {
+    const snapshot = response();
+    snapshot.data.timezone = timezone;
+    assert.equal(parsePoolContent(snapshot), null, String(timezone));
+  }
+  const snapshot = response({ pool_type: 'rerun', version_num: '3', rotate_list: [{ name: 'Second', times: 2, image: 'https://example.com/image.png' }] });
+  snapshot.data.timezone = 8;
+  assert.equal(parsePoolContent(snapshot).pool.version_num, '3');
+});
+
 function setup(overrides = {}) {
   const stored = new Map();
   const calls = [];

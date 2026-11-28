@@ -102,8 +102,7 @@ npm run tauri:build -w @efgachahelper/desktop
 │   └── api/         # NestJS 后端 API
 ├── packages/
 │   ├── shared/      # 共享类型定义
-│   └── pool-data/   # 官方卡池资料解析与缓存规则
-├── scripts/         # 数据生成与校验工具
+│   └── pool-data/   # 卡池解析、缓存、维护工具与校验测试
 └── infra/           # 基础设施脚本
 ```
 
@@ -114,6 +113,8 @@ npm run tauri:build -w @efgachahelper/desktop
 `apps/desktop/public/data/pools/<poolId>.json` 是唯一的内置兜底数据源，直接提交到 Git。`npm run pools:update` 默认更新此目录，桌面按需读取这些 JSON，构建时从同一份数据生成 API 内嵌资料和标题头像映射。桌面缓存存入 SQLite，API 缓存位置由 `POOL_CACHE_PATH` 指定，API 运行时不读取桌面目录。
 
 修改后可执行 `npm run pools:generate` 和 `npm run pools:check`。字段说明、图片位置及验证方法见 [卡池维护说明](apps/desktop/public/data/pools/README.md)。
+
+卡池维护入口统一位于 `packages/pool-data/tools/pools.mjs`，直接复用共享解析器；`npm run test:pools` 包含解析、生成、更新和头像资源校验。根目录 npm 命令仅转发到该工作区。
 
 ## 与 endfield-gacha 交换抽卡记录
 
