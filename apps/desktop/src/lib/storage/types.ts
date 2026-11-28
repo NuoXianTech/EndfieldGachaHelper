@@ -8,6 +8,7 @@ import type {
   GameRole,
   GachaCategory,
 } from '@efgachahelper/shared';
+import type { RecordMetadata } from './recordMetadata';
 
 // ============== 账号类型 ==============
 
@@ -47,6 +48,7 @@ export type StoredAccount = {
 
 /** 角色抽卡记录 */
 export type GachaRecord = EndFieldCharInfo & {
+  metadata?: RecordMetadata;
   uid: string;
   recordUid: string; // 用于去重的唯一标识
   fetchedAt: number;
@@ -55,6 +57,7 @@ export type GachaRecord = EndFieldCharInfo & {
 
 /** 武器抽卡记录 */
 export type WeaponRecord = EndFieldWeaponInfo & {
+  metadata?: RecordMetadata;
   uid: string;
   recordUid: string;
   fetchedAt: number;

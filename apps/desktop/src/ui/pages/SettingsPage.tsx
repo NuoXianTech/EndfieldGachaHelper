@@ -26,6 +26,7 @@ import {
 import { Card, CardHeader, CardContent, Button, ConfirmDialog, Popover } from '../components';
 import { useAccounts, useGachaRecordsData } from '../../hooks/useEndfield';
 import { markForceFullDownload } from '../../hooks/useSync';
+import { RecordTransferPanel } from './SettingsPage/RecordTransferPanel';
 import {
   exportData,
   importData,
@@ -407,6 +408,8 @@ export function SettingsPage() {
                 </Button>
               </div>
             </div>
+
+            <RecordTransferPanel account={activeAccount ?? undefined} onMessage={setMessage} />
 
             {/* 说明 */}
             <div className="flex items-start gap-2 p-3 rounded-md bg-blue-500/10 text-sm text-blue-400">

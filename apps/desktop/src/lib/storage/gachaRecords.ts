@@ -13,6 +13,7 @@ import {
 import { getTimestamp } from '../dateUtils';
 import type { GachaRecord } from './types';
 import { notifyStorageChange } from './events';
+import { readRecordMetadata } from './recordMetadata';
 
 // ============== 辅助函数 ==============
 
@@ -33,7 +34,9 @@ export const generateRecordUid = generateCharRecordUid;
  * 将 DB 格式转换为 GachaRecord
  */
 function dbRecordToGachaRecord(dbRecord: DBGachaRecord): GachaRecord {
+  const metadata = readRecordMetadata(dbRecord.transfer_metadata);
   return {
+    ...(metadata ? { metadata } : {}),
     uid: dbRecord.uid,
     recordUid: dbRecord.record_uid,
     fetchedAt: dbRecord.fetched_at,
@@ -55,6 +58,7 @@ function dbRecordToGachaRecord(dbRecord: DBGachaRecord): GachaRecord {
  */
 function gachaRecordToDB(record: GachaRecord): DBGachaRecord {
   return {
+    transfer_metadata: record.metadata ? JSON.stringify(record.metadata) : null,
     record_uid: record.recordUid,
     uid: record.uid,
     pool_id: record.poolId,
@@ -88,11 +92,13 @@ export async function getGachaRecords(uid?: string): Promise<GachaRecord[]> {
  * @param records 要保存的记录
  * @returns 实际新增的记录数量
  */
-export async function saveGachaRecords(records: GachaRecord[]): Promise<number> {
+export async function saveGachaRecords(records: GachaRecord[], strict = false): Promise<number> {
   const dbRecords = records.map(gachaRecordToDB);
-  const added = await dbSaveGachaRecords(dbRecords);
-  notifyStorageChange({ keys: ['gachaRecords'], reason: 'saveGachaRecords' });
-  return added;
+  try {
+    return await dbSaveGachaRecords(dbRecords, strict);
+  } finally {
+    notifyStorageChange({ keys: ['gachaRecords'], reason: 'saveGachaRecords' });
+  }
 }
 
 /**

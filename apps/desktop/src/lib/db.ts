@@ -77,6 +77,7 @@ async function initTables(): Promise<void> {
       seq_id TEXT NOT NULL,
       fetched_at INTEGER NOT NULL,
       category TEXT NOT NULL DEFAULT 'character',
+      transfer_metadata TEXT,
       FOREIGN KEY (uid) REFERENCES accounts(uid)
     )
   `);
@@ -97,10 +98,19 @@ async function initTables(): Promise<void> {
       seq_id TEXT NOT NULL,
       fetched_at INTEGER NOT NULL,
       category TEXT NOT NULL DEFAULT 'weapon',
+      transfer_metadata TEXT,
       FOREIGN KEY (uid) REFERENCES accounts(uid)
     )
   `);
   
+  // Existing installations keep all records when the optional transfer metadata is added.
+  for (const table of ['gacha_records', 'weapon_records']) {
+    const columns = await db.select<{ name: string }[]>(`PRAGMA table_info(${table})`);
+    if (!columns.some(column => column.name === 'transfer_metadata')) {
+      await db.execute(`ALTER TABLE ${table} ADD COLUMN transfer_metadata TEXT`);
+    }
+  }
+
   // 创建索引
   await db.execute(`
     CREATE INDEX IF NOT EXISTS idx_gacha_uid ON gacha_records(uid)
@@ -257,6 +267,7 @@ export async function dbRemoveAccount(uid: string): Promise<void> {
 // ============== 角色抽卡记录操作 ==============
 
 export type DBGachaRecord = {
+  transfer_metadata?: string | null;
   record_uid: string;
   uid: string;
   pool_id: string;
@@ -293,7 +304,7 @@ export async function dbGetGachaRecords(uid?: string): Promise<DBGachaRecord[]> 
  * 批量保存角色抽卡记录
  * @returns 实际新增的记录数量（不包括因主键冲突被忽略的记录）
  */
-export async function dbSaveGachaRecords(records: DBGachaRecord[]): Promise<number> {
+export async function dbSaveGachaRecords(records: DBGachaRecord[], strict = false): Promise<number> {
   if (records.length === 0) return 0;
   
   const database = await getDB();
@@ -303,19 +314,20 @@ export async function dbSaveGachaRecords(records: DBGachaRecord[]): Promise<numb
     try {
       const result = await database.execute(
         `INSERT OR IGNORE INTO gacha_records 
-         (record_uid, uid, pool_id, pool_name, char_id, char_name, rarity, is_new, is_free, gacha_ts, seq_id, fetched_at, category) 
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+         (record_uid, uid, pool_id, pool_name, char_id, char_name, rarity, is_new, is_free, gacha_ts, seq_id, fetched_at, category, transfer_metadata)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
         [
           record.record_uid, record.uid, record.pool_id, record.pool_name,
           record.char_id, record.char_name, record.rarity, record.is_new,
-          record.is_free, record.gacha_ts, record.seq_id, record.fetched_at, record.category
+          record.is_free, record.gacha_ts, record.seq_id, record.fetched_at, record.category, record.transfer_metadata ?? null
         ]
       );
       // INSERT OR IGNORE 成功插入时 rowsAffected 为 1，被忽略时为 0
       if (result.rowsAffected > 0) {
         added++;
       }
-    } catch {
+    } catch (error) {
+      if (strict) throw error;
       // 其他数据库错误，忽略该条记录
     }
   }
@@ -334,6 +346,7 @@ export async function dbClearGachaRecords(uid: string): Promise<void> {
 // ============== 武器抽卡记录操作 ==============
 
 export type DBWeaponRecord = {
+  transfer_metadata?: string | null;
   record_uid: string;
   uid: string;
   pool_id: string;
@@ -370,7 +383,7 @@ export async function dbGetWeaponRecords(uid?: string): Promise<DBWeaponRecord[]
  * 批量保存武器抽卡记录
  * @returns 实际新增的记录数量（不包括因主键冲突被忽略的记录）
  */
-export async function dbSaveWeaponRecords(records: DBWeaponRecord[]): Promise<number> {
+export async function dbSaveWeaponRecords(records: DBWeaponRecord[], strict = false): Promise<number> {
   if (records.length === 0) return 0;
   
   const database = await getDB();
@@ -380,19 +393,20 @@ export async function dbSaveWeaponRecords(records: DBWeaponRecord[]): Promise<nu
     try {
       const result = await database.execute(
         `INSERT OR IGNORE INTO weapon_records 
-         (record_uid, uid, pool_id, pool_name, weapon_id, weapon_name, weapon_type, rarity, is_new, gacha_ts, seq_id, fetched_at, category) 
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+         (record_uid, uid, pool_id, pool_name, weapon_id, weapon_name, weapon_type, rarity, is_new, gacha_ts, seq_id, fetched_at, category, transfer_metadata)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
         [
           record.record_uid, record.uid, record.pool_id, record.pool_name,
           record.weapon_id, record.weapon_name, record.weapon_type, record.rarity,
-          record.is_new, record.gacha_ts, record.seq_id, record.fetched_at, record.category
+          record.is_new, record.gacha_ts, record.seq_id, record.fetched_at, record.category, record.transfer_metadata ?? null
         ]
       );
       // INSERT OR IGNORE 成功插入时 rowsAffected 为 1，被忽略时为 0
       if (result.rowsAffected > 0) {
         added++;
       }
-    } catch {
+    } catch (error) {
+      if (strict) throw error;
       // 其他数据库错误，忽略该条记录
     }
   }
