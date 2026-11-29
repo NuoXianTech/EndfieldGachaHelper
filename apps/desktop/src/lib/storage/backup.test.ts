@@ -2,7 +2,7 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import Database from '@tauri-apps/plugin-sql';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { closeDB, getDB } from '../db';
+import { closeDB, getDB, dbRemoveAccount } from '../db';
 import { exportData, importData } from './exportJson';
 import { exportAllRecordsToCSV, importRecordsFromCSV } from './exportCsv';
 import { clearGachaRecords, getGachaRecords } from './gachaRecords';
@@ -108,6 +108,20 @@ it('round-trips native JSON backups and deduplicates both record categories', as
   expect(exported.records).toEqual(backup.records);
   expect(exported.weaponRecords).toEqual(backup.weaponRecords);
   expect(await importData(exported)).toEqual({ accounts: 1, charRecords: 0, weaponRecords: 0 });
+});
+
+it('backs up removed account ownership so retained records can be restored', async () => {
+  await importData(backup);
+  await dbRemoveAccount('1:100');
+  const exported = await exportData();
+  expect(exported.accounts.map(account => account.uid)).toEqual(['1:100']);
+  expect(exported.records).toEqual(backup.records);
+  expect(exported.weaponRecords).toEqual(backup.weaponRecords);
+
+  sqlite.exec('DELETE FROM gacha_records; DELETE FROM weapon_records; DELETE FROM accounts;');
+  await importData(exported);
+  expect(await getGachaRecords('1:100')).toEqual(backup.records);
+  expect(await getWeaponRecords('1:100')).toEqual(backup.weaponRecords);
 });
 
 it('restores both categories from native CSV while preserving long IDs and free-pull flags', async () => {

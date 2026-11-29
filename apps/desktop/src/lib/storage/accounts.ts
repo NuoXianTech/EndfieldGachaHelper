@@ -139,8 +139,8 @@ function storedAccountToDB(account: StoredAccount): {
 /**
  * 获取所有账号（异步）
  */
-export async function getAccounts(): Promise<StoredAccount[]> {
-  const dbAccounts = await dbGetAccounts();
+export async function getAccounts(includeRemoved = false): Promise<StoredAccount[]> {
+  const dbAccounts = await dbGetAccounts(includeRemoved);
   return dbAccounts.map(dbAccountToStored);
 }
 

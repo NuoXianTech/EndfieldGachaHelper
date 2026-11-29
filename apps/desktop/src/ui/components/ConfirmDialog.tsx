@@ -11,6 +11,8 @@ export type ConfirmDialogProps = {
   cancelText?: string;
   danger?: boolean;
   icon?: React.ReactNode;
+  loading?: boolean;
+  error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -23,13 +25,16 @@ export function ConfirmDialog({
   cancelText = '取消',
   danger = false,
   icon,
+  loading = false,
+  error,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
   const portalRoot = useMemo(() => document.body, []);
 
   const dialogRef = useRef<HTMLDivElement>(null);
-  useDialogLayer(open, dialogRef, onCancel);
+  const handleCancel = () => { if (!loading) onCancel(); };
+  useDialogLayer(open, dialogRef, handleCancel);
 
   if (!open) return null;
 
@@ -39,7 +44,8 @@ export function ConfirmDialog({
       <button
         type="button"
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onCancel}
+        onClick={handleCancel}
+        disabled={loading}
         aria-label="关闭"
       />
 
@@ -79,13 +85,15 @@ export function ConfirmDialog({
           </div>
 
           <div className="px-5 py-4 bg-bg-2/20">
+            {error ? <p role="alert" className="mb-4 text-sm text-red-700 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p> : null}
             <div className="flex justify-end gap-3">
-              <Button variant="secondary" onClick={onCancel} data-dialog-autofocus>
+              <Button variant="secondary" onClick={handleCancel} disabled={loading} data-dialog-autofocus>
                 {cancelText}
               </Button>
               <Button
                 variant={danger ? 'ghost' : 'accent'}
                 onClick={onConfirm}
+                loading={loading}
                 className={
                   danger
                     ? 'text-red-700 dark:text-red-400 hover:bg-red-500/10 border border-red-500/30'

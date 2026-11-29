@@ -64,9 +64,15 @@ async function initTables(db: Database): Promise<void> {
       provider TEXT,
       channel_name TEXT NOT NULL,
       roles TEXT NOT NULL,
-      added_at INTEGER NOT NULL
+      added_at INTEGER NOT NULL,
+      removed INTEGER NOT NULL DEFAULT 0
     )
   `);
+  // 已有数据库也需要支持移除绑定；保留父记录以保护抽卡历史的外键。
+  const accountColumns = await db.select<Array<{ name: string }>>('PRAGMA table_info(accounts)');
+  if (!accountColumns.some(column => column.name === 'removed')) {
+    await db.execute('ALTER TABLE accounts ADD COLUMN removed INTEGER NOT NULL DEFAULT 0');
+  }
 
   // 角色抽卡记录表
   await db.execute(`
@@ -155,10 +161,10 @@ export type DBAccount = {
 /**
  * 获取所有账号
  */
-export async function dbGetAccounts(): Promise<DBAccount[]> {
+export async function dbGetAccounts(includeRemoved = false): Promise<DBAccount[]> {
   const database = await getDB();
   return await database.select<DBAccount[]>(
-    'SELECT uid, hg_uid, provider, channel_name, roles, added_at FROM accounts ORDER BY added_at DESC',
+    `SELECT uid, hg_uid, provider, channel_name, roles, added_at FROM accounts ${includeRemoved ? '' : 'WHERE removed = 0'} ORDER BY added_at DESC`,
   );
 }
 
@@ -168,7 +174,10 @@ export async function dbGetAccounts(): Promise<DBAccount[]> {
 export async function dbSaveAccount(account: DBAccount): Promise<void> {
   const database = await getDB();
   await database.execute(
-    `INSERT OR REPLACE INTO accounts (uid, hg_uid, provider, channel_name, roles, added_at) VALUES ($1, $2, $3, $4, $5, $6)`,
+    `INSERT INTO accounts (uid, hg_uid, provider, channel_name, roles, added_at)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT(uid) DO UPDATE SET hg_uid = excluded.hg_uid, provider = excluded.provider,
+       channel_name = excluded.channel_name, roles = excluded.roles, added_at = excluded.added_at, removed = 0`,
     [
       account.uid,
       account.hg_uid,
@@ -181,11 +190,11 @@ export async function dbSaveAccount(account: DBAccount): Promise<void> {
 }
 
 /**
- * 删除账号
+ * 移除账号绑定，保留账号行与抽卡历史；重新绑定时恢复显示。
  */
 export async function dbRemoveAccount(uid: string): Promise<void> {
   const database = await getDB();
-  await database.execute('DELETE FROM accounts WHERE uid = $1', [uid]);
+  await database.execute('UPDATE accounts SET removed = 1 WHERE uid = $1', [uid]);
 }
 
 // ============== 角色抽卡记录操作 ==============

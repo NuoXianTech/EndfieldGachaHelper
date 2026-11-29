@@ -13,7 +13,8 @@ import { notifyStorageChange } from './events';
  */
 export async function exportData(): Promise<ExportData> {
   const [accounts, records, weaponRecords] = await Promise.all([
-    getAccounts(),
+    // 保留已移除账号的归属信息，确保它们的历史记录仍能完整备份和恢复。
+    getAccounts(true),
     getGachaRecords(),
     getWeaponRecords(),
   ]);

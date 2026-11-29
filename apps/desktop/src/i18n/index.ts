@@ -271,6 +271,7 @@ const resources = {
         noAccounts: '暂无已添加的账号',
         current: '当前',
         confirmDelete: '确定要删除此账号吗？删除后该账号的抽卡记录仍会保留。',
+        deleteFailed: '删除账号失败',
         addSuccess: '账号添加成功！',
       },
       // 同步页面
@@ -927,6 +928,7 @@ const resources = {
         noAccounts: 'No accounts added',
         current: 'Current',
         confirmDelete: 'Are you sure to delete this account? Gacha records will be preserved.',
+        deleteFailed: 'Failed to delete account',
         addSuccess: 'Account added successfully!',
       },
       // Sync page
@@ -1588,6 +1590,7 @@ const resources = {
         noAccounts: '追加済みアカウントはありません',
         current: '現在',
         confirmDelete: 'このアカウントを削除しますか？ガチャ記録は保持されます。',
+        deleteFailed: 'アカウントの削除に失敗しました',
         addSuccess: 'アカウントを追加しました！',
       },
       // Sync page

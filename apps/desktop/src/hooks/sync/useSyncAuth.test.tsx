@@ -77,6 +77,20 @@ it('discovers a cloud-only account even when local accounts already exist', asyn
   );
 });
 
+it('does not restore an account deliberately removed from the local list', async () => {
+  mocks.accounts.mockImplementation((includeRemoved = false) =>
+    Promise.resolve(includeRemoved ? [{ uid: 'A' }, { uid: 'B' }] : [{ uid: 'A' }]),
+  );
+  mocks.status.mockResolvedValue({ accounts: [{ uid: 'B', region: '1' }] });
+  const { result } = renderHook(useSyncAuth);
+  await act(async () => {
+    expect((await result.current.manualSync()).success).toBe(true);
+  });
+  expect(mocks.saveAccount).not.toHaveBeenCalled();
+  expect(mocks.download).toHaveBeenCalledTimes(1);
+  expect(mocks.download).toHaveBeenCalledWith('token', expect.objectContaining({ uid: 'A' }));
+});
+
 it('uses each account server cursor rather than the local upload clock', async () => {
   const { result } = renderHook(useSyncAuth);
   await act(async () => {

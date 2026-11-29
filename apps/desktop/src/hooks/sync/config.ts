@@ -177,7 +177,8 @@ export function getSyncStatus(config: SyncConfig): SyncStatus {
  * 用于云同步下载时，在保存抽卡记录前创建对应的账号记录
  */
 export async function ensureLocalAccountExists(uid: string, region: string): Promise<string> {
-  const existingAccounts = await getAccounts();
+  // 用户移除的账号保留本地历史，但不应被后台云同步自动重新添加。
+  const existingAccounts = await getAccounts(true);
   // 新版云同步：uid=roleId, region=serverId（扩展：国际服 region=gryphline@serverId）
   // 旧版兼容：uid=hgUid, region='default'
   const parseCloudRegion = (raw: string): { provider: 'hypergryph' | 'gryphline'; serverId: string } => {

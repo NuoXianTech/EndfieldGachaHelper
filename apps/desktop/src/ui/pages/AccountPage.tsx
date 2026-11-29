@@ -100,6 +100,8 @@ export function AccountPage() {
   const { loading, error, authenticate, clearError } = useAuth();
   const { accounts, activeUid, selectAccount, refresh } = useAccounts();
   const [deleteUid, setDeleteUid] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const providerName =
     provider === 'gryphline'
       ? t('account.providerNameGryphline')
@@ -132,6 +134,7 @@ export function AccountPage() {
   }, [provider]);
 
   const handleRemoveAccount = useCallback((uid: string) => {
+    setDeleteError(null);
     setDeleteUid(uid);
   }, []);
 
@@ -153,14 +156,25 @@ export function AccountPage() {
         confirmText={t('common.confirm')}
         cancelText={t('common.cancel')}
         danger
+        loading={deleting}
+        error={deleteError}
         icon={<Trash2 size={18} />}
         onCancel={() => setDeleteUid(null)}
         onConfirm={() => {
-          if (!deleteUid) return;
+          if (!deleteUid || deleting) return;
+          setDeleting(true);
+          setDeleteError(null);
           void (async () => {
-            await removeAccount(deleteUid);
-            setDeleteUid(null);
-            refresh();
+            try {
+              await removeAccount(deleteUid);
+              setDeleteUid(null);
+              refresh();
+            } catch (error) {
+              const detail = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+              setDeleteError(detail ? `${t('account.deleteFailed')}：${detail}` : t('account.deleteFailed'));
+            } finally {
+              setDeleting(false);
+            }
           })();
         }}
       />

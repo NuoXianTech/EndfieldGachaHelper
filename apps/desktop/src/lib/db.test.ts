@@ -2,7 +2,7 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import Database from '@tauri-apps/plugin-sql';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dbSaveGachaRecords, dbSaveWeaponRecords, closeDB, getDB } from './db';
+import { dbSaveGachaRecords, dbSaveWeaponRecords, dbGetAccounts, dbRemoveAccount, dbSaveAccount, closeDB, getDB } from './db';
 import type { CloudGachaRecord } from '@efgachahelper/shared';
 import { cloudToDBGachaRecord, cloudToDBWeaponRecord } from '../hooks/sync/converters';
 import { fetchAllCharPoolRecords, fetchAllWeaponPoolRecords, type FetchLike } from '../features/endfield/endfieldApi';
@@ -96,6 +96,41 @@ const cloudRecord: CloudGachaRecord = {
   seqId: '42',
   fetchedAt: 1000,
 };
+
+it('removes an account from the list while retaining its records for rebinding', async () => {
+  await dbSaveGachaRecords([cloudToDBGachaRecord(cloudRecord, 'A')]);
+  await dbSaveWeaponRecords([cloudToDBWeaponRecord({ ...cloudRecord, category: 'weapon' }, 'A')]);
+  expect(() => sqlite.prepare("DELETE FROM accounts WHERE uid = 'A'").run()).toThrow('FOREIGN KEY');
+
+  await dbRemoveAccount('A');
+  expect((await dbGetAccounts()).map(account => account.uid).sort()).toEqual(['B', 'C']);
+  expect(sqlite.prepare("SELECT count(*) AS n FROM gacha_records WHERE uid = 'A'").get()).toEqual({ n: 1 });
+  expect(sqlite.prepare("SELECT count(*) AS n FROM weapon_records WHERE uid = 'A'").get()).toEqual({ n: 1 });
+  expect(sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+
+  const database = await getDB();
+  vi.spyOn(database, 'close').mockResolvedValueOnce(true);
+  await closeDB();
+  expect((await dbGetAccounts()).map(account => account.uid).sort()).toEqual(['B', 'C']);
+  expect((await dbGetAccounts(true)).map(account => account.uid).sort()).toEqual(['A', 'B', 'C']);
+
+  await dbSaveAccount({ uid: 'A', hg_uid: '123', provider: 'hypergryph', channel_name: 'rebound', roles: '[]', added_at: 1 });
+  expect((await dbGetAccounts()).find(account => account.uid === 'A')?.channel_name).toBe('rebound');
+  expect(sqlite.prepare("SELECT count(*) AS n FROM gacha_records WHERE uid = 'A'").get()).toEqual({ n: 1 });
+});
+
+it('upgrades existing account tables without deleting accounts or their records', async () => {
+  await dbSaveGachaRecords([cloudToDBGachaRecord(cloudRecord, 'A')]);
+  sqlite.exec('ALTER TABLE accounts DROP COLUMN removed');
+  const database = await getDB();
+  vi.spyOn(database, 'close').mockResolvedValueOnce(true);
+  await closeDB();
+
+  expect(await dbGetAccounts()).toHaveLength(3);
+  await dbRemoveAccount('A');
+  expect(await dbGetAccounts()).toHaveLength(2);
+  expect(sqlite.prepare("SELECT count(*) AS n FROM gacha_records WHERE uid = 'A'").get()).toEqual({ n: 1 });
+});
 
 describe('record persistence', () => {
   it.each(['character', 'weapon'] as const)(
