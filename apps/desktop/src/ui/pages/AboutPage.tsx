@@ -5,23 +5,11 @@
 
 import { useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Info,
-  ExternalLink,
-  Code2,
-  RefreshCw,
-  Sparkles,
-  Loader2,
-  Scale,
-  CheckCircle2,
-  AlertCircle,
-  Download,
-  Heart,
-  Clock,
-} from 'lucide-react';
+import { Info, ExternalLink, Code2, RefreshCw, Scale, Heart, Clock } from 'lucide-react';
 import { useUpdate } from '../../hooks/update';
+import { UpdateFeedback } from '../components/UpdateFeedback';
 import { useAppInfo } from '../../hooks/useAppInfo';
-import { Card, CardHeader, CardContent, Button, Badge, LegalModal } from '../components';
+import { Card, CardHeader, CardContent, Badge, LegalModal } from '../components';
 
 /** 开源软件许可证徽章组件 */
 function OSSBadge({ name, license, url }: { name: string; license: string; url: string }) {
@@ -55,19 +43,7 @@ export function AboutPage() {
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<'terms' | 'privacy'>('terms');
 
-  // 应用更新
-  const {
-    status: updateStatus,
-    updateInfo,
-    progress: updateProgress,
-    error: updateError,
-    lastCheckedAt,
-    nextAutoCheckAt,
-    checkForUpdate,
-    downloadAndInstall,
-    restartApp,
-    isPortable,
-  } = useUpdate();
+  const { lastCheckedAt, nextAutoCheckAt } = useUpdate();
 
   const lastCheckedLabel = useMemo(() => {
     if (!lastCheckedAt) return t('updater.neverChecked', '未检查');
@@ -86,18 +62,6 @@ export function AboutPage() {
       return String(nextAutoCheckAt);
     }
   }, [nextAutoCheckAt, t]);
-
-  const updateReleaseDateLabel = useMemo(() => {
-    const raw = updateInfo?.date;
-    if (!raw) return null;
-    try {
-      const d = new Date(raw);
-      if (!Number.isFinite(d.getTime())) return raw;
-      return d.toLocaleString(); // 系统时区时间
-    } catch {
-      return raw;
-    }
-  }, [updateInfo?.date]);
 
   // 打开协议弹窗
   const openLegalModal = useCallback((tab: 'terms' | 'privacy') => {
@@ -165,241 +129,22 @@ export function AboutPage() {
             </div>
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="rounded-lg border border-border bg-bg-2/70 overflow-hidden">
-            {/* 顶部信息条：版本 + 操作 */}
-            <div className="px-4 py-3 border-b border-border bg-bg-3/30">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-fg-2 text-sm shrink-0">
-                    {t('settings.version', '版本')}
-                  </span>
-                  <Badge variant="version">v{version}</Badge>
-                  <span className="text-xs text-fg-2/70 truncate">
-                    {t('updater.autoCheckEnabled', '自动检查：已启用')}
-                  </span>
-                </div>
-
-                {/* 右侧动作：根据状态展示按钮/状态 */}
-                <div className="flex items-center gap-2 shrink-0">
-                  {(updateStatus === 'idle' ||
-                    updateStatus === 'not-available' ||
-                    updateStatus === 'error') && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => {
-                        void checkForUpdate('manual');
-                      }}
-                      icon={<RefreshCw size={14} />}
-                    >
-                      {t('settings.checkUpdate', '检查更新')}
-                    </Button>
-                  )}
-                  {updateStatus === 'checking' && (
-                    <div className="flex items-center gap-2 text-fg-2 text-sm px-3 py-2 rounded-md bg-bg-1/40 border border-border/50">
-                      <Loader2 size={14} className="animate-spin" />
-                      <span>{t('settings.checking', '检查中...')}</span>
-                    </div>
-                  )}
-                  {updateStatus === 'downloading' && (
-                    <div className="flex items-center gap-2 text-fg-2 text-sm px-3 py-2 rounded-md bg-bg-1/40 border border-border/50">
-                      <Download size={14} className="text-brand-ink" />
-                      <span>{t('settings.downloading', '下载中...')}</span>
-                    </div>
-                  )}
-                  {updateStatus === 'ready' && (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => {
-                        void restartApp();
-                      }}
-                      icon={<RefreshCw size={14} />}
-                    >
-                      {t('settings.restartNow', '立即重启')}
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              {/* 时间信息：更像“元信息 chips”，不挤占主区域 */}
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-1">
-                <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-bg-1/30 border border-border/40">
-                  <Clock size={12} className="text-fg-2" />
-                  {t('updater.lastChecked', '上次检查')}:{' '}
-                  <span className="text-fg-0">{lastCheckedLabel}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-bg-1/30 border border-border/40">
-                  <Clock size={12} className="text-fg-2" />
-                  {t('updater.nextCheck', '下次检查')}:{' '}
-                  <span className="text-fg-0">{nextCheckLabel}</span>
-                </span>
-              </div>
-            </div>
-
-            <div className="p-4 space-y-3">
-              {/* 已是最新 */}
-              {updateStatus === 'not-available' && (
-                <div className="flex items-center justify-between gap-3 text-green-700 dark:text-green-400 text-sm p-3 rounded-md bg-green-500/10 border border-green-500/20">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 size={14} />
-                    <span>{t('settings.upToDate', '已是最新版本')}</span>
-                  </div>
-                </div>
-              )}
-
-              {/* 出错 */}
-              {updateStatus === 'error' && updateError && (
-                <div className="flex items-start justify-between gap-3 text-red-700 dark:text-red-400 text-sm p-3 rounded-md bg-red-500/10 border border-red-500/20">
-                  <div className="flex items-start gap-2 min-w-0">
-                    <AlertCircle size={14} className="mt-0.5 shrink-0" />
-                    <span className="break-words text-fg-0/90">{updateError}</span>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      void checkForUpdate('manual');
-                    }}
-                    className="text-red-300 hover:bg-red-500/10 border border-red-500/20"
-                    icon={<RefreshCw size={14} />}
-                  >
-                    {t('common.retry', '重试')}
-                  </Button>
-                </div>
-              )}
-
-              {/* 有新版本可用 */}
-              {updateStatus === 'available' && updateInfo && (
-                <div className="rounded-md border border-brand/25 bg-brand/10 overflow-hidden">
-                  <div className="p-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2 text-brand-ink">
-                        <Sparkles size={14} />
-                        <span className="font-semibold">
-                          {t('settings.newVersion', '发现新版本')}: v{updateInfo.version}
-                        </span>
-                      </div>
-                      {updateReleaseDateLabel ? (
-                        <span className="text-xs text-fg-2">{updateReleaseDateLabel}</span>
-                      ) : null}
-                    </div>
-                    {updateInfo.body ? (
-                      <div className="mt-2 rounded-md bg-bg-3/50 border border-border/60 p-3 text-xs text-fg-1 max-h-48 overflow-y-auto">
-                        <div className="font-medium text-fg-0 mb-1">
-                          {t('settings.updateNotes', '更新说明')}
-                        </div>
-                        <div className="whitespace-pre-wrap">{updateInfo.body}</div>
-                      </div>
-                    ) : null}
-
-                    <div className="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        {isPortable ? (
-                          <>
-                            <a
-                              href="https://github.com/NuoXianTech/EndfieldGachaHelper/releases"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              <Button variant="primary" size="sm" icon={<ExternalLink size={14} />}>
-                                {t('updater.portableDownloadGithub', 'GitHub 下载')}
-                              </Button>
-                            </a>
-                            <a href="https://nxvav.cn" target="_blank" rel="noopener noreferrer">
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                icon={<ExternalLink size={14} />}
-                              >
-                                {t('updater.portableDownloadChina', '国内下载')}
-                              </Button>
-                            </a>
-                          </>
-                        ) : (
-                          <>
-                            <Button
-                              variant="primary"
-                              size="sm"
-                              onClick={() => {
-                                void downloadAndInstall();
-                              }}
-                              icon={<Download size={14} />}
-                            >
-                              {t('settings.downloadUpdate', '下载更新')}
-                            </Button>
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => {
-                                void checkForUpdate('manual');
-                              }}
-                              icon={<RefreshCw size={14} />}
-                            >
-                              {t('updater.recheck', '重新检查')}
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                      <span className="text-xs text-fg-2">
-                        {isPortable
-                          ? t('updater.portableDesc', '便携版不支持自动更新，请手动下载最新版本')
-                          : t('updater.downloadHint', '下载完成后将自动重启并安装')}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* 下载中 */}
-              {updateStatus === 'downloading' && (
-                <div className="rounded-md border border-border/60 bg-bg-1/40 p-3">
-                  <div className="flex items-center justify-between text-sm mb-2">
-                    <span className="text-fg-2">{t('settings.downloading', '下载中...')}</span>
-                    <span className="text-brand-ink font-medium">{updateProgress}%</span>
-                  </div>
-                  <div className="h-2 bg-bg-3 rounded-sm overflow-hidden">
-                    <div
-                      className="h-full bg-brand rounded-sm transition-all duration-300"
-                      style={{ width: `${updateProgress}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* 准备重启 */}
-              {updateStatus === 'ready' && (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-green-700 dark:text-green-400 text-sm p-3 rounded-md bg-green-500/10 border border-green-500/20">
-                    <CheckCircle2 size={14} />
-                    <span>{t('settings.downloadComplete', '下载完成，重启以完成更新')}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => {
-                        void restartApp();
-                      }}
-                      icon={<RefreshCw size={14} />}
-                    >
-                      {t('settings.restartNow', '立即重启')}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => {
-                        void checkForUpdate('manual');
-                      }}
-                      icon={<RefreshCw size={14} />}
-                    >
-                      {t('updater.recheck', '重新检查')}
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-fg-1">
+            <span>{t('settings.version', '版本')}</span>
+            <Badge variant="version">v{version}</Badge>
+            <span className="text-fg-2">{t('updater.autoCheckEnabled', '自动检查：已启用')}</span>
+          </div>
+          <UpdateFeedback />
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-fg-2">
+            <span className="inline-flex items-center gap-1.5">
+              <Clock size={12} />
+              {t('updater.lastChecked', '上次检查')}: {lastCheckedLabel}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock size={12} />
+              {t('updater.nextCheck', '下次检查')}: {nextCheckLabel}
+            </span>
           </div>
         </CardContent>
       </Card>

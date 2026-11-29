@@ -43,6 +43,7 @@ import { PageLoading } from '../components/PageLoading';
 import { formatDistanceToNow } from '../../lib/dateUtils';
 import { getSidebarCollapsed, parseAccountKey, setSidebarCollapsed } from '../../lib/storage';
 import { useUpdate } from '../../hooks/update';
+import { Select } from '../components/Select';
 
 const navItems = [
   { path: '/stats', label: 'nav.stats', icon: BarChart3, hint: 'overviewHint' },
@@ -268,26 +269,23 @@ export function MainLayout() {
               <strong className="font-medium text-gray-100">{t(current.label)}</strong>
             </div>
             <div className="flex min-w-0 items-center gap-3">
-              <label className="flex min-w-0 items-center gap-2 text-gray-200">
+              <div className="flex min-w-0 items-center gap-2 text-gray-200">
                 {accounts.length ? (
                   <>
                     <User size={15} className="hidden sm:block" />
-                    <select
-                      className="max-w-36 rounded-sm border border-white/20 bg-[#333] px-2 py-1.5 text-xs text-gray-100 sm:max-w-60"
+                    <Select
+                      className="w-36 sm:w-60"
+                      triggerClassName="border-white/20 bg-[#333] text-gray-100 hover:border-white/40 data-[state=open]:border-white/50 focus-visible:outline-brand"
+                      size="sm"
                       aria-label={t('workspace.chooseAccount')}
+                      placeholder={t('workspace.chooseAccount')}
                       value={activeUid ?? ''}
-                      onChange={(event) => selectAccount(event.target.value)}
-                    >
-                      <option value="" disabled>
-                        {t('workspace.chooseAccount')}
-                      </option>
-                      {accounts.map((account) => (
-                        <option key={account.uid} value={account.uid}>
-                          {account.roles[0]?.nickName || account.roleId || account.uid} /{' '}
-                          {account.channelName}
-                        </option>
-                      ))}
-                    </select>
+                      onValueChange={selectAccount}
+                      options={accounts.map((account) => ({
+                        value: account.uid,
+                        label: `${account.roles[0]?.nickName || account.roleId || account.uid} / ${account.channelName}`,
+                      }))}
+                    />
                   </>
                 ) : (
                   <NavLink className="inline-flex items-center gap-2 text-xs" to="/account">
@@ -295,7 +293,7 @@ export function MainLayout() {
                     <span>{t('account.addAccount')}</span>
                   </NavLink>
                 )}
-              </label>
+              </div>
               <button
                 className="grid size-8 shrink-0 place-items-center rounded-sm text-gray-300 hover:bg-white/10 hover:text-white"
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}

@@ -7,20 +7,22 @@ import { check, type Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
 
 /** 更新状态 */
-export type UpdateStatus = 
-  | 'idle'           // 空闲
-  | 'checking'       // 检查中
-  | 'available'      // 有新版本
-  | 'not-available'  // 已是最新
-  | 'downloading'    // 下载中
-  | 'ready'          // 准备安装
-  | 'error';         // 出错
+export type UpdateStatus =
+  | 'idle' // 空闲
+  | 'checking' // 检查中
+  | 'available' // 有新版本
+  | 'not-available' // 已是最新
+  | 'downloading' // 下载中
+  | 'ready' // 准备安装
+  | 'error'; // 出错
+
+export type UpdateErrorStage = 'check' | 'download' | 'restart';
 
 /** 更新信息 */
 export interface UpdateInfo {
   version: string;
-  body?: string;  // 更新说明
-  date?: string;  // 发布日期
+  body?: string; // 更新说明
+  date?: string; // 发布日期
 }
 
 /** Hook 返回类型 */
@@ -33,6 +35,7 @@ export interface UseUpdaterReturn {
   progress: number;
   /** 错误信息 */
   error: string | null;
+  errorStage: UpdateErrorStage | null;
   /** 检查更新 */
   checkForUpdate: () => Promise<void>;
   /** 下载并安装更新 */
@@ -43,19 +46,19 @@ export interface UseUpdaterReturn {
 
 /**
  * 应用更新 Hook
- * 
+ *
  * @example
  * ```tsx
  * const { status, updateInfo, progress, checkForUpdate, downloadAndInstall, restartApp } = useUpdater();
- * 
+ *
  * // 检查更新
  * await checkForUpdate();
- * 
+ *
  * // 如果有更新，下载并安装
  * if (status === 'available') {
  *   await downloadAndInstall();
  * }
- * 
+ *
  * // 重启应用
  * if (status === 'ready') {
  *   await restartApp();
@@ -67,18 +70,21 @@ export function useUpdater(): UseUpdaterReturn {
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [errorStage, setErrorStage] = useState<UpdateErrorStage | null>(null);
   const [pendingUpdate, setPendingUpdate] = useState<Update | null>(null);
 
   // 检查更新
   const checkForUpdate = useCallback(async () => {
     setStatus('checking');
     setError(null);
+    setErrorStage(null);
+    setPendingUpdate(null);
     setUpdateInfo(null);
     setProgress(0);
 
     try {
       const update = await check();
-      
+
       if (update) {
         const info: UpdateInfo = { version: update.version };
         if (update.body) info.body = update.body;
@@ -91,7 +97,8 @@ export function useUpdater(): UseUpdaterReturn {
       }
     } catch (err) {
       console.error('检查更新失败:', err);
-      setError(err instanceof Error ? err.message : '检查更新失败');
+      setError(err instanceof Error ? err.message : String(err));
+      setErrorStage('check');
       setStatus('error');
     }
   }, []);
@@ -100,6 +107,7 @@ export function useUpdater(): UseUpdaterReturn {
   const downloadAndInstall = useCallback(async () => {
     if (!pendingUpdate) {
       setError('没有待更新的版本');
+      setErrorStage('check');
       setStatus('error');
       return;
     }
@@ -107,6 +115,7 @@ export function useUpdater(): UseUpdaterReturn {
     setStatus('downloading');
     setProgress(0);
     setError(null);
+    setErrorStage(null);
 
     try {
       let downloaded = 0;
@@ -132,7 +141,8 @@ export function useUpdater(): UseUpdaterReturn {
       setStatus('ready');
     } catch (err) {
       console.error('下载更新失败:', err);
-      setError(err instanceof Error ? err.message : '下载更新失败');
+      setError(err instanceof Error ? err.message : String(err));
+      setErrorStage('download');
       setStatus('error');
     }
   }, [pendingUpdate]);
@@ -143,7 +153,8 @@ export function useUpdater(): UseUpdaterReturn {
       await relaunch();
     } catch (err) {
       console.error('重启应用失败:', err);
-      setError(err instanceof Error ? err.message : '重启应用失败');
+      setError(err instanceof Error ? err.message : String(err));
+      setErrorStage('restart');
       setStatus('error');
     }
   }, []);
@@ -153,6 +164,7 @@ export function useUpdater(): UseUpdaterReturn {
     updateInfo,
     progress,
     error,
+    errorStage,
     checkForUpdate,
     downloadAndInstall,
     restartApp,

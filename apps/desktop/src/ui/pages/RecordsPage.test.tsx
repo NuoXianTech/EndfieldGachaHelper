@@ -47,7 +47,7 @@ it('opens timeline links with search and rarity filters applied, excluding other
   expect(
     screen.getByRole<HTMLInputElement>('textbox', { name: '搜索干员、武器或卡池' }).value,
   ).toBe('洁尔佩塔');
-  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: '星级筛选' }).value).toBe('6');
+  expect(screen.getByRole('combobox', { name: '星级筛选' }).textContent).toBe('6星');
   expect(screen.getByText('洁尔佩塔')).toBeTruthy();
   expect(screen.queryByText('低星')).toBeNull();
   expect(screen.queryByText('另一账号')).toBeNull();
@@ -77,4 +77,21 @@ it('clamps pagination and hides old-account rows immediately after switching acc
     </MemoryRouter>,
   );
   expect(screen.getByText('B-only')).toBeTruthy();
+});
+
+it('keeps the current record range visible when changing page size', async () => {
+  fixture.uid = 'A';
+  fixture.records = Array.from({ length: 45 }, (_, index) => makeRecord(index, `A-${index}`));
+  render(
+    <MemoryRouter>
+      <RecordsPage />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: '下一页' }));
+  fireEvent.click(screen.getByRole('button', { name: '下一页' }));
+  expect(screen.getByText('A-24')).toBeTruthy();
+  fireEvent.keyDown(screen.getByRole('combobox', { name: '每页' }), { key: 'Enter' });
+  fireEvent.click(await screen.findByRole('option', { name: '20' }));
+  expect(screen.getByText('A-24')).toBeTruthy();
+  expect(screen.queryByText('A-44')).toBeNull();
 });

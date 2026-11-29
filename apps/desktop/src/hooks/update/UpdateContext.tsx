@@ -5,7 +5,13 @@ export type UpdateCheckSource = 'auto' | 'manual';
 
 export type UpdateState = Pick<
   UseUpdaterReturn,
-  'status' | 'updateInfo' | 'progress' | 'error' | 'downloadAndInstall' | 'restartApp'
+  | 'status'
+  | 'updateInfo'
+  | 'progress'
+  | 'error'
+  | 'errorStage'
+  | 'downloadAndInstall'
+  | 'restartApp'
 > & {
   /** 是否为便携版 */
   isPortable: boolean;
@@ -33,4 +39,3 @@ export function useUpdate(): UpdateState {
 }
 
 export type { UpdateInfo, UpdateStatus };
-

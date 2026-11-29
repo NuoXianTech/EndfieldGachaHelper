@@ -88,7 +88,8 @@ it('selects one banner and resets the selection when the account changes', async
     </MemoryRouter>,
   );
   const selector = await screen.findByRole('combobox', { name: 'workspace.choosePool' });
-  fireEvent.change(selector, { target: { value: 'special_second' } });
+  fireEvent.keyDown(selector, { key: 'Enter' });
+  fireEvent.click(await screen.findByRole('option', { name: 'Second banner' }));
   expect(screen.getAllByTestId('pool-card')).toHaveLength(1);
   expect(screen.getByTestId('pool-card').textContent).toBe('Second banner');
   fixture.uid = 'B';
@@ -99,9 +100,9 @@ it('selects one banner and resets the selection when the account changes', async
     </MemoryRouter>,
   );
   expect((await screen.findByTestId('pool-card')).textContent).toBe('Third banner');
-  expect(
-    screen.getByRole<HTMLSelectElement>('combobox', { name: 'workspace.choosePool' }).value,
-  ).toBe('all');
+  expect(screen.getByRole('combobox', { name: 'workspace.choosePool' }).textContent).toBe(
+    'workspace.allPools',
+  );
 });
 
 it('hides previous-account pool data while loading and falls back from a removed tab', async () => {

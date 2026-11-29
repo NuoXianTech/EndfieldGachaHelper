@@ -3,23 +3,12 @@
  * 登录/注册/找回密码一体化弹窗，带动画切换
  */
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Mail,
-  Lock,
-  Eye,
-  EyeOff,
-  ArrowLeft,
-  Loader2,
-  Check,
-  Cloud,
-  X,
-  Square,
-  CheckSquare,
-} from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowLeft, Loader2, Check, Cloud, X } from 'lucide-react';
 import { Modal } from './Modal';
 import { Input } from './Input';
+import { Checkbox } from './Checkbox';
 import { Button } from './Button';
 import { LegalModal } from './LegalModal';
 import { useSyncAuth } from '../../hooks/useSync';
@@ -37,6 +26,7 @@ export function SyncAuthModal(props: SyncAuthModalProps) {
 }
 function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuthModalProps) {
   const { t } = useTranslation();
+  const fieldId = useId();
   const { loading, error, clearError, sendCode, register, login, resetPassword } = useSyncAuth();
 
   // 当前模式
@@ -243,6 +233,7 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
               {/* 邮箱 */}
               <Input
                 type="email"
+                autoComplete="email"
                 label={t('syncAuth.email', '邮箱')}
                 placeholder={t('syncAuth.emailPlaceholder', '请输入邮箱地址')}
                 icon={<Mail size={18} />}
@@ -257,17 +248,23 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
               {/* 验证码（注册/重置） */}
               {mode !== 'login' && (
                 <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-fg-1">
+                  <label
+                    htmlFor={`${fieldId}-code`}
+                    className="block text-xs font-semibold text-fg-1"
+                  >
                     {t('syncAuth.code', '验证码')}
                   </label>
                   <div className="flex gap-2">
                     <Input
                       type="text"
+                      id={`${fieldId}-code`}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
                       placeholder={t('syncAuth.codePlaceholder', '6位验证码')}
                       value={code}
                       onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                       disabled={loading}
-                      className="flex-1"
+                      wrapperClassName="flex-1"
                       maxLength={6}
                     />
                     <Button
@@ -299,42 +296,43 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
                 </div>
               )}
 
-              {/* 密码 */}
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-fg-1">
-                  {mode === 'reset'
+              <Input
+                type={showPassword ? 'text' : 'password'}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                label={
+                  mode === 'reset'
                     ? t('syncAuth.newPassword', '新密码')
-                    : t('syncAuth.password', '密码')}
-                </label>
-                <div className="relative">
-                  <Input
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder={t('syncAuth.passwordPlaceholder', '至少8位密码')}
-                    icon={<Lock size={18} />}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={loading}
-                    error={
-                      password && !isPasswordValid
-                        ? t('syncAuth.passwordTooShort', '密码至少需要8位')
-                        : undefined
-                    }
-                    className="pr-10"
-                  />
+                    : t('syncAuth.password', '密码')
+                }
+                placeholder={t('syncAuth.passwordPlaceholder', '至少8位密码')}
+                icon={<Lock size={18} />}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={loading}
+                error={
+                  password && !isPasswordValid
+                    ? t('syncAuth.passwordTooShort', '密码至少需要8位')
+                    : undefined
+                }
+                trailing={
                   <button
                     type="button"
+                    disabled={loading}
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-2 hover:text-fg-1 transition-colors"
+                    aria-label={t(showPassword ? 'syncAuth.hidePassword' : 'syncAuth.showPassword')}
+                    aria-pressed={showPassword}
+                    className="grid size-8 place-items-center rounded-sm text-fg-2 hover:bg-bg-3 hover:text-fg-0 disabled:opacity-50"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
-                </div>
-              </div>
+                }
+              />
 
               {/* 确认密码（注册/重置） */}
               {mode !== 'login' && (
                 <Input
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   label={t('syncAuth.confirmPassword', '确认密码')}
                   placeholder={t('syncAuth.confirmPasswordPlaceholder', '再次输入密码')}
                   icon={<Lock size={18} />}
@@ -351,18 +349,19 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
 
               {/* 用户协议同意 */}
               <div className="flex items-start gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setAgreedToTerms(!agreedToTerms)}
-                  className={`mt-0.5 shrink-0 transition-colors ${agreedToTerms ? 'text-brand-ink' : 'text-fg-2 hover:text-fg-1'}`}
-                  aria-label={
-                    agreedToTerms
-                      ? t('syncAuth.agreed', '已同意')
-                      : t('syncAuth.notAgreed', '未同意')
-                  }
-                >
-                  {agreedToTerms ? <CheckSquare size={18} /> : <Square size={18} />}
-                </button>
+                <span className="mt-0.5">
+                  <Checkbox
+                    checked={agreedToTerms}
+                    onChange={(e) => setAgreedToTerms(e.target.checked)}
+                    disabled={loading}
+                    aria-label={
+                      t('syncAuth.agreePrefix') +
+                      t('legal.termsLink') +
+                      t('syncAuth.agreeAnd') +
+                      t('legal.privacyLink')
+                    }
+                  />
+                </span>
                 <span className="text-sm text-fg-2 leading-relaxed">
                   {t('syncAuth.agreePrefix', '我已阅读并同意')}
                   <button

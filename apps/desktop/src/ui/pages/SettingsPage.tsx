@@ -14,17 +14,14 @@ import {
   Trash2,
   FileJson,
   FileSpreadsheet,
-  AlertCircle,
-  CheckCircle2,
   Info,
-  FolderOpen,
   Languages,
-  ChevronDown,
-  Check,
   Monitor,
   RotateCcw,
 } from 'lucide-react';
-import { Card, CardHeader, CardContent, Button, ConfirmDialog, Popover } from '../components';
+import { Card, CardHeader, CardContent, Button, ConfirmDialog } from '../components';
+import { Select } from '../components/Select';
+import { ResultNotice, type ResultMessage } from '../components/ResultNotice';
 import { useAccounts, useGachaRecordsData } from '../../hooks/useEndfield';
 import { markForceFullDownload } from '../../hooks/useSync';
 import {
@@ -49,12 +46,6 @@ const LANGUAGES = [
   { code: 'ja-JP', name: '日本語', flag: '🇯🇵' },
 ] as const;
 
-type MessageState = {
-  type: 'success' | 'error';
-  text: string;
-  filePath?: string; // 导出文件路径
-};
-
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
   const { hash } = useLocation();
@@ -64,8 +55,8 @@ export function SettingsPage() {
   }, [hash]);
   const { activeUid, activeAccount, accounts } = useAccounts();
   const { gachaRecords, weaponRecords } = useGachaRecordsData(activeUid);
-  const [message, setMessage] = useState<MessageState | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const [message, setMessage] = useState<ResultMessage | null>(null);
+  const [exporting, setExporting] = useState<'json' | 'csv' | null>(null);
 
   // 总记录数（异步加载）
   const [totalCharRecords, setTotalCharRecords] = useState(0);
@@ -86,10 +77,6 @@ export function SettingsPage() {
     void loadTotalRecords();
   }, [gachaRecords, weaponRecords]); // 当记录变化时重新加载
 
-  // 语言选择器状态
-  const [langMenuOpen, setLangMenuOpen] = useState(false);
-  const [langButton, setLangButton] = useState<HTMLButtonElement | null>(null);
-
   // 清除记录确认弹窗
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
 
@@ -109,7 +96,6 @@ export function SettingsPage() {
   const handleLanguageChange = useCallback(
     (langCode: string) => {
       void i18n.changeLanguage(langCode);
-      setLangMenuOpen(false);
     },
     [i18n],
   );
@@ -120,7 +106,8 @@ export function SettingsPage() {
   // JSON 导出
   const handleExportJSON = useCallback(() => {
     void (async () => {
-      setExporting(true);
+      setMessage(null);
+      setExporting('json');
       try {
         const data = await exportData();
         const fileName = `EndfieldGachaHelper-${new Date().toISOString().split('T')[0]}.endfieldgacha.json`;
@@ -143,7 +130,7 @@ export function SettingsPage() {
         console.error('导出失败:', err);
         setMessage({ type: 'error', text: t('settings.exportError') });
       } finally {
-        setExporting(false);
+        setExporting(null);
       }
     })();
   }, [t]);
@@ -151,7 +138,8 @@ export function SettingsPage() {
   // CSV 导出
   const handleExportCSV = useCallback(() => {
     void (async () => {
-      setExporting(true);
+      setMessage(null);
+      setExporting('csv');
       try {
         const csvContent = await exportAllRecordsToCSV();
         const fileName = `EndfieldGachaHelper-${new Date().toISOString().split('T')[0]}.csv`;
@@ -176,19 +164,12 @@ export function SettingsPage() {
         console.error('CSV 导出失败:', err);
         setMessage({ type: 'error', text: t('settings.exportError') });
       } finally {
-        setExporting(false);
+        setExporting(null);
       }
     })();
   }, [t]);
 
-  // 打开文件所在目录
-  const handleOpenFolder = useCallback(async (filePath: string) => {
-    try {
-      await revealItemInDir(filePath);
-    } catch (err) {
-      console.error('打开文件夹失败:', err);
-    }
-  }, []);
+  const handleOpenFolder = useCallback((filePath: string) => revealItemInDir(filePath), []);
 
   // JSON 导入
   const handleImportJSON = useCallback(() => {
@@ -289,58 +270,14 @@ export function SettingsPage() {
         }}
       />
 
-      {/* 消息提示 - 修复遮挡问题 */}
-      {message && (
-        <div
-          className={`flex items-start gap-3 p-4 rounded-md ${
-            message.type === 'success'
-              ? 'bg-green-500/10 border border-green-500/30'
-              : 'bg-red-500/10 border border-red-500/30'
-          }`}
-        >
-          {message.type === 'success' ? (
-            <CheckCircle2
-              size={20}
-              className="text-green-700 dark:text-green-400 shrink-0 mt-0.5"
-            />
-          ) : (
-            <AlertCircle size={20} className="text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
-          )}
-          <div className="flex-1 min-w-0">
-            <span
-              className={
-                message.type === 'success'
-                  ? 'text-green-700 dark:text-green-400'
-                  : 'text-red-700 dark:text-red-400'
-              }
-            >
-              {message.text}
-            </span>
-            {/* 显示导出文件路径和打开文件夹按钮 */}
-            {message.filePath && (
-              <div className="mt-2 flex items-center gap-2">
-                <span className="text-sm text-fg-2 truncate flex-1" title={message.filePath}>
-                  {message.filePath}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    void handleOpenFolder(message.filePath!);
-                  }}
-                  icon={<FolderOpen size={16} />}
-                  className="shrink-0"
-                >
-                  {t('settings.openFolder')}
-                </Button>
-              </div>
-            )}
-          </div>
-          <button onClick={() => setMessage(null)} className="text-fg-2 hover:text-fg-0 shrink-0">
-            {t('common.dismiss')}
-          </button>
-        </div>
-      )}
+      {message ? (
+        <ResultNotice
+          key={`${message.type}:${message.text}:${message.filePath ?? ''}`}
+          message={message}
+          onDismiss={() => setMessage(null)}
+          onOpenFolder={handleOpenFolder}
+        />
+      ) : null}
 
       {/* JSON 数据导出导入 */}
       <Card id="data-management">
@@ -383,7 +320,8 @@ export function SettingsPage() {
                 <Button
                   variant="primary"
                   onClick={handleExportJSON}
-                  loading={exporting}
+                  loading={exporting === 'json'}
+                  disabled={exporting !== null}
                   icon={<Download size={18} />}
                   className="flex-1"
                 >
@@ -410,7 +348,8 @@ export function SettingsPage() {
                 <Button
                   variant="primary"
                   onClick={handleExportCSV}
-                  loading={exporting}
+                  loading={exporting === 'csv'}
+                  disabled={exporting !== null}
                   icon={<Download size={18} />}
                   className="flex-1"
                 >
@@ -495,53 +434,14 @@ export function SettingsPage() {
             </div>
           </div>
         </CardHeader>
-        <CardContent className="overflow-visible">
-          <div className="relative">
-            <button
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-md border bg-bg-2 transition-all duration-200 ${
-                langMenuOpen
-                  ? 'border-fg-2 bg-bg-1'
-                  : 'border-border hover:border-fg-2 hover:bg-bg-1'
-              }`}
-              type="button"
-              ref={setLangButton}
-              onClick={() => setLangMenuOpen((v) => !v)}
-              aria-expanded={langMenuOpen}
-            >
-              <span className="text-xl">{currentLang.flag}</span>
-              <span className="flex-1 text-left font-medium">{currentLang.name}</span>
-              <ChevronDown
-                size={18}
-                className={`text-fg-2 transition-transform duration-200 ${langMenuOpen ? 'rotate-180' : ''}`}
-              />
-            </button>
-
-            {/* 语言选择下拉菜单：Portal 渲染，默认向下展开且不被遮挡 */}
-            <Popover
-              open={langMenuOpen}
-              onOpenChange={setLangMenuOpen}
-              anchorEl={langButton}
-              matchAnchorWidth
-              placement="bottom-start"
-            >
-              <div className="py-1">
-                {LANGUAGES.map((lang) => (
-                  <button
-                    key={lang.code}
-                    type="button"
-                    className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-colors ${
-                      i18n.language === lang.code ? 'bg-fg-1 text-bg-1' : 'text-fg-1 hover:bg-bg-2'
-                    }`}
-                    onClick={() => handleLanguageChange(lang.code)}
-                  >
-                    <span className="text-xl">{lang.flag}</span>
-                    <span className="flex-1 text-left font-medium">{lang.name}</span>
-                    {i18n.language === lang.code && <Check size={18} />}
-                  </button>
-                ))}
-              </div>
-            </Popover>
-          </div>
+        <CardContent>
+          <Select
+            className="w-full sm:max-w-80"
+            aria-label={t('settings.language')}
+            value={currentLang.code}
+            onValueChange={handleLanguageChange}
+            options={LANGUAGES.map((lang) => ({ value: lang.code, label: lang.name }))}
+          />
         </CardContent>
       </Card>
 

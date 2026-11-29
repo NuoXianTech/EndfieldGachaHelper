@@ -1,64 +1,67 @@
-html,
-body,
-#root {
-  min-height: 100%;
-}
-body {
-  margin: 0;
-  font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif;
-  background: var(--bg-0);
-  color: var(--fg-0);
-  -webkit-font-smoothing: antialiased;
-}
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-button,
-a,
-input,
-select,
-textarea {
-  -webkit-tap-highlight-color: transparent;
-}
-button:not(:disabled),
-select {
-  cursor: pointer;
-}
-::selection {
-  background: var(--brand);
-  color: #191919;
-}
-:focus-visible {
-  outline: 2px solid var(--fg-1);
-  outline-offset: 3px;
-}
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline-offset: 1px;
-}
-input::placeholder,
-textarea::placeholder {
-  color: var(--fg-2);
-}
-select option {
-  color: var(--fg-0);
-  background: var(--bg-1);
-}
-html.no-transition,
-html.no-transition * {
-  transition: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    margin: 0;
+    font-family:
+      'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif;
+    background: var(--bg-0);
+    color: var(--fg-0);
+    -webkit-font-smoothing: antialiased;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--brand);
+    color: #191919;
+  }
+  :focus-visible {
+    outline: 2px solid var(--fg-1);
+    outline-offset: 3px;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline-offset: 1px;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--fg-2);
+  }
+  select option {
+    color: var(--fg-0);
+    background: var(--bg-1);
+  }
+  html.no-transition,
+  html.no-transition * {
+    transition: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

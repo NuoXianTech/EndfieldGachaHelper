@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   History,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -30,6 +29,7 @@ import {
   CharacterAvatar,
   WeaponAvatar,
 } from '../components';
+import { Select } from '../components/Select';
 import { useAccounts, useGachaRecordsData } from '../../hooks/useEndfield';
 import {
   charRecordToUnified,
@@ -287,82 +287,44 @@ export function RecordsPage() {
                   setPage(1);
                 }}
                 icon={<Search size={18} />}
-                className="rounded-full bg-bg-1"
+                variant="search"
               />
             </div>
 
-            {/* 卡池类型筛选 */}
-            <div className="relative">
-              <select
-                aria-label={t('workspace.filterPool')}
-                value={poolFilter}
-                onChange={(e) => {
-                  setPoolFilter(e.target.value as PoolFilter);
-                  setPage(1);
-                }}
-                className="appearance-none bg-bg-1 border border-border rounded-full px-4 py-2.5 pr-10 text-sm text-fg-0 focus:outline-none focus:ring-2 focus:ring-fg-2/40"
-              >
-                {POOL_FILTERS.map((f) => (
-                  <option key={f.value} value={f.value}>
-                    {f.labelKey === 'records.rarity3' ? '3★' : t(f.labelKey)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={16}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-2 pointer-events-none"
-              />
-            </div>
-
-            {/* 日期筛选 */}
-            <div className="relative">
-              <CalendarDays
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-2 pointer-events-none"
-              />
-              <select
-                aria-label={t('workspace.filterDate')}
-                value={dateFilter}
-                onChange={(e) => {
-                  setDateFilter(e.target.value as DateFilter);
-                  setPage(1);
-                }}
-                className="appearance-none bg-bg-1 border border-border rounded-full pl-9 pr-10 px-4 py-2.5 text-sm text-fg-0 focus:outline-none focus:ring-2 focus:ring-fg-2/40"
-              >
-                {DATE_FILTERS.map((f) => (
-                  <option key={f.value} value={f.value}>
-                    {f.labelKey === 'records.rarity3' ? '3★' : t(f.labelKey)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={16}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-2 pointer-events-none"
-              />
-            </div>
-
-            {/* 稀有度筛选 */}
-            <div className="relative">
-              <select
-                aria-label={t('workspace.filterRarity')}
-                value={rarityFilter}
-                onChange={(e) => {
-                  setRarityFilter(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="appearance-none bg-bg-1 border border-border rounded-full px-4 py-2.5 pr-10 text-sm text-fg-0 focus:outline-none focus:ring-2 focus:ring-fg-2/40"
-              >
-                {RARITY_FILTERS.map((f) => (
-                  <option key={f.value} value={f.value}>
-                    {f.labelKey === 'records.rarity3' ? '3★' : t(f.labelKey)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={16}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-2 pointer-events-none"
-              />
-            </div>
+            <Select
+              className="min-w-32 flex-1 sm:flex-none sm:w-36"
+              aria-label={t('workspace.filterPool')}
+              value={poolFilter}
+              onValueChange={(value) => {
+                setPoolFilter(value as PoolFilter);
+                setPage(1);
+              }}
+              options={POOL_FILTERS.map((f) => ({ value: f.value, label: t(f.labelKey) }))}
+            />
+            <Select
+              className="min-w-36 flex-1 sm:flex-none sm:w-40"
+              aria-label={t('workspace.filterDate')}
+              icon={<CalendarDays size={16} />}
+              value={dateFilter}
+              onValueChange={(value) => {
+                setDateFilter(value as DateFilter);
+                setPage(1);
+              }}
+              options={DATE_FILTERS.map((f) => ({ value: f.value, label: t(f.labelKey) }))}
+            />
+            <Select
+              className="min-w-32 flex-1 sm:flex-none sm:w-36"
+              aria-label={t('workspace.filterRarity')}
+              value={String(rarityFilter)}
+              onValueChange={(value) => {
+                setRarityFilter(Number(value));
+                setPage(1);
+              }}
+              options={RARITY_FILTERS.map((f) => ({
+                value: String(f.value),
+                label: f.labelKey === 'records.rarity3' ? '3★' : t(f.labelKey),
+              }))}
+            />
 
             {/* 统计 */}
             <Badge variant="default" className="py-2">
@@ -429,36 +391,29 @@ export function RecordsPage() {
                   {/* 每页条数 */}
                   <div className="flex items-center gap-2 text-sm text-fg-2">
                     <span>{t('records.pageSize')}</span>
-                    <div className="relative">
-                      <select
-                        aria-label={t('records.pageSize')}
-                        value={pageSize}
-                        onChange={(e) => {
-                          const nextSize = Number(
-                            e.target.value,
-                          ) as (typeof PAGE_SIZE_OPTIONS)[number];
-                          const firstItemIndex = (page - 1) * pageSize;
-                          const nextPage = Math.floor(firstItemIndex / nextSize) + 1;
-                          const nextTotalPages = Math.max(
-                            1,
-                            Math.ceil(filteredRecords.length / nextSize),
-                          );
-                          setPageSize(nextSize);
-                          setPage(Math.max(1, Math.min(nextTotalPages, nextPage)));
-                        }}
-                        className="appearance-none bg-bg-1 border border-border rounded-full px-3 py-1.5 pr-8 text-sm text-fg-0 focus:outline-none focus:ring-2 focus:ring-fg-2/40"
-                      >
-                        {PAGE_SIZE_OPTIONS.map((n) => (
-                          <option key={n} value={n}>
-                            {n}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown
-                        size={14}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-2 pointer-events-none"
-                      />
-                    </div>
+                    <Select
+                      className="w-22"
+                      size="sm"
+                      aria-label={t('records.pageSize')}
+                      value={String(pageSize)}
+                      onValueChange={(value) => {
+                        const nextSize =
+                          PAGE_SIZE_OPTIONS.find((size) => String(size) === value) ??
+                          PAGE_SIZE_OPTIONS[0];
+                        const firstItemIndex = (page - 1) * pageSize;
+                        const nextPage = Math.floor(firstItemIndex / nextSize) + 1;
+                        const nextTotalPages = Math.max(
+                          1,
+                          Math.ceil(filteredRecords.length / nextSize),
+                        );
+                        setPageSize(nextSize);
+                        setPage(Math.max(1, Math.min(nextTotalPages, nextPage)));
+                      }}
+                      options={PAGE_SIZE_OPTIONS.map((n) => ({
+                        value: String(n),
+                        label: String(n),
+                      }))}
+                    />
                     <span>{t('records.perPage')}</span>
                   </div>
 
@@ -537,7 +492,7 @@ export function RecordsPage() {
                           placeholder={t('records.pageNumber')}
                           inputMode="numeric"
                           pattern="[0-9]*"
-                          className="px-3 py-1.5"
+                          controlSize="sm"
                         />
                       </div>
                       <Button

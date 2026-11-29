@@ -1,11 +1,13 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { workspaceMessages } from './workspace';
+import { updateFeedbackMessages } from './updateFeedback';
 
 const resources = {
   'zh-CN': {
     translation: {
       workspace: workspaceMessages['zh-CN'],
+      updateFeedback: updateFeedbackMessages['zh-CN'],
       app: {
         title: '终末地抽卡助手',
         subtitle: '本地优先 · 可选云同步',
@@ -214,6 +216,8 @@ const resources = {
         resend: '重新发送',
         codeSent: '验证码已发送到您的邮箱',
         password: '密码',
+        showPassword: '显示密码',
+        hidePassword: '隐藏密码',
         newPassword: '新密码',
         passwordPlaceholder: '至少8位密码',
         passwordTooShort: '密码至少需要8位',
@@ -610,6 +614,7 @@ const resources = {
         dataInfo: 'JSON 格式包含完整数据，可用于备份和恢复',
         csvInfo: 'CSV 格式适合在 Excel 中查看，也可重新导入本软件',
         openFolder: '打开文件夹',
+        openFolderError: '无法打开文件夹，请复制上方路径在文件管理器中查看。',
         dangerZone: '危险操作',
         dangerDesc: '以下操作不可撤销，请谨慎操作',
         clearCurrentTitle: '清除当前账号记录',
@@ -657,6 +662,7 @@ const resources = {
   'en-US': {
     translation: {
       workspace: workspaceMessages['en-US'],
+      updateFeedback: updateFeedbackMessages['en-US'],
       app: {
         title: 'Endfield Gacha Helper',
         subtitle: 'Local-first · Optional cloud sync',
@@ -870,6 +876,8 @@ const resources = {
         resend: 'Resend',
         codeSent: 'Verification code sent to your email',
         password: 'Password',
+        showPassword: 'Show password',
+        hidePassword: 'Hide password',
         newPassword: 'New Password',
         passwordPlaceholder: 'At least 8 characters',
         passwordTooShort: 'Password must be at least 8 characters',
@@ -1269,6 +1277,7 @@ const resources = {
         dataInfo: 'JSON format contains complete data for backup and restore',
         csvInfo: 'CSV format is suitable for viewing in Excel, and can be re-imported',
         openFolder: 'Open Folder',
+        openFolderError: 'Could not open the folder. Copy the path above into your file manager.',
         dangerZone: 'Danger Zone',
         dangerDesc: 'The following actions are irreversible',
         clearCurrentTitle: 'Clear Current Account Records',
@@ -1318,6 +1327,7 @@ const resources = {
   'ja-JP': {
     translation: {
       workspace: workspaceMessages['ja-JP'],
+      updateFeedback: updateFeedbackMessages['ja-JP'],
       app: {
         title: 'エンドフィールド ガチャヘルパー',
         subtitle: 'ローカル優先 · クラウド同期（任意）',
@@ -1531,6 +1541,8 @@ const resources = {
         resend: '再送',
         codeSent: '認証コードをメールに送信しました',
         password: 'パスワード',
+        showPassword: 'パスワードを表示',
+        hidePassword: 'パスワードを隠す',
         newPassword: '新しいパスワード',
         passwordPlaceholder: '8文字以上',
         passwordTooShort: 'パスワードは8文字以上にしてください',
@@ -1927,6 +1939,7 @@ const resources = {
         dataInfo: 'JSON形式は完全なデータを含み、バックアップ/復元に利用できます',
         csvInfo: 'CSVはExcel等で閲覧しやすく、再インポートも可能です',
         openFolder: 'フォルダーを開く',
+        openFolderError: 'フォルダーを開けませんでした。上のパスをコピーして確認してください。',
         dangerZone: '危険操作',
         dangerDesc: '以下の操作は取り消せません',
         clearCurrentTitle: '現在のアカウント記録を削除',

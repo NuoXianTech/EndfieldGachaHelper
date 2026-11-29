@@ -59,6 +59,7 @@ import {
   RecentRecords,
 } from './DashboardPanels';
 import { buildSixStarTimeline } from './timeline';
+import { Select } from '../../components/Select';
 
 /** 每抽消耗常量 */
 const CRYSTAL_PER_CHARACTER_PULL = 500;
@@ -635,28 +636,22 @@ export function StatsPage() {
           {/* 卡池详情 */}
           <div className="min-h-56 min-w-0">
             {selectedGroups.length > 0 ? (
-              <div className="mb-4 flex justify-end [&_label]:flex [&_label]:items-center [&_label]:gap-3 [&_label]:text-xs [&_label]:text-fg-2 [&_select]:min-w-0 [&_select]:max-w-full [&_select]:rounded-full [&_select]:border [&_select]:border-border [&_select]:bg-bg-1 [&_select]:px-3 [&_select]:py-2 [&_select]:text-fg-0">
-                <label>
-                  <span>{t('workspace.choosePool')}</span>
-                  <select
-                    value={selectedPoolId}
-                    aria-label={t('workspace.choosePool')}
-                    onChange={(event) =>
-                      setPoolSelection({
-                        context: poolContextKey,
-                        tab: activePoolTab,
-                        id: event.target.value,
-                      })
-                    }
-                  >
-                    <option value="all">{t('workspace.allPools')}</option>
-                    {selectedGroups.map((group) => (
-                      <option key={group.poolId} value={group.poolId}>
-                        {group.poolName}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              <div className="mb-4 flex justify-end">
+                <Select
+                  className="w-full sm:w-72"
+                  label={t('workspace.choosePool')}
+                  value={selectedPoolId}
+                  onValueChange={(id) =>
+                    setPoolSelection({ context: poolContextKey, tab: activePoolTab, id })
+                  }
+                  options={[
+                    { value: 'all', label: t('workspace.allPools') },
+                    ...selectedGroups.map((group) => ({
+                      value: group.poolId,
+                      label: group.poolName,
+                    })),
+                  ]}
+                />
               </div>
             ) : null}
             {/* 限定池 - 分池展示 */}

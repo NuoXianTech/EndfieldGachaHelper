@@ -16,6 +16,11 @@ export default {
       },
       colors: {
         'panel-heading': 'var(--panel-heading)',
+        control: {
+          DEFAULT: 'var(--control-bg)',
+          border: 'var(--control-border)',
+          selected: 'var(--control-selected)',
+        },
         brand: {
           DEFAULT: 'var(--brand)',
           ink: 'var(--brand-ink)',

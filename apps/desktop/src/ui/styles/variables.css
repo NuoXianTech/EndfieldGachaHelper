@@ -15,6 +15,9 @@
   --bg-2: #e4e4e4;
   --bg-3: #d3d3d3;
   --panel-heading: #d9d9d9;
+  --control-bg: #f5f5f5;
+  --control-border: #bdbdbd;
+  --control-selected: #606060;
   --fg-0: #191919;
   --fg-1: #505050;
   --fg-2: #656565;
@@ -32,6 +35,9 @@ html[data-theme='dark'] {
   --bg-2: #313131;
   --bg-3: #414141;
   --panel-heading: #343434;
+  --control-bg: #242424;
+  --control-border: #646464;
+  --control-selected: #606060;
   --fg-0: #f2f2f2;
   --fg-1: #d0d0d0;
   --fg-2: #a5a5a5;

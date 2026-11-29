@@ -9,7 +9,7 @@ type Props = { children: React.ReactNode; startupDelayMs?: number };
 
 export function UpdateProvider({ children, startupDelayMs = 2500 }: Props) {
   const updater = useUpdater();
-  const { status, updateInfo, checkForUpdate: check } = updater;
+  const { status, updateInfo, error, errorStage, checkForUpdate: check } = updater;
   const [isPortable, setIsPortable] = useState(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<number | null>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_LAST_CHECKED_AT);
@@ -84,12 +84,20 @@ export function UpdateProvider({ children, startupDelayMs = 2500 }: Props) {
   }, [started, lastCheckedAt, status, checkForUpdate]);
 
   const hasUpdate = status === 'available' || status === 'downloading' || status === 'ready';
-  const toastKey = hasUpdate
-    ? `${status === 'ready' ? 'ready' : 'available'}:${updateInfo?.version ?? ''}`
-    : null;
+  const showError =
+    status === 'error' &&
+    (source === 'manual' || errorStage === 'download' || errorStage === 'restart');
+  const toastKey = showError
+    ? `error:${lastCheckedAt}:${errorStage}:${error}`
+    : hasUpdate
+      ? `${status === 'ready' ? 'ready' : 'available'}:${updateInfo?.version ?? ''}`
+      : null;
   const toastOpen =
-    hasUpdate &&
-    (forceToast || ((source === 'auto' || status === 'ready') && dismissedToast !== toastKey));
+    (hasUpdate ||
+      showError ||
+      (forceToast && (status === 'checking' || status === 'not-available'))) &&
+    (forceToast ||
+      ((showError || source === 'auto' || status === 'ready') && dismissedToast !== toastKey));
   const setToastOpen = useCallback(
     (open: boolean) => {
       setForceToast(open);

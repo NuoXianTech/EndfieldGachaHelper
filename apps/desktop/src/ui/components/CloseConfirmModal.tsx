@@ -1,3 +1,4 @@
+import { Checkbox } from './Checkbox';
 import { useDialogLayer } from '../lib/useDialogLayer';
 /**
  * 窗口关闭确认弹窗
@@ -128,25 +129,7 @@ function CloseConfirmContent({ open, onClose, onConfirm }: CloseConfirmModalProp
 
               {/* 记住选择 */}
               <label className="flex items-center gap-2.5 cursor-pointer select-none group">
-                <input
-                  type="checkbox"
-                  checked={remember}
-                  onChange={(e) => setRemember(e.target.checked)}
-                  className="sr-only peer"
-                />
-                <div className="w-5 h-5 rounded border-2 border-border bg-bg-2 flex items-center justify-center transition-all peer-checked:bg-brand peer-checked:border-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand/50 group-hover:border-fg-2">
-                  {remember && (
-                    <svg
-                      className="w-3 h-3 text-black"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={3}
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                </div>
+                <Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)} />
                 <span className="text-sm text-fg-1 group-hover:text-fg-0 transition-colors">
                   {t('closeConfirm.remember')}
                 </span>
