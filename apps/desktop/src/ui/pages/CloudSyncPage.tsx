@@ -285,7 +285,7 @@ export function CloudSyncPage() {
         <CardHeader accent noBorder>
           <div className="flex items-center gap-3">
             <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center ${
+              className={`size-9 shrink-0 rounded-sm flex items-center justify-center ${
                 isHealthy === null ? 'bg-fg-2/20' : isHealthy ? 'bg-green-500/20' : 'bg-red-500/20'
               }`}
             >
@@ -298,7 +298,7 @@ export function CloudSyncPage() {
               )}
             </div>
             <div className="flex-1">
-              <h2 className="text-lg font-bold">{t('cloudSync.serviceTitle', '同步服务')}</h2>
+              <h2 className="text-base font-bold">{t('cloudSync.serviceTitle', '同步服务')}</h2>
               <p className="text-sm text-fg-1">
                 {checking
                   ? t('cloudSync.checking', '正在检查服务状态...')
@@ -327,14 +327,14 @@ export function CloudSyncPage() {
         <CardHeader>
           <div className="flex items-center gap-3">
             <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center ${
+              className={`size-9 shrink-0 rounded-sm flex items-center justify-center ${
                 isLoggedIn ? 'bg-brand/20' : 'bg-fg-2/20'
               }`}
             >
               <User size={20} className={isLoggedIn ? 'text-brand-ink' : 'text-fg-2'} />
             </div>
             <div className="flex-1">
-              <h2 className="text-lg font-semibold">{t('cloudSync.accountTitle', '同步账号')}</h2>
+              <h2 className="text-base font-semibold">{t('cloudSync.accountTitle', '同步账号')}</h2>
               <p className="text-sm text-fg-1">
                 {isLoggedIn
                   ? t('cloudSync.loggedInAs', '已登录')
@@ -514,14 +514,12 @@ export function CloudSyncPage() {
                     type="button"
                     onClick={() => toggleAutoSync(!autoSync)}
                     className={`relative w-14 h-7 rounded-full transition-all duration-200 shrink-0 ${
-                      autoSync
-                        ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]'
-                        : 'bg-bg-3 border-2 border-fg-2/50'
+                      autoSync ? 'bg-fg-0' : 'bg-bg-3 border-2 border-fg-2/50'
                     }`}
                   >
                     <span
-                      className={`absolute top-1 w-5 h-5 rounded-full shadow-md transition-all duration-200 ${
-                        autoSync ? 'left-8 bg-white' : 'left-1 bg-fg-2'
+                      className={`absolute top-1 w-5 h-5 rounded-full transition-all duration-200 ${
+                        autoSync ? 'left-8 bg-bg-1' : 'left-1 bg-fg-2'
                       }`}
                     />
                   </button>

@@ -5,7 +5,7 @@ export function Card({ children, hover = false, className = '', ...props }: Card
   return (
     <div
       className={twMerge(
-        `relative border border-border bg-bg-1 rounded-sm overflow-hidden ${hover ? 'hover:border-fg-2 transition-colors' : ''} ${className}`,
+        `relative border border-border bg-bg-1 rounded-lg overflow-hidden ${hover ? 'hover:border-fg-2 transition-colors' : ''} ${className}`,
       )}
       {...props}
     >
@@ -28,7 +28,7 @@ export function CardHeader({
   return (
     <div
       className={twMerge(
-        `py-4.5 px-5.5 ${noBorder ? '' : 'border-b border-border'} ${accent ? 'bg-bg-2' : ''} ${className}`,
+        `rounded-t-lg bg-panel-heading bg-[url('/ui/contours.svg')] bg-right bg-no-repeat px-5 py-3.5 ${noBorder ? '' : 'border-b border-border'} ${accent ? 'border-l-3 border-l-fg-0' : ''} ${className}`,
       )}
       {...props}
     >

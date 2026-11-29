@@ -21,7 +21,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Trophy,
-  Compass,
   Database,
   Menu,
   X,
@@ -148,27 +147,25 @@ export function MainLayout() {
         ) : null}
         <aside
           aria-label={t('common.sidebar')}
-          className={`flex shrink-0 flex-col overflow-y-auto bg-[#222] px-4 pb-4 pt-6 text-gray-100 [scrollbar-width:thin] [&_:focus-visible]:outline-brand max-sm:fixed max-sm:inset-y-0 max-sm:left-0 max-sm:z-80 max-sm:w-52 ${mobileNavOpen ? 'max-sm:visible max-sm:translate-x-0' : 'max-sm:invisible max-sm:-translate-x-full'} ${collapsed ? 'sm:w-19 sm:px-3' : 'sm:w-19 sm:px-3 lg:w-52 lg:px-4'}`}
+          className={`flex shrink-0 flex-col overflow-y-auto border-r border-white/5 bg-[#222] px-3 pb-3 pt-5 text-gray-100 [scrollbar-width:thin] [&_:focus-visible]:outline-brand max-sm:fixed max-sm:inset-y-0 max-sm:left-0 max-sm:z-80 max-sm:w-56 ${mobileNavOpen ? 'max-sm:visible max-sm:translate-x-0' : 'max-sm:invisible max-sm:-translate-x-full'} ${collapsed ? 'sm:w-19 sm:px-3' : 'sm:w-19 sm:px-3 lg:w-56'}`}
         >
           <NavLink
             to="/stats"
-            className="mb-5 flex items-center gap-3 border-b border-white/15 px-1 pb-6"
+            className="mb-4 flex items-center gap-2.5 border-b border-white/15 px-1 pb-5"
             aria-label={t('app.title')}
             onClick={() => setMobileNavOpen(false)}
           >
-            <span className="grid h-11 w-10 shrink-0 place-items-center border border-white/25 text-brand [clip-path:polygon(0_0,100%_0,100%_78%,78%_100%,0_100%)]">
-              <Compass size={29} strokeWidth={1.5} className="rotate-45" />
-            </span>
+            <img src="/icon.png" alt="" className="size-11 shrink-0 object-contain" />
             <span className={`min-w-0 ${sidebarText}`}>
               <strong className="block text-2xl font-black leading-tight tracking-tight">
                 {t('workspace.brand')}
               </strong>
-              <small className="mt-1.5 block text-[10px] tracking-wide text-gray-400">
+              <small className="mt-1.5 block text-xs text-gray-400">
                 {t('workspace.subtitle')}
               </small>
             </span>
           </NavLink>
-          <div className="mb-3 flex items-center justify-between px-2 text-[10px] text-gray-400">
+          <div className="mb-2 flex items-center justify-between px-2 text-xs text-gray-400">
             <span className={sidebarText}>{t('workspace.terminal')}</span>
             <button
               className="hidden size-7 place-items-center hover:bg-white/10 lg:grid"
@@ -182,11 +179,13 @@ export function MainLayout() {
               {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
             </button>
           </div>
-          <nav className="grid gap-1.5">
+          <nav className="grid gap-1">
             {navItems.map(({ path, label, icon: Icon }, index) => (
               <div key={path}>
                 {index === 4 ? (
-                  <div className={`mb-3 mt-5 px-3 text-[10px] text-gray-400 ${sidebarText}`}>
+                  <div
+                    className={`mb-3 mt-5 border-t border-white/10 px-3 pt-4 text-xs text-gray-400 ${sidebarText}`}
+                  >
                     {t('workspace.management')}
                   </div>
                 ) : null}
@@ -196,10 +195,10 @@ export function MainLayout() {
                   title={t(label)}
                   onClick={() => setMobileNavOpen(false)}
                   className={({ isActive }) =>
-                    `flex min-h-11 items-center gap-3 px-3 py-3 text-xs [&>svg]:shrink-0 ${isActive ? 'bg-brand font-bold text-[#191919] [clip-path:polygon(0_0,100%_0,100%_78%,94%_100%,0_100%)]' : 'text-gray-400 hover:bg-white/10 hover:text-white'}`
+                    `relative flex min-h-11 items-center gap-3 rounded-sm px-3 py-2.5 text-sm before:absolute before:inset-y-1.5 before:left-1 before:w-0.5 [&>svg]:shrink-0 ${isActive ? "bg-[#ededed] bg-[url('/ui/contours.svg')] bg-center font-bold text-[#292929] before:bg-[#292929]" : 'text-gray-300 hover:bg-white/10 hover:text-white'}`
                   }
                 >
-                  <Icon size={19} strokeWidth={1.7} />
+                  <Icon size={20} strokeWidth={2.3} />
                   <span className={sidebarText}>{t(label)}</span>
                   {path === '/about' && hasUpdate ? (
                     <i
@@ -254,8 +253,8 @@ export function MainLayout() {
           </div>
         </aside>
         <main className="flex min-w-0 flex-1 flex-col">
-          <header className="flex min-h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-bg-1 px-4 py-2.5 lg:px-8">
-            <div className="flex items-center gap-3 whitespace-nowrap text-[11px] text-fg-2">
+          <header className="flex min-h-14 shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-[#222] px-4 py-2.5 text-gray-200 [&_:focus-visible]:outline-brand lg:px-7">
+            <div className="flex items-center gap-3 whitespace-nowrap text-xs text-gray-400">
               <button
                 className="grid size-7 place-items-center sm:hidden"
                 aria-expanded={mobileNavOpen}
@@ -266,15 +265,15 @@ export function MainLayout() {
               </button>
               <span className="hidden sm:inline">{t('workspace.local')}</span>
               <ChevronRight size={13} className="hidden sm:block" />
-              <strong className="font-medium text-fg-1">{t(current.label)}</strong>
+              <strong className="font-medium text-gray-100">{t(current.label)}</strong>
             </div>
             <div className="flex min-w-0 items-center gap-3">
-              <label className="flex min-w-0 items-center gap-2 text-fg-1">
+              <label className="flex min-w-0 items-center gap-2 text-gray-200">
                 {accounts.length ? (
                   <>
                     <User size={15} className="hidden sm:block" />
                     <select
-                      className="max-w-36 border border-border bg-bg-1 px-2 py-1.5 text-[11px] sm:max-w-60"
+                      className="max-w-36 rounded-sm border border-white/20 bg-[#333] px-2 py-1.5 text-xs text-gray-100 sm:max-w-60"
                       aria-label={t('workspace.chooseAccount')}
                       value={activeUid ?? ''}
                       onChange={(event) => selectAccount(event.target.value)}
@@ -291,14 +290,14 @@ export function MainLayout() {
                     </select>
                   </>
                 ) : (
-                  <NavLink className="inline-flex items-center gap-2 text-[11px]" to="/account">
+                  <NavLink className="inline-flex items-center gap-2 text-xs" to="/account">
                     <UserPlus size={15} />
                     <span>{t('account.addAccount')}</span>
                   </NavLink>
                 )}
               </label>
               <button
-                className="grid size-8 shrink-0 place-items-center text-fg-1 hover:bg-bg-2"
+                className="grid size-8 shrink-0 place-items-center rounded-sm text-gray-300 hover:bg-white/10 hover:text-white"
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
                 aria-label={t('actions.toggleTheme')}
                 title={t('actions.toggleTheme')}
@@ -312,54 +311,64 @@ export function MainLayout() {
             className="min-h-0 flex-1 overflow-auto scroll-pt-6 [scrollbar-gutter:stable]"
           >
             <div
-              className="mx-auto max-w-[1600px] px-4 pt-6 focus:outline-none sm:px-6 lg:px-8 lg:pt-8"
+              className="mx-auto max-w-[1600px] px-4 pt-5 focus:outline-none sm:px-6 lg:px-7 lg:pt-7"
               id="workspace-content"
               tabIndex={-1}
             >
-              <div className="relative mb-6 flex items-center justify-between gap-5 border-b-4 border-fg-0 pb-6 after:absolute after:-bottom-1 after:left-0 after:h-1 after:w-34 after:bg-brand max-sm:items-start">
-                <div>
-                  <span className="flex items-center gap-2 text-[10px] font-medium text-fg-1 before:size-1.5 before:rotate-45 before:bg-fg-0">
-                    {t('app.title')}
-                  </span>
-                  <h1 className="my-2 flex items-center gap-3 text-3xl font-black leading-snug tracking-tight lg:text-4xl">
-                    {location.pathname === '/stats' ? t('workspace.overview') : t(current.label)}
-                    <span
-                      className="font-display font-normal text-fg-2 opacity-45"
-                      aria-hidden="true"
-                    >
-                      //
-                    </span>
-                  </h1>
-                  <p className="text-xs leading-relaxed text-fg-2 max-sm:max-w-55 max-sm:text-[10px]">
-                    {t(`workspace.${current.hint}`)}
-                  </p>
-                </div>
-                {['/stats', '/records'].includes(location.pathname) ? (
-                  <div className="flex gap-2.5 pt-6 max-lg:flex-col-reverse max-sm:pt-6">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="whitespace-nowrap max-sm:hidden"
-                      icon={<ArrowDownToLine size={15} />}
-                      onClick={() => {
-                        void navigate('/settings#data-management');
-                      }}
-                    >
-                      {t('workspace.transfer')}
-                    </Button>
-                    <Button
-                      variant="accent"
-                      size="sm"
-                      className="whitespace-nowrap"
-                      icon={<RefreshCw size={15} />}
-                      onClick={() => {
-                        void navigate('/sync');
-                      }}
-                    >
-                      {t('workspace.fetch')}
-                    </Button>
+              <div className="relative mb-6 overflow-hidden bg-[url('/ui/contours.svg')] bg-right-top bg-no-repeat pb-5">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-1 -top-5 select-none bg-[repeating-linear-gradient(120deg,var(--fg-2)_0_1px,transparent_1px_4px)] bg-clip-text font-display text-[100px] font-bold leading-none text-transparent opacity-10 max-sm:text-7xl"
+                >
+                  ENDFIELD
+                </span>
+                <div className="relative flex flex-wrap items-end justify-between gap-4 pb-5">
+                  <div className="min-w-0">
+                    <h1 className="mb-2 flex items-center gap-2 text-3xl font-black leading-tight tracking-tight lg:text-4xl">
+                      <span aria-hidden="true" className="font-display font-normal text-fg-2">
+                        [
+                      </span>
+                      {location.pathname === '/stats' ? t('workspace.overview') : t(current.label)}
+                      <span aria-hidden="true" className="font-display font-normal text-fg-2">
+                        ]
+                      </span>
+                    </h1>
+                    <p className="text-[13px] leading-relaxed text-fg-1">
+                      {t(`workspace.${current.hint}`)}
+                    </p>
                   </div>
-                ) : null}
+                  {['/stats', '/records'].includes(location.pathname) ? (
+                    <div className="flex shrink-0 gap-2.5">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="whitespace-nowrap max-sm:hidden"
+                        icon={<ArrowDownToLine size={15} />}
+                        onClick={() => {
+                          void navigate('/settings#data-management');
+                        }}
+                      >
+                        {t('workspace.transfer')}
+                      </Button>
+                      <Button
+                        variant="accent"
+                        size="sm"
+                        className="whitespace-nowrap"
+                        icon={<RefreshCw size={15} />}
+                        onClick={() => {
+                          void navigate('/sync');
+                        }}
+                      >
+                        {t('workspace.fetch')}
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+                <div aria-hidden="true" className="absolute inset-x-0 bottom-0 flex h-1.5">
+                  <span className="flex-1 bg-brand" />
+                  <span className="w-9 bg-[#eb41c3] sm:w-14" />
+                  <span className="w-6 bg-[#3edcbe] sm:w-9" />
+                </div>
               </div>
               <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
               <footer className="flex flex-wrap justify-between gap-3 py-6 text-[10px] text-fg-2">

@@ -3,7 +3,7 @@ import { twMerge } from 'tailwind-merge';
  * 输入框组件
  * 基于设计系统圆角规范（Design Tokens）
  *
- * 圆角: rounded-md (8px) - 与按钮保持一致
+ * 圆角: rounded-md - 与按钮保持一致
  */
 
 import type { InputHTMLAttributes, ReactNode } from 'react';
@@ -40,10 +40,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             ref={ref}
             className={twMerge(`
-              w-full rounded-md border bg-bg-2 px-4 py-2.5
-              text-fg-0 placeholder:text-fg-2/60
-              transition-all duration-200
-              focus:outline-none focus:ring-2 focus:ring-brand/50 focus:border-brand
+              w-full rounded-md border bg-bg-1 px-4 py-2.5
+              text-fg-0 placeholder:text-fg-2
+              transition-colors duration-150
+              focus:outline-none focus:ring-2 focus:ring-fg-2/30 focus:border-fg-1
               disabled:opacity-50 disabled:cursor-not-allowed
               ${icon ? 'pl-10' : ''}
               ${error ? 'border-red-500 focus:ring-red-500/50' : 'border-border'}

@@ -11,9 +11,10 @@ import {
   UserPlus,
 } from 'lucide-react';
 import type { UnifiedGachaRecord } from '../../../lib/storage';
-import { formatDateShort } from '../../../lib/dateUtils';
+import { formatDateShort, parseDate } from '../../../lib/dateUtils';
 import { CharacterAvatar, WeaponAvatar } from '../../components';
 import type { TimelineEntry } from './timeline';
+import { ArchiveMark } from '../../components/ArchiveMark';
 
 const rarityStyles: Record<number, { fill: string; stroke: string; text: string }> = {
   6: { fill: 'bg-[#d38b43]', stroke: 'stroke-[#d38b43]', text: 'text-[#b77d3b]' },
@@ -34,15 +35,18 @@ function SectionHeading({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4">
-      <div>
+    <div className="flex items-center justify-between gap-3 border-b border-border bg-panel-heading bg-[url('/ui/contours.svg')] bg-right bg-no-repeat px-4 py-3 sm:px-5">
+      <div className="min-w-0">
         <h2
           id={id}
-          className="flex items-center gap-2 text-sm font-bold leading-normal text-fg-0 before:h-3 before:w-0.5 before:bg-fg-0"
+          className="flex items-center gap-2 text-base font-bold leading-normal text-fg-0"
         >
+          <ArchiveMark className="size-5 shrink-0 text-fg-1" />
           {title}
         </h2>
-        {description ? <p className="mt-1.5 text-[10px] text-fg-2">{description}</p> : null}
+        {description ? (
+          <p className="mt-1 text-xs leading-relaxed text-fg-1">{description}</p>
+        ) : null}
       </div>
       {children}
     </div>
@@ -52,7 +56,7 @@ function RecordsLink({ to = '/records' }: { to?: string }) {
   const { t } = useTranslation();
   return (
     <Link
-      className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] text-fg-2 hover:text-fg-0 hover:underline hover:underline-offset-4"
+      className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-fg-2 hover:text-fg-0 hover:underline hover:underline-offset-4"
       to={to}
     >
       {t('workspace.allRecords')}
@@ -89,7 +93,7 @@ export function SixStarJourney({ entries }: { entries: TimelineEntry[] }) {
   const line = points.map((point) => `${point.x * 7},${point.y * 2}`).join(' ');
   return (
     <section
-      className="min-w-0 overflow-hidden border border-t-3 border-border border-t-fg-0 bg-bg-1 px-4 pt-5 sm:px-6"
+      className="min-w-0 overflow-hidden rounded-lg border border-border bg-bg-1"
       aria-labelledby="journey-title"
     >
       <SectionHeading
@@ -100,12 +104,12 @@ export function SixStarJourney({ entries }: { entries: TimelineEntry[] }) {
         <RecordsLink to="/records?rarity=6" />
       </SectionHeading>
       {visible.length ? (
-        <>
-          <div className="mt-5 text-[10px] text-fg-2">{t('workspace.interval')}</div>
+        <div className="px-4 sm:px-5">
+          <div className="mt-5 text-xs text-fg-2">{t('workspace.interval')}</div>
           <div className="relative mt-2.5 h-52 pb-8 pl-5 2xl:h-60">
             <div className="relative h-full">
               <div
-                className="absolute -left-5 bottom-[18%] top-[22%] flex flex-col justify-between text-[9px] text-fg-2"
+                className="absolute -left-5 bottom-[18%] top-[22%] flex flex-col justify-between text-xs text-fg-2"
                 aria-hidden="true"
               >
                 {[maximum, maximum / 2, 0].map((value) => (
@@ -145,28 +149,40 @@ export function SixStarJourney({ entries }: { entries: TimelineEntry[] }) {
                   <span className="absolute bottom-[calc(100%+5px)] whitespace-nowrap font-display text-lg font-medium text-fg-0 max-sm:text-base">
                     {entry.pulls ?? t('workspace.free')}
                     {entry.pulls !== null ? (
-                      <small className="ml-1 font-sans text-[9px] font-normal text-fg-2">
+                      <small className="ml-1 font-sans text-xs font-normal text-fg-2">
                         {t('stats.pulls')}
                       </small>
                     ) : null}
                   </span>
                   <RecordAvatar record={entry.record} />
-                  <span className="absolute top-[calc(100%+5px)] max-w-20 truncate text-[10px] text-fg-1 max-sm:max-w-13 max-sm:text-[8px]">
+                  <span className="absolute top-[calc(100%+5px)] max-w-20 truncate text-xs text-fg-1 max-sm:max-w-13 max-sm:text-xs">
                     {entry.record.itemName}
                   </span>
                 </Link>
               ))}
             </div>
-            <div className="absolute bottom-1.5 left-5 right-0 flex justify-around text-[9px] text-fg-2 max-sm:text-[8px]">
+            <div className="absolute bottom-1.5 left-5 right-0 flex text-xs text-fg-2">
               {visible.map(({ record }) => (
-                <span key={record.recordUid}>{formatDateShort(record.gachaTs)}</span>
+                <span
+                  key={record.recordUid}
+                  className="min-w-0 flex-1 text-center"
+                  title={formatDateShort(record.gachaTs)}
+                >
+                  <span className="hidden sm:inline">{formatDateShort(record.gachaTs)}</span>
+                  <span className="sm:hidden">
+                    {parseDate(record.gachaTs)?.toLocaleDateString(undefined, {
+                      month: '2-digit',
+                      day: '2-digit',
+                    }) ?? '-'}
+                  </span>
+                </span>
               ))}
             </div>
           </div>
-          <p className="border-t border-border py-3 text-[9px] leading-relaxed text-fg-2">
+          <p className="border-t border-border py-3 text-xs leading-relaxed text-fg-2">
             {t('workspace.journeyNote')}
           </p>
-        </>
+        </div>
       ) : (
         <div className="py-16 text-center text-fg-2">
           <Star size={30} className="mx-auto mb-4" />
@@ -184,13 +200,13 @@ export function RarityDistribution({ records }: { records: UnifiedGachaRecord[] 
   }));
   let offset = 0;
   return (
-    <section className="min-w-0 border border-border bg-bg-1 p-5">
+    <section className="min-w-0 overflow-hidden rounded-lg border border-border bg-bg-1">
       <SectionHeading title={t('stats.rarityDist')}>
-        <span className="text-[10px] text-fg-2">
+        <span className="text-xs text-fg-2">
           {records.length} {t('stats.pulls')}
         </span>
       </SectionHeading>
-      <div className="pt-3 max-sm:flex max-sm:items-center max-sm:gap-6">
+      <div className="p-5 max-sm:flex max-sm:items-center max-sm:gap-6">
         <div className="relative mx-auto mb-4 size-32 shrink-0 max-sm:m-0 max-sm:size-28 2xl:size-36">
           <svg
             className="size-full"
@@ -230,20 +246,20 @@ export function RarityDistribution({ records }: { records: UnifiedGachaRecord[] 
             <strong className="font-display text-2xl font-semibold text-fg-0">
               {records.length}
             </strong>
-            <small className="mt-1 text-[9px] text-fg-2">{t('stats.totalPulls')}</small>
+            <small className="mt-1 text-xs text-fg-2">{t('stats.totalPulls')}</small>
           </span>
         </div>
         <div className="grid flex-1 gap-3">
           {counts
             .filter((item) => item.rarity !== 3 || item.count > 0)
             .map(({ rarity, count }) => (
-              <div className="flex items-center gap-3 text-[11px]" key={rarity}>
+              <div className="flex items-center gap-3 text-xs" key={rarity}>
                 <span className="flex flex-1 items-center gap-2 text-fg-1">
                   <i className={`size-1.5 ${rarityStyles[rarity]?.fill ?? 'bg-fg-2'}`} />
                   {rarity}★
                 </span>
                 <strong className="font-medium text-fg-0">{count}</strong>
-                <small className="min-w-11 text-right text-[10px] text-fg-2">
+                <small className="min-w-11 text-right text-xs text-fg-2">
                   {records.length ? ((count / records.length) * 100).toFixed(1) : '0.0'}%
                 </small>
               </div>
@@ -256,14 +272,12 @@ export function RarityDistribution({ records }: { records: UnifiedGachaRecord[] 
 export function RecentRecords({ records }: { records: UnifiedGachaRecord[] }) {
   const { t } = useTranslation();
   return (
-    <section className="min-w-0 border border-border bg-bg-1">
-      <div className="px-5 py-5">
-        <SectionHeading title={t('workspace.recent')} description={t('workspace.recentHint')}>
-          <RecordsLink />
-        </SectionHeading>
-      </div>
+    <section className="min-w-0 overflow-hidden rounded-lg border border-border bg-bg-1">
+      <SectionHeading title={t('workspace.recent')} description={t('workspace.recentHint')}>
+        <RecordsLink />
+      </SectionHeading>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse whitespace-nowrap text-left text-[11px] [&_th]:border-y [&_th]:border-border [&_th]:bg-bg-2 [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-[10px] [&_th]:font-normal [&_th]:text-fg-2 [&_td]:border-b [&_td]:border-border [&_td]:px-3 [&_td]:py-2.5 [&_td]:text-fg-1 [&_tr:last-child_td]:border-0 [&_:is(th,td):first-child]:pl-5 max-xl:[&_:is(th,td):last-child]:hidden">
+        <table className="w-full border-collapse whitespace-nowrap text-left text-xs [&_th]:border-y [&_th]:border-border [&_th]:bg-bg-2 [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-xs [&_th]:font-normal [&_th]:text-fg-2 [&_td]:border-b [&_td]:border-border [&_td]:px-3 [&_td]:py-2.5 [&_td]:text-fg-1 [&_tr:last-child_td]:border-0 [&_:is(th,td):first-child]:pl-5 max-xl:[&_:is(th,td):last-child]:hidden">
           <thead>
             <tr>
               <th>{t('records.colName')}</th>
@@ -295,7 +309,7 @@ export function RecentRecords({ records }: { records: UnifiedGachaRecord[] }) {
                 <td className="max-w-40 truncate max-sm:max-w-24" title={record.poolName}>
                   {record.poolName}
                 </td>
-                <td className="text-[10px] text-fg-2">{formatDateShort(record.gachaTs)}</td>
+                <td className="text-xs text-fg-2">{formatDateShort(record.gachaTs)}</td>
               </tr>
             ))}
           </tbody>
@@ -307,11 +321,10 @@ export function RecentRecords({ records }: { records: UnifiedGachaRecord[] }) {
 export function ArchiveEmpty({ hasAccount }: { hasAccount: boolean }) {
   const { t } = useTranslation();
   return (
-    <section className="border border-border bg-bg-1 px-6 pb-8 pt-14 text-center max-sm:px-4 max-sm:pt-9">
-      <div className="relative mx-auto mb-6 grid size-22 place-items-center border border-border bg-bg-2 after:absolute after:bottom-3 after:right-3 after:h-1 after:w-5 after:bg-brand">
-        <Database size={43} strokeWidth={1.2} />
+    <section className="overflow-hidden rounded-lg border border-border bg-bg-1 px-6 pb-8 pt-10 text-center max-sm:px-4 max-sm:pt-8">
+      <div className="relative mx-auto mb-5 grid size-20 place-items-center rounded-sm border border-border bg-panel-heading bg-[url('/ui/contours.svg')] after:absolute after:bottom-3 after:right-3 after:h-1 after:w-5 after:bg-brand">
+        <Database size={36} strokeWidth={1.7} />
       </div>
-      <span className="mb-2.5 block text-[11px] text-fg-2">Endfield Gacha Helper</span>
       <h2 className="text-2xl font-extrabold">
         {t(hasAccount ? 'workspace.emptyData' : 'workspace.gettingStarted')}
       </h2>
@@ -333,7 +346,7 @@ export function ArchiveEmpty({ hasAccount }: { hasAccount: boolean }) {
           {t('workspace.transfer')}
         </Link>
       </div>
-      <ol className="mx-auto mt-12 grid max-w-190 list-none grid-cols-3 gap-5 border-t border-border pt-8 text-[11px] text-fg-2 [&>li]:flex [&>li]:items-center [&>li]:justify-center [&>li]:gap-3 [&_svg]:shrink-0 max-sm:mt-9 max-sm:gap-2 max-sm:text-[9px] max-sm:[&>li]:flex-col">
+      <ol className="mx-auto mt-12 grid max-w-190 list-none grid-cols-3 gap-5 border-t border-border pt-8 text-xs text-fg-2 [&>li]:flex [&>li]:items-center [&>li]:justify-center [&>li]:gap-3 [&_svg]:shrink-0 max-sm:mt-9 max-sm:gap-2 max-sm:text-xs max-sm:[&>li]:flex-col">
         <li>
           <UserPlus size={20} />
           <span>{t('workspace.firstStep')}</span>
@@ -354,17 +367,18 @@ export function ArchiveEmpty({ hasAccount }: { hasAccount: boolean }) {
 export function PitySpotlight({ count, onDetails }: { count: number; onDetails: () => void }) {
   const { t } = useTranslation();
   return (
-    <aside className="relative overflow-hidden border-t-3 border-brand bg-[#292929] p-6 text-gray-200 after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:bg-[repeating-linear-gradient(120deg,#484848_0_3px,transparent_3px_7px)] [&_:focus-visible]:outline-brand">
-      <div className="flex items-center gap-2 text-[11px] text-gray-400 before:size-1.5 before:bg-brand">
+    <aside className="relative overflow-hidden rounded-lg border border-[#444] bg-[#292929] bg-[url('/ui/contours.svg')] bg-right-top bg-no-repeat p-5 text-gray-200 [&_:focus-visible]:outline-brand">
+      <div className="flex items-center gap-2 border-b border-white/15 pb-3 text-xs text-gray-300">
+        <ArchiveMark className="size-5 text-brand" />
         {t('workspace.trackedPool')}
       </div>
-      <h2 className="mb-2 mt-6 text-xl font-bold text-white">{t('stats.ui.sharedPityTitle')}</h2>
-      <p className="text-[11px] leading-relaxed text-gray-400">{t('workspace.sharedHint')}</p>
-      <div className="mt-7 flex items-baseline justify-between gap-4 text-[11px] text-gray-400">
+      <h2 className="mb-2 mt-5 text-xl font-bold text-white">{t('stats.ui.sharedPityTitle')}</h2>
+      <p className="text-xs leading-relaxed text-gray-400">{t('workspace.sharedHint')}</p>
+      <div className="mt-7 flex items-baseline justify-between gap-4 text-xs text-gray-400">
         <span>{t('workspace.sharedPity')}</span>
         <strong className="font-display text-4xl font-medium text-brand">
           {count}
-          <small className="ml-1.5 font-sans text-[10px] text-gray-400">{t('stats.pulls')}</small>
+          <small className="ml-1.5 font-sans text-xs text-gray-400">{t('stats.pulls')}</small>
         </strong>
       </div>
       <div className="mt-3 h-1.5 overflow-hidden bg-[#555]">
@@ -373,9 +387,9 @@ export function PitySpotlight({ count, onDetails }: { count: number; onDetails: 
           style={{ width: `${Math.min((count / 80) * 100, 100)}%` }}
         />
       </div>
-      <div className="mt-2 text-right text-[10px] text-gray-400">{t('workspace.pityMax')}</div>
+      <div className="mt-2 text-right text-xs text-gray-400">{t('workspace.pityMax')}</div>
       <button
-        className="mt-6 flex w-full items-center justify-between border-t border-white/20 pt-4 text-[11px] text-gray-300 hover:text-brand"
+        className="mt-6 flex w-full items-center justify-between border-t border-white/20 pt-4 text-xs text-gray-300 hover:text-brand"
         onClick={onDetails}
       >
         {t('workspace.poolDetails')}

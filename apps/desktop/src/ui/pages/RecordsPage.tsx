@@ -287,6 +287,7 @@ export function RecordsPage() {
                   setPage(1);
                 }}
                 icon={<Search size={18} />}
+                className="rounded-full bg-bg-1"
               />
             </div>
 
@@ -299,7 +300,7 @@ export function RecordsPage() {
                   setPoolFilter(e.target.value as PoolFilter);
                   setPage(1);
                 }}
-                className="appearance-none bg-bg-2 border border-border rounded-md px-4 py-2.5 pr-10 text-sm text-fg-0 focus:outline-none focus:ring-2 focus:ring-brand/50"
+                className="appearance-none bg-bg-1 border border-border rounded-full px-4 py-2.5 pr-10 text-sm text-fg-0 focus:outline-none focus:ring-2 focus:ring-fg-2/40"
               >
                 {POOL_FILTERS.map((f) => (
                   <option key={f.value} value={f.value}>
@@ -326,7 +327,7 @@ export function RecordsPage() {
                   setDateFilter(e.target.value as DateFilter);
                   setPage(1);
                 }}
-                className="appearance-none bg-bg-2 border border-border rounded-md pl-9 pr-10 px-4 py-2.5 text-sm text-fg-0 focus:outline-none focus:ring-2 focus:ring-brand/50"
+                className="appearance-none bg-bg-1 border border-border rounded-full pl-9 pr-10 px-4 py-2.5 text-sm text-fg-0 focus:outline-none focus:ring-2 focus:ring-fg-2/40"
               >
                 {DATE_FILTERS.map((f) => (
                   <option key={f.value} value={f.value}>
@@ -349,7 +350,7 @@ export function RecordsPage() {
                   setRarityFilter(Number(e.target.value));
                   setPage(1);
                 }}
-                className="appearance-none bg-bg-2 border border-border rounded-md px-4 py-2.5 pr-10 text-sm text-fg-0 focus:outline-none focus:ring-2 focus:ring-brand/50"
+                className="appearance-none bg-bg-1 border border-border rounded-full px-4 py-2.5 pr-10 text-sm text-fg-0 focus:outline-none focus:ring-2 focus:ring-fg-2/40"
               >
                 {RARITY_FILTERS.map((f) => (
                   <option key={f.value} value={f.value}>
@@ -380,7 +381,7 @@ export function RecordsPage() {
                 <History size={20} />
               </div>
               <div>
-                <h2 className="text-sm font-bold">{t('records.title')}</h2>
+                <h2 className="text-base font-bold">{t('records.title')}</h2>
                 <p className="text-sm text-fg-1">
                   {activeAccount.roles[0]?.nickName} · {activeAccount.channelName}
                 </p>
@@ -445,7 +446,7 @@ export function RecordsPage() {
                           setPageSize(nextSize);
                           setPage(Math.max(1, Math.min(nextTotalPages, nextPage)));
                         }}
-                        className="appearance-none bg-bg-2 border border-border rounded-md px-3 py-1.5 pr-8 text-sm text-fg-0 focus:outline-none focus:ring-2 focus:ring-brand/50"
+                        className="appearance-none bg-bg-1 border border-border rounded-full px-3 py-1.5 pr-8 text-sm text-fg-0 focus:outline-none focus:ring-2 focus:ring-fg-2/40"
                       >
                         {PAGE_SIZE_OPTIONS.map((n) => (
                           <option key={n} value={n}>

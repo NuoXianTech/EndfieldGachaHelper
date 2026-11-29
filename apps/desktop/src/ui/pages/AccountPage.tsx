@@ -79,79 +79,13 @@ function ProviderSwitch({
       onClick={onToggle}
       aria-pressed={isGryphline}
       title={isGryphline ? '切换至鹰角网络（国服）' : '切换至 GRYPHLINE（国际服）'}
-      className={`
-          group inline-flex items-center gap-2
-          rounded-full
-          px-2.5 py-1.5
-          backdrop-blur-sm
-          transition-all duration-200
-          hover:shadow-lg hover:scale-[1.01]
-          focus:outline-none focus:ring-2
-          active:scale-[0.98]
-          ${
-            isGryphline
-              ? 'bg-sky-500/20 hover:bg-sky-500/30 dark:bg-sky-400/25 dark:hover:bg-sky-400/35 border-[1.5px] border-sky-400/45 hover:border-sky-400/65 focus:ring-sky-400/50 shadow-md shadow-sky-500/15'
-              : 'bg-yellow-500/20 hover:bg-yellow-500/30 dark:bg-yellow-400/25 dark:hover:bg-yellow-400/35 border-[1.5px] border-yellow-500/45 hover:border-yellow-500/65 focus:ring-yellow-500/50 shadow-md shadow-yellow-500/15'
-          }
-          ${className}
-        `}
+      className={`inline-flex items-center gap-2 rounded-full border border-border bg-bg-1 px-3 py-2 text-xs font-semibold text-fg-0 transition-colors hover:bg-bg-3 ${className}`}
     >
-      {/* 服务器图标 */}
-      <Server
-        size={14}
-        className={`
-            shrink-0 transition-all duration-200 group-hover:scale-110
-            ${isGryphline ? 'text-sky-400 dark:text-sky-300' : 'text-yellow-500 dark:text-yellow-400'}
-          `}
-      />
-
-      <span
-        className={`
-            text-xs font-bold whitespace-nowrap select-none
-            transition-colors duration-200
-            ${
-              isGryphline
-                ? 'text-sky-500 dark:text-sky-300'
-                : 'text-yellow-600 dark:text-yellow-400'
-            }
-          `}
-      >
-        {providerName}
-      </span>
-
-      <span
-        className={`
-            relative inline-flex h-5 w-9 items-center rounded-full
-            shadow-inner
-            transition-colors duration-250 ease-out
-            ${
-              isGryphline
-                ? 'bg-sky-500/35 dark:bg-sky-400/30'
-                : 'bg-yellow-500/35 dark:bg-yellow-400/30'
-            }
-          `}
-      >
-        {/* 高光层 */}
+      <Server size={14} />
+      <span>{providerName}</span>
+      <span className="relative h-4 w-7 rounded-sm bg-[#333]" aria-hidden="true">
         <span
-          className={`
-              pointer-events-none absolute inset-0 rounded-full
-              bg-gradient-to-b from-white/25 to-transparent
-              opacity-80 group-hover:opacity-100
-              transition-opacity duration-200
-            `}
-        />
-        {/* 滑动圆点 */}
-        <span
-          className={`
-              absolute left-0.5 top-0.5 h-4 w-4 rounded-full shadow-lg
-              transition-all duration-250 ease-out
-              group-active:scale-95
-              ${
-                isGryphline
-                  ? 'translate-x-4 bg-sky-400 dark:bg-sky-300 shadow-[0_0_10px_rgba(56,189,248,0.45)]'
-                  : 'translate-x-0 bg-yellow-500 dark:bg-yellow-400 shadow-[0_0_10px_rgba(234,179,8,0.45)]'
-              }
-            `}
+          className={`absolute left-0.5 top-0.5 size-3 rounded-xs bg-brand transition-transform ${isGryphline ? 'translate-x-3' : ''}`}
         />
       </span>
     </button>
@@ -245,11 +179,11 @@ export function AccountPage() {
       <Card>
         <CardHeader accent>
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-md bg-brand/20 flex items-center justify-center border border-brand/30">
-              <UserPlus size={24} className="text-brand-ink" />
+            <div className="grid size-9 shrink-0 place-items-center rounded-sm border border-border bg-bg-1/60">
+              <UserPlus size={24} className="text-fg-1" />
             </div>
             <div>
-              <h2 className="text-xl font-bold">{t('account.addTitle')}</h2>
+              <h2 className="text-base font-bold">{t('account.addTitle')}</h2>
               <p className="text-sm text-fg-1 mt-0.5">{t('account.addDesc', { providerName })}</p>
             </div>
           </div>
@@ -326,7 +260,7 @@ export function AccountPage() {
         <div className="p-6 space-y-6 bg-bg-1">
           <div className="flex items-start justify-between gap-3">
             <div className="font-semibold text-fg-0 flex items-center gap-2.5">
-              <Info size={18} className="text-brand-ink" />
+              <Info size={18} className="text-fg-1" />
               {t('account.howToGetToken')}
             </div>
             <div className="flex items-center gap-2">
@@ -361,7 +295,7 @@ export function AccountPage() {
             <div className="space-y-4">
               <div className="flex gap-4 group">
                 <div className="flex flex-col items-center">
-                  <div className="w-8 h-8 rounded-md bg-brand/20 text-brand-ink flex items-center justify-center text-sm font-bold border border-brand/30 group-hover:bg-brand/30 transition-colors">
+                  <div className="size-8 shrink-0 rounded-sm bg-panel-heading text-fg-0 flex items-center justify-center text-sm font-bold border border-border">
                     1
                   </div>
                   <div className="w-0.5 h-full bg-border mt-2" />
@@ -378,7 +312,7 @@ export function AccountPage() {
 
               <div className="flex gap-4 group">
                 <div className="flex flex-col items-center">
-                  <div className="w-8 h-8 rounded-md bg-brand/20 text-brand-ink flex items-center justify-center text-sm font-bold border border-brand/30 group-hover:bg-brand/30 transition-colors">
+                  <div className="size-8 shrink-0 rounded-sm bg-panel-heading text-fg-0 flex items-center justify-center text-sm font-bold border border-border">
                     2
                   </div>
                   <div className="w-0.5 h-full bg-border mt-2" />
@@ -391,7 +325,7 @@ export function AccountPage() {
 
               <div className="flex gap-4 group">
                 <div className="flex flex-col items-center">
-                  <div className="w-8 h-8 rounded-md bg-brand/20 text-brand-ink flex items-center justify-center text-sm font-bold border border-brand/30 group-hover:bg-brand/30 transition-colors">
+                  <div className="size-8 shrink-0 rounded-sm bg-panel-heading text-fg-0 flex items-center justify-center text-sm font-bold border border-border">
                     3
                   </div>
                 </div>
@@ -400,7 +334,7 @@ export function AccountPage() {
                   <div className="text-sm text-fg-1 leading-relaxed">{t('account.step3')}</div>
                   <div className="mt-3 p-3 rounded-md bg-bg-1 border border-border font-mono text-xs text-fg-2 overflow-x-auto">
                     <span className="text-fg-2/60">{'{'}</span>
-                    <span className="text-blue-700 dark:text-blue-400">"content"</span>
+                    <span className="text-fg-1">"content"</span>
                     <span className="text-fg-2/60">: </span>
                     <span className="text-green-700 dark:text-green-400">
                       "{t('account.tokenExample')}"
@@ -443,20 +377,20 @@ export function AccountPage() {
                 onClick={() => {
                   void openExternal(providerMeta(provider).tokenApiUrl);
                 }}
-                className="group flex-1 min-w-[180px] flex items-center gap-3 px-4 py-3.5 rounded-md bg-brand/10 border border-brand/30 text-brand-ink hover:bg-brand/20 hover:border-brand/50 transition-all cursor-pointer"
+                className="group flex-1 min-w-[180px] flex items-center gap-3 px-4 py-3.5 rounded-md bg-brand/10 border border-brand/30 text-fg-1 hover:bg-brand/20 hover:border-brand/50 transition-all cursor-pointer"
               >
                 <div className="w-10 h-10 rounded-md bg-brand/20 flex items-center justify-center group-hover:bg-brand/30 transition-colors">
-                  <Key size={20} className="text-brand-ink" />
+                  <Key size={20} className="text-fg-1" />
                 </div>
                 <div className="flex-1 text-left">
                   <div className="font-medium text-sm">{t('account.openTokenApi')}</div>
-                  <div className="text-xs text-brand-ink/70 mt-0.5">
+                  <div className="text-xs text-fg-1/70 mt-0.5">
                     {providerMeta(provider).tokenApiUrl}
                   </div>
                 </div>
                 <ArrowRight
                   size={16}
-                  className="text-brand-ink/50 group-hover:text-brand group-hover:translate-x-0.5 transition-all"
+                  className="text-fg-1/50 group-hover:text-brand group-hover:translate-x-0.5 transition-all"
                 />
               </button>
             </div>
@@ -478,11 +412,11 @@ export function AccountPage() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-md bg-blue-500/20 flex items-center justify-center border border-blue-500/30">
-                <User size={24} className="text-blue-700 dark:text-blue-400" />
+              <div className="grid size-9 shrink-0 place-items-center rounded-sm border border-border bg-bg-1/60">
+                <User size={24} className="text-fg-1" />
               </div>
               <div>
-                <h2 className="text-xl font-semibold">{t('account.listTitle')}</h2>
+                <h2 className="text-base font-semibold">{t('account.listTitle')}</h2>
                 <p className="text-sm text-fg-1 mt-0.5">
                   {t('account.listCount', { count: accounts.length })}
                 </p>
@@ -518,7 +452,7 @@ export function AccountPage() {
                     group flex items-center gap-4 p-4 rounded-md border transition-all cursor-pointer
                     ${
                       activeUid === account.uid
-                        ? 'border-yellow-400/50 bg-gradient-to-br from-yellow-500/8 to-yellow-600/5 shadow-lg shadow-yellow-500/10'
+                        ? 'border-fg-1 border-l-4 bg-bg-2'
                         : 'border-border bg-bg-2 hover:border-fg-2/30 hover:bg-bg-2/80'
                     }
                   `}
@@ -529,10 +463,10 @@ export function AccountPage() {
                   {/* 头像 */}
                   <div
                     className={`
-                    w-14 h-14 rounded-md flex items-center justify-center text-xl font-bold transition-all
+                    w-14 h-14 rounded-md flex items-center justify-center text-base font-bold transition-all
                     ${
                       activeUid === account.uid
-                        ? 'bg-gradient-to-br from-yellow-400 to-yellow-500 text-black shadow-[0_0_20px_rgba(250,204,21,0.4),0_0_40px_rgba(250,204,21,0.15)] ring-2 ring-yellow-400/30'
+                        ? 'bg-fg-0 text-bg-1'
                         : 'bg-fg-2/10 text-fg-1 group-hover:bg-fg-2/20'
                     }
                   `}
@@ -548,7 +482,7 @@ export function AccountPage() {
                           `${t('account.uidPrefix')}${account.roles[0]?.roleId || parseAccountKey(account.uid)?.roleId || account.uid}`}
                       </span>
                       {activeUid === account.uid && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand/20 text-xs text-brand-ink font-medium">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-fg-0 text-xs text-bg-1 font-medium">
                           <Check size={12} />
                           {t('account.current')}
                         </span>

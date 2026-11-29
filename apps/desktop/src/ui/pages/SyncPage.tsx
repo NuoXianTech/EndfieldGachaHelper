@@ -76,11 +76,11 @@ export function SyncPage() {
       <Card>
         <CardHeader accent>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center">
+            <div className="size-9 shrink-0 rounded-sm border border-border bg-bg-1/60 flex items-center justify-center">
               <RefreshCw size={20} className="text-brand-ink" />
             </div>
             <div>
-              <h2 className="text-lg font-bold">{t('sync.title')}</h2>
+              <h2 className="text-base font-bold">{t('sync.title')}</h2>
               <p className="text-sm text-fg-1">{t('sync.desc')}</p>
             </div>
           </div>
@@ -89,7 +89,7 @@ export function SyncPage() {
           {/* 当前账号 */}
           {activeAccount ? (
             <div className="flex items-center gap-3 p-4 rounded-md bg-bg-2 mb-4">
-              <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center text-brand-ink font-bold">
+              <div className="size-9 shrink-0 rounded-sm border border-border bg-bg-1/60 flex items-center justify-center text-brand-ink font-bold">
                 {activeAccount.roles[0]?.nickName?.charAt(0) || 'U'}
               </div>
               <div className="flex-1">
@@ -279,11 +279,11 @@ export function SyncPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center">
+            <div className="size-9 shrink-0 rounded-sm border border-border bg-bg-1/60 flex items-center justify-center">
               <Database size={20} className="text-purple-700 dark:text-purple-400" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold">{t('sync.localData')}</h2>
+              <h2 className="text-base font-semibold">{t('sync.localData')}</h2>
               <p className="text-sm text-fg-1">{t('sync.localDataDesc')}</p>
             </div>
           </div>

@@ -3,7 +3,7 @@ import { useDialogLayer } from '../lib/useDialogLayer';
  * 模态框组件
  * 基于设计系统圆角规范（Design Tokens）
  *
- * 圆角: rounded-lg (12px) - 与卡片保持一致
+ * 圆角: rounded-lg - 与卡片保持一致
  */
 
 import { useRef, useMemo } from 'react';
@@ -80,7 +80,7 @@ export function Modal({
           style={{ willChange: 'transform, opacity' }}
         >
           {title ? (
-            <div className="px-6 py-4 border-b border-border bg-bg-3/40">
+            <div className="px-6 py-4 border-b border-border bg-panel-heading bg-[url('/ui/contours.svg')] bg-right bg-no-repeat">
               <div className="text-lg font-semibold text-fg-0">{title}</div>
             </div>
           ) : null}

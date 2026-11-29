@@ -446,14 +446,14 @@ export function StatsPage() {
     <div className="grid gap-5 sm:gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div
-          className="flex border-b border-border max-sm:w-full"
+          className="flex gap-1 rounded-md bg-bg-2 p-1 max-sm:w-full"
           role="group"
           aria-label={t('stats.filterBy')}
         >
           {(['all', 'character', 'weapon'] as const).map((category) => (
             <button
               key={category}
-              className="flex items-center gap-2 border-b-3 border-transparent px-5 py-2.5 text-xs text-fg-2 aria-pressed:border-fg-0 aria-pressed:bg-bg-3 aria-pressed:font-bold aria-pressed:text-fg-0 max-sm:flex-1 max-sm:justify-center max-sm:px-2.5"
+              className="flex items-center gap-2 rounded-sm border-l-3 border-transparent px-5 py-2 text-sm text-fg-1 hover:bg-bg-3 aria-pressed:border-fg-0 aria-pressed:bg-bg-1 aria-pressed:font-bold aria-pressed:text-fg-0 max-sm:flex-1 max-sm:justify-center max-sm:px-2.5"
               aria-pressed={categoryFilter === category}
               onClick={() => setCategoryFilter(category)}
             >
@@ -474,7 +474,7 @@ export function StatsPage() {
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-fg-1 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5 [&>span]:tabular-nums [&>span:first-child]:text-fg-2 [&_img]:size-5 [&_img]:object-contain">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-fg-1 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5 [&>span]:tabular-nums [&>span:first-child]:text-fg-2 [&_img]:size-5 [&_img]:object-contain">
           <span>{t('stats.ui.cumulativeConsume')}</span>
           {categoryFilter !== 'weapon' ? (
             <span>
@@ -491,7 +491,7 @@ export function StatsPage() {
           <HelpTooltip text={t('stats.ui.calcMayDifferHint')} />
         </div>
       </div>
-      <div className="grid grid-cols-2 border border-border bg-bg-1 lg:grid-cols-4">
+      <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-bg-1 md:grid-cols-4">
         <StatCard
           icon={<Hash size={18} />}
           iconBg=""
@@ -591,11 +591,11 @@ export function StatsPage() {
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="hidden size-10 items-center justify-center bg-bg-2 text-fg-1 sm:flex">
-                <BarChart3 size={20} className="text-blue-700 dark:text-blue-400" />
+                <BarChart3 size={20} className="text-fg-1" />
               </div>
               <div>
-                <h2 className="text-sm font-bold">{t('workspace.pools')}</h2>
-                <p className="mt-1 text-[11px] text-fg-2">{t('workspace.poolsHint')}</p>
+                <h2 className="text-base font-bold">{t('workspace.pools')}</h2>
+                <p className="mt-1 text-xs text-fg-2">{t('workspace.poolsHint')}</p>
               </div>
             </div>
 
@@ -635,7 +635,7 @@ export function StatsPage() {
           {/* 卡池详情 */}
           <div className="min-h-56 min-w-0">
             {selectedGroups.length > 0 ? (
-              <div className="mb-4 flex justify-end [&_label]:flex [&_label]:items-center [&_label]:gap-3 [&_label]:text-[11px] [&_label]:text-fg-2 [&_select]:min-w-0 [&_select]:max-w-full [&_select]:border [&_select]:border-border [&_select]:bg-bg-1 [&_select]:px-3 [&_select]:py-2 [&_select]:text-fg-0">
+              <div className="mb-4 flex justify-end [&_label]:flex [&_label]:items-center [&_label]:gap-3 [&_label]:text-xs [&_label]:text-fg-2 [&_select]:min-w-0 [&_select]:max-w-full [&_select]:rounded-full [&_select]:border [&_select]:border-border [&_select]:bg-bg-1 [&_select]:px-3 [&_select]:py-2 [&_select]:text-fg-0">
                 <label>
                   <span>{t('workspace.choosePool')}</span>
                   <select

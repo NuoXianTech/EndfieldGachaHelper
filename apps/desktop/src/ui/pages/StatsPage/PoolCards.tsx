@@ -62,7 +62,7 @@ export function FiveStarSwitch({
       onClick={onToggle}
       aria-pressed={value}
       title={t(value ? 'stats.ui.fiveStarSwitchOnTitle' : 'stats.ui.fiveStarSwitchOffTitle')}
-      className={`group inline-flex items-center gap-2 whitespace-nowrap border border-border px-2.5 py-2 text-[11px] text-fg-1 ${className ?? ''}`}
+      className={`group inline-flex items-center gap-2 whitespace-nowrap border border-border rounded-sm px-2.5 py-2 text-xs text-fg-1 ${className ?? ''}`}
     >
       <Sparkles size={14} />
       <span>{t('stats.ui.fiveStarSwitch')}</span>
@@ -92,7 +92,7 @@ export function SharedSpecialPityCard({ pityStatus }: { pityStatus: PityStatus }
           <span className="font-medium text-fg-0">{t('stats.ui.sharedPityTitle')}</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-purple-500">
+          <span className="text-sm font-semibold text-fg-0">
             {t('stats.ui.currentPityLabel', { count: pityStatus.pityTo6Star })}
           </span>
           <ChevronDown

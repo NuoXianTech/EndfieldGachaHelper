@@ -22,15 +22,15 @@ export function StatCard({
   subValue?: string;
 }) {
   return (
-    <div className="min-w-0 p-4 sm:p-5 lg:px-6 [&:nth-child(even)]:border-l [&:nth-child(n+3)]:border-t [&:nth-child(n+3)]:border-border [&:nth-child(even)]:border-border lg:[&:nth-child(n+3)]:border-t-0 lg:[&:not(:first-child)]:border-l lg:[&:not(:first-child)]:border-border">
-      <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
+    <div className="min-w-0 p-4 sm:p-5 lg:px-6 [&:nth-child(even)]:border-l [&:nth-child(n+3)]:border-t [&:nth-child(n+3)]:border-border [&:nth-child(even)]:border-border md:[&:nth-child(n+3)]:border-t-0 md:[&:not(:first-child)]:border-l md:[&:not(:first-child)]:border-border">
+      <div className="flex items-center justify-between gap-2 text-[13px] font-medium text-fg-1">
         {label}
         <span className={iconColor}>{icon}</span>
       </div>
       <div className="my-1 font-display text-4xl font-semibold leading-snug tracking-tight text-fg-0 tabular-nums 2xl:text-[42px]">
         {value}
       </div>
-      {subValue ? <p className="text-[10px] leading-relaxed text-fg-2">{subValue}</p> : null}
+      {subValue ? <p className="text-xs leading-relaxed text-fg-2">{subValue}</p> : null}
     </div>
   );
 }
@@ -143,8 +143,8 @@ export function PoolSummaryTile({
   accentClassName: string;
 }) {
   return (
-    <div className="border border-border bg-bg-1 p-4">
-      <div className="flex items-start justify-between gap-3">
+    <div className="overflow-hidden rounded-lg border border-border bg-bg-1 p-4">
+      <div className="-mx-4 -mt-4 mb-4 flex items-start justify-between gap-3 border-b border-border bg-panel-heading bg-[url('/ui/contours.svg')] bg-right px-4 py-3">
         <div className="min-w-0">
           <div className={`text-sm font-semibold ${accentClassName}`}>{title}</div>
           <div className="mt-0.5 text-xs text-fg-2">{subtitle}</div>

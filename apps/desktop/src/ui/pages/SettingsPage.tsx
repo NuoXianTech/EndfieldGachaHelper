@@ -346,11 +346,11 @@ export function SettingsPage() {
       <Card id="data-management">
         <CardHeader accent>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center">
+            <div className="size-9 shrink-0 rounded-sm border border-border bg-bg-1/60 flex items-center justify-center">
               <FileJson size={20} className="text-brand-ink" />
             </div>
             <div>
-              <h2 className="text-lg font-bold">{t('settings.dataTitle')}</h2>
+              <h2 className="text-base font-bold">{t('settings.dataTitle')}</h2>
               <p className="text-sm text-fg-1">{t('settings.dataDesc')}</p>
             </div>
           </div>
@@ -428,7 +428,7 @@ export function SettingsPage() {
             </div>
 
             {/* 说明 */}
-            <div className="flex items-start gap-2 p-3 rounded-md bg-blue-500/10 text-sm text-blue-700 dark:text-blue-400">
+            <div className="flex items-start gap-2 p-3 rounded-md bg-bg-2 text-sm text-fg-1">
               <Info size={16} className="shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <div>{t('settings.dataInfo')}</div>
@@ -443,11 +443,11 @@ export function SettingsPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
+            <div className="size-9 shrink-0 rounded-sm bg-red-500/20 flex items-center justify-center">
               <Trash2 size={20} className="text-red-700 dark:text-red-400" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-red-700 dark:text-red-400">
+              <h2 className="text-base font-semibold text-red-700 dark:text-red-400">
                 {t('settings.dangerZone')}
               </h2>
               <p className="text-sm text-fg-1">{t('settings.dangerDesc')}</p>
@@ -486,11 +486,11 @@ export function SettingsPage() {
       <Card className="relative overflow-visible">
         <CardHeader>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center">
-              <Languages size={20} className="text-blue-700 dark:text-blue-400" />
+            <div className="size-9 shrink-0 rounded-sm border border-border bg-bg-1/60 flex items-center justify-center">
+              <Languages size={20} className="text-fg-1" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold">{t('settings.language')}</h2>
+              <h2 className="text-base font-semibold">{t('settings.language')}</h2>
               <p className="text-sm text-fg-1">{t('settings.languageDesc')}</p>
             </div>
           </div>
@@ -500,8 +500,8 @@ export function SettingsPage() {
             <button
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-md border bg-bg-2 transition-all duration-200 ${
                 langMenuOpen
-                  ? 'border-brand/50 bg-bg-3'
-                  : 'border-border hover:border-brand/50 hover:bg-bg-3'
+                  ? 'border-fg-2 bg-bg-1'
+                  : 'border-border hover:border-fg-2 hover:bg-bg-1'
               }`}
               type="button"
               ref={setLangButton}
@@ -530,15 +530,13 @@ export function SettingsPage() {
                     key={lang.code}
                     type="button"
                     className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-colors ${
-                      i18n.language === lang.code
-                        ? 'bg-brand/10 text-brand-ink'
-                        : 'text-fg-1 hover:bg-bg-2'
+                      i18n.language === lang.code ? 'bg-fg-1 text-bg-1' : 'text-fg-1 hover:bg-bg-2'
                     }`}
                     onClick={() => handleLanguageChange(lang.code)}
                   >
                     <span className="text-xl">{lang.flag}</span>
                     <span className="flex-1 text-left font-medium">{lang.name}</span>
-                    {i18n.language === lang.code && <Check size={18} className="text-brand-ink" />}
+                    {i18n.language === lang.code && <Check size={18} />}
                   </button>
                 ))}
               </div>
@@ -551,11 +549,11 @@ export function SettingsPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center">
-              <Monitor size={20} className="text-purple-700 dark:text-purple-400" />
+            <div className="size-9 shrink-0 rounded-sm border border-border bg-bg-1/60 flex items-center justify-center">
+              <Monitor size={20} className="text-fg-1" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold">{t('windowBehavior.title')}</h2>
+              <h2 className="text-base font-semibold">{t('windowBehavior.title')}</h2>
               <p className="text-sm text-fg-1">{t('windowBehavior.desc')}</p>
             </div>
           </div>
@@ -588,7 +586,7 @@ export function SettingsPage() {
             </div>
 
             {/* 说明 */}
-            <div className="flex items-start gap-2 p-3 rounded-md bg-purple-500/10 text-sm text-purple-700 dark:text-purple-400">
+            <div className="flex items-start gap-2 p-3 rounded-md bg-bg-2 text-sm text-fg-1">
               <Info size={16} className="shrink-0 mt-0.5" />
               <span>{t('windowBehavior.closeBehaviorDesc')}</span>
             </div>

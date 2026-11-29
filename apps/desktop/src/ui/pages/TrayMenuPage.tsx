@@ -171,11 +171,11 @@ function Toggle({
       }}
       className={`
         relative inline-flex h-[20px] w-[38px] shrink-0 cursor-pointer items-center rounded-full
-        transition-all duration-200 ease-in-out focus:outline-none
+        transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-fg-1 focus-visible:outline-offset-2
         ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90'}
         ${
           checked
-            ? 'bg-gradient-to-r from-blue-500 to-blue-600 shadow-[0_0_12px_rgba(59,130,246,0.4)]'
+            ? 'bg-brand'
             : isDark
               ? 'bg-gray-600/60 hover:bg-gray-600/80'
               : 'bg-gray-300 hover:bg-gray-400/80'
@@ -184,7 +184,7 @@ function Toggle({
     >
       <span
         className={`
-          inline-block h-[16px] w-[16px] transform rounded-full bg-white shadow-lg
+          inline-block h-[16px] w-[16px] transform rounded-full bg-[#222]
           transition-all duration-200 ease-in-out
           ${checked ? 'translate-x-[20px]' : 'translate-x-[2px]'}
         `}
@@ -227,13 +227,7 @@ function MenuItem({
       <span
         className={`
         absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-150
-        ${
-          danger
-            ? 'bg-gradient-to-r from-red-500/10 to-transparent'
-            : isDark
-              ? 'bg-gradient-to-r from-white/5 to-transparent'
-              : 'bg-gradient-to-r from-black/5 to-transparent'
-        }
+        ${danger ? 'bg-red-500/10' : isDark ? 'bg-white/5' : 'bg-black/5'}
       `}
       />
 
@@ -247,8 +241,8 @@ function MenuItem({
               ? 'text-red-700 dark:text-red-400 bg-red-500/10 group-hover:bg-red-500/20'
               : 'text-red-600 bg-red-500/10 group-hover:bg-red-500/15'
             : isDark
-              ? 'text-gray-400 bg-white/5 group-hover:text-blue-400 group-hover:bg-blue-500/10'
-              : 'text-gray-500 bg-black/5 group-hover:text-blue-600 group-hover:bg-blue-500/10'
+              ? 'text-gray-400 bg-white/5 group-hover:text-white group-hover:bg-white/10'
+              : 'text-gray-500 bg-black/5 group-hover:text-black group-hover:bg-black/10'
         }
       `}
       >
@@ -377,27 +371,9 @@ export function TrayMenuPage() {
     }
   }, []);
 
-  const containerStyle: React.CSSProperties = isDark
-    ? {
-        background: 'rgba(17, 24, 39, 0.96)',
-        backdropFilter: 'blur(18px)',
-        border: '1px solid rgba(255, 255, 255, 0.10)',
-        // 托盘菜单更贴近原生：去掉外部投影，避免底部出现“阴影层”
-        boxShadow: 'none',
-      }
-    : {
-        background: 'rgba(255, 255, 255, 0.94)',
-        backdropFilter: 'blur(18px)',
-        border: '1px solid rgba(0, 0, 0, 0.08)',
-        boxShadow: 'none',
-      };
-
   return (
     <div className="tray-menu-root">
-      <div
-        className="w-full h-full flex flex-col rounded-lg overflow-hidden tray-menu-animate"
-        style={containerStyle}
-      >
+      <div className="w-full h-full flex flex-col rounded-lg border border-border bg-bg-1 overflow-hidden tray-menu-animate">
         {/* 菜单内容 */}
         <div className="flex-1 p-1.5 overflow-hidden space-y-0.5">
           {/* 显示主窗口 */}
@@ -420,7 +396,7 @@ export function TrayMenuPage() {
                 className={`px-2.5 py-2 rounded-lg mx-1 mb-1 ${isDark ? 'bg-white/5' : 'bg-black/5'}`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-xs font-medium shadow-lg">
+                  <div className="size-8 rounded-sm bg-fg-0 flex items-center justify-center text-bg-1 text-xs font-medium">
                     {syncConfig?.user?.email?.charAt(0)?.toUpperCase() || 'U'}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -454,7 +430,7 @@ export function TrayMenuPage() {
                   p-1.5 rounded-md transition-all duration-150
                   ${
                     isAutoSyncEnabled
-                      ? 'text-blue-700 dark:text-blue-400 bg-blue-500/15'
+                      ? 'text-fg-0 bg-panel-heading'
                       : isDark
                         ? 'text-gray-400 bg-white/5 group-hover:text-gray-300'
                         : 'text-gray-500 bg-black/5 group-hover:text-gray-700'
@@ -491,9 +467,9 @@ export function TrayMenuPage() {
           ) : (
             <>
               {/* 未登录：显示登录提示卡片 */}
-              <div className="px-3 py-3 rounded-lg bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-500/20 mx-1 mb-1">
+              <div className="px-3 py-3 rounded-lg bg-panel-heading border border-border mx-1 mb-1">
                 <div className="flex items-start gap-2.5">
-                  <span className="text-blue-700 dark:text-blue-400 mt-0.5">
+                  <span className="text-fg-1 mt-0.5">
                     <LucideCloudOff size={16} />
                   </span>
                   <div className="flex-1">
@@ -533,8 +509,8 @@ export function TrayMenuPage() {
           />
         </div>
 
-        {/* 底部渐变装饰条 */}
-        <div className="h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-orange-500 opacity-80" />
+        {/* 底部品牌色条 */}
+        <div className="h-0.5 bg-brand" />
       </div>
     </div>
   );

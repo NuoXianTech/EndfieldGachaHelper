@@ -27,8 +27,7 @@ type BadgeProps = HTMLAttributes<HTMLSpanElement> & {
 const variantClasses: Record<BadgeVariant, string> = {
   default: 'bg-bg-3 text-fg-0 border-border',
   brand: 'bg-brand text-black border-brand',
-  version:
-    'bg-gradient-to-r from-brand/15 to-purple-500/15 text-fg-0 border-brand/25 px-2.5 py-1 rounded-full font-mono text-[11px] tracking-wide shadow-sm',
+  version: 'bg-fg-0 text-bg-1 border-fg-0 px-2.5 py-1 font-display text-xs tabular-nums',
   success: 'bg-green-500/20 text-green-700 dark:text-green-400 border-green-500/30',
   warning: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
   error: 'bg-red-500/20 text-red-700 dark:text-red-400 border-red-500/30',
