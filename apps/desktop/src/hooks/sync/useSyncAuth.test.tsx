@@ -54,6 +54,7 @@ beforeEach(() => {
   mocks.accounts.mockResolvedValue([{ uid: 'A' }, { uid: 'B' }]);
   mocks.download.mockResolvedValue({ records: [], total: 0, lastSyncAt: next });
   mocks.merge.mockResolvedValue(1);
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   saveDownloadCursors({ [key('A')]: previous, [key('B')]: previous });
 });
 afterEach(cleanup);
@@ -111,6 +112,7 @@ it('keeps all cursors and full-download markers on a write failure, then retries
   expect(getDownloadCursor(key('A'))).toBe(previous);
   expect(getDownloadCursor(key('B'))).toBe(previous);
   expect(getSyncConfig().lastCheckedAt).toBe(checkedAt);
+  expect(getSyncConfig().syncError).toBe('同步失败：disk full');
   expect(getForceFullDownloadUids().has('A')).toBe(true);
   expect(mocks.download).toHaveBeenNthCalledWith(1, 'token', { uid: 'A', region: '1' });
   await act(async () => {
@@ -118,4 +120,19 @@ it('keeps all cursors and full-download markers on a write failure, then retries
   });
   expect(getDownloadCursor(key('A'))).toBe(next);
   expect(getForceFullDownloadUids().has('A')).toBe(false);
+});
+
+it('preserves string errors returned by the Tauri SQL plugin', async () => {
+  mocks.download.mockResolvedValue({
+    records: [{ category: 'character', seqId: '42' }],
+    total: 1,
+    lastSyncAt: next,
+  });
+  mocks.merge.mockRejectedValueOnce('error returned from database: disk is full');
+  const { result } = renderHook(useSyncAuth);
+  await act(async () => {
+    expect((await result.current.manualSync()).success).toBe(false);
+  });
+  expect(getSyncConfig().syncError).toBe('同步失败：error returned from database: disk is full');
+  expect(getDownloadCursor(key('A'))).toBe(previous);
 });

@@ -84,7 +84,6 @@ async function initTables(db: Database): Promise<void> {
       seq_id TEXT NOT NULL,
       fetched_at INTEGER NOT NULL,
       category TEXT NOT NULL DEFAULT 'character',
-      UNIQUE (uid, seq_id),
       FOREIGN KEY (uid) REFERENCES accounts(uid)
     )
   `);
@@ -105,12 +104,19 @@ async function initTables(db: Database): Promise<void> {
       seq_id TEXT NOT NULL,
       fetched_at INTEGER NOT NULL,
       category TEXT NOT NULL DEFAULT 'weapon',
-      UNIQUE (uid, seq_id),
       FOREIGN KEY (uid) REFERENCES accounts(uid)
     )
   `);
 
   // 创建索引
+  // 独立建索引也会升级已存在的表；CREATE TABLE IF NOT EXISTS 不会补齐表内约束。
+  // 若旧数据存在冲突则让初始化失败并保留数据，不静默删除记录。
+  await db.execute(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_gacha_uid_seq ON gacha_records(uid, seq_id)
+  `);
+  await db.execute(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_weapon_uid_seq ON weapon_records(uid, seq_id)
+  `);
   await db.execute(`
     CREATE INDEX IF NOT EXISTS idx_gacha_uid ON gacha_records(uid)
   `);

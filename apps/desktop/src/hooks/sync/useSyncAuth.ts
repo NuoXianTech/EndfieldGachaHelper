@@ -370,7 +370,9 @@ export function useSyncAuth() {
 
       return result;
     } catch (e) {
-      const message = e instanceof SyncApiError ? e.message : '同步失败';
+      const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
+      const message = detail ? `同步失败：${detail}` : '同步失败';
+      console.error('[Sync] 同步失败:', e);
       setError(message);
       updateSyncConfig({ syncError: message });
       return result;

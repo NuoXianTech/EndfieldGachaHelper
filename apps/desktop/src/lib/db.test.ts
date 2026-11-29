@@ -57,6 +57,28 @@ afterEach(async () => {
   await closeDB();
 });
 
+it('adds missing unique indexes to an existing database before merging cloud records', async () => {
+  const original = cloudToDBGachaRecord(cloudRecord, 'A');
+  const weapon = cloudToDBWeaponRecord({ ...cloudRecord, category: 'weapon' }, 'A');
+  await dbSaveGachaRecords([original]);
+  await dbSaveWeaponRecords([weapon]);
+  sqlite.exec('DROP INDEX idx_gacha_uid_seq; DROP INDEX idx_weapon_uid_seq;');
+  await expect(dbSaveGachaRecords([original])).rejects.toThrow('ON CONFLICT');
+
+  // Reopen the same persisted database, as on the next application launch.
+  const database = await getDB();
+  vi.spyOn(database, 'close').mockResolvedValueOnce(true);
+  await closeDB();
+  await getDB();
+
+  expect(await dbSaveGachaRecords([{ ...original, char_name: 'corrected' }])).toBe(1);
+  expect(await dbSaveWeaponRecords([{ ...weapon, weapon_name: 'corrected' }])).toBe(1);
+  expect(sqlite.prepare('SELECT count(*) AS n FROM gacha_records').get()).toEqual({ n: 1 });
+  expect(sqlite.prepare('SELECT count(*) AS n FROM weapon_records').get()).toEqual({ n: 1 });
+  expect(await dbSaveGachaRecords([{ ...original, char_name: 'corrected' }])).toBe(0);
+  expect(await dbSaveWeaponRecords([{ ...weapon, weapon_name: 'corrected' }])).toBe(0);
+});
+
 const cloudRecord: CloudGachaRecord = {
   recordUid: 'remote-id',
   category: 'character',

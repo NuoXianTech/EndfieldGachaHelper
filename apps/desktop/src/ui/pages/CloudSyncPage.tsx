@@ -43,7 +43,8 @@ export function CloudSyncPage() {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { status, user, isLoggedIn, autoSync, lastSyncAt, syncError } = useSyncConfig();
-  const { logout, toggleAutoSync, manualSync, deleteAllCloudData, deleteAccount } = useSyncAuth();
+  const { logout, toggleAutoSync, manualSync, deleteAllCloudData, deleteAccount, loading } =
+    useSyncAuth();
   const [syncing, setSyncing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -144,7 +145,7 @@ export function CloudSyncPage() {
 
   // 清除同步结果提示（5秒后自动清除）
   useEffect(() => {
-    if (syncResult) {
+    if (syncResult?.success) {
       const timer = setTimeout(() => setSyncResult(null), 5000);
       return () => clearTimeout(timer);
     }
@@ -199,7 +200,6 @@ export function CloudSyncPage() {
         )}
         confirmText={t('common.confirm')}
         cancelText={t('common.cancel')}
-        danger
         icon={<LogOut size={18} />}
         onCancel={() => setLogoutDialogOpen(false)}
         onConfirm={() => {
@@ -319,7 +319,7 @@ export function CloudSyncPage() {
               {/* 账号信息 */}
               <div className="p-4 rounded-md bg-bg-2 space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-md bg-brand/20 flex items-center justify-center text-brand-ink font-bold text-lg border border-brand/30">
+                  <div className="size-12 shrink-0 rounded-md bg-brand/20 flex items-center justify-center text-brand-ink font-bold text-lg border border-brand/30">
                     {user.email.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -337,6 +337,16 @@ export function CloudSyncPage() {
                       </div>
                     )}
                   </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setLogoutDialogOpen(true)}
+                    disabled={loading || syncing}
+                    className="shrink-0 whitespace-nowrap"
+                    icon={<LogOut size={16} />}
+                  >
+                    {t('cloudSync.logout', '退出登录')}
+                  </Button>
                 </div>
               </div>
 
@@ -394,33 +404,21 @@ export function CloudSyncPage() {
                 </Button>
 
                 {/* 同步结果提示 */}
-                {syncResult && (
+                {syncResult?.success && (
                   <div
-                    className={`flex items-start gap-2 p-3 rounded-md text-sm ${
-                      syncResult.success
-                        ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                        : 'bg-red-500/10 text-red-700 dark:text-red-400'
-                    }`}
+                    role="status"
+                    className="flex items-start gap-2 p-3 rounded-md text-sm bg-green-500/10 text-green-700 dark:text-green-400"
                   >
-                    {syncResult.success ? (
-                      <>
-                        <CheckCircle2 size={16} className="shrink-0 mt-0.5" />
-                        <div>
-                          <div>{t('cloudSync.syncSuccess', '同步完成')}</div>
-                          <div className="text-xs mt-1 opacity-80">
-                            {t('cloudSync.uploaded', '上传')}:{' '}
-                            {syncResult.uploaded.characters + syncResult.uploaded.weapons} 条 |{' '}
-                            {t('cloudSync.downloaded', '下载')}:{' '}
-                            {syncResult.downloaded.characters + syncResult.downloaded.weapons} 条
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                        <span>{t('cloudSync.syncFailed', '同步失败')}</span>
-                      </>
-                    )}
+                    <CheckCircle2 size={16} className="shrink-0 mt-0.5" />
+                    <div>
+                      <div>{t('cloudSync.syncSuccess', '同步完成')}</div>
+                      <div className="text-xs mt-1 opacity-80">
+                        {t('cloudSync.uploaded', '上传')}:{' '}
+                        {syncResult.uploaded.characters + syncResult.uploaded.weapons} 条 |{' '}
+                        {t('cloudSync.downloaded', '下载')}:{' '}
+                        {syncResult.downloaded.characters + syncResult.downloaded.weapons} 条
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -470,10 +468,15 @@ export function CloudSyncPage() {
                   </button>
                 </div>
 
-                {syncError && (
-                  <div className="flex items-start gap-2 p-3 rounded-md bg-red-500/10 text-sm text-red-700 dark:text-red-400">
+                {(syncError || syncResult?.success === false) && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 p-3 rounded-md bg-red-500/10 text-sm text-red-700 dark:text-red-400"
+                  >
                     <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                    <span>{syncError}</span>
+                    <span className="min-w-0 break-words">
+                      {syncError || t('cloudSync.syncFailed', '同步失败')}
+                    </span>
                   </div>
                 )}
               </div>
@@ -488,20 +491,40 @@ export function CloudSyncPage() {
                   {t('cloudSync.dangerZoneDesc', '以下操作不可撤销，请谨慎操作')}
                 </p>
 
-                {/* 删除所有云端数据按钮 */}
-                <Button
-                  variant="ghost"
-                  onClick={() => setDeleteAllDialogOpen(true)}
-                  disabled={deleting}
-                  className="w-full text-red-700 dark:text-red-400 hover:bg-red-500/10 border border-red-500/30"
-                  icon={
-                    deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />
-                  }
-                >
-                  {deleting
-                    ? t('cloudSync.deleting', '删除中...')
-                    : t('cloudSync.deleteAllData', '删除所有云端数据')}
-                </Button>
+                <div className="grid grid-cols-2 items-stretch gap-3">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDeleteAllDialogOpen(true)}
+                    disabled={loading || syncing}
+                    loading={deleting}
+                    className="min-w-0 border-red-500/30 text-red-700 hover:bg-red-500/10 dark:text-red-400"
+                    icon={<Trash2 size={16} />}
+                  >
+                    {deleting
+                      ? t('cloudSync.deleting', '删除中...')
+                      : t('cloudSync.deleteAllData', '删除所有云端数据')}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDeleteAccountDialogOpen(true)}
+                    disabled={loading || syncing}
+                    loading={deletingAccount}
+                    className="min-w-0 border-red-500/30 text-red-700 hover:bg-red-500/10 dark:text-red-400"
+                    icon={<UserX size={16} />}
+                  >
+                    {deletingAccount
+                      ? t('cloudSync.deletingAccount', '注销中...')
+                      : t('cloudSync.deleteAccount', '注销账号')}
+                  </Button>
+                </div>
+                <p className="text-xs leading-relaxed text-fg-2">
+                  {t(
+                    'cloudSync.deleteAccountWarning',
+                    '注销账号将永久删除您的同步账号，此操作无法恢复',
+                  )}
+                </p>
 
                 {/* 删除结果提示 */}
                 {deleteResult && (
@@ -534,46 +557,7 @@ export function CloudSyncPage() {
                     )}
                   </div>
                 )}
-
-                {/* 分隔线 */}
-                <div className="border-t border-red-500/20 pt-3">
-                  <p className="text-xs text-fg-2 mb-3">
-                    {t(
-                      'cloudSync.deleteAccountWarning',
-                      '注销账号将永久删除您的同步账号，此操作无法恢复',
-                    )}
-                  </p>
-
-                  {/* 注销账号按钮 */}
-                  <Button
-                    variant="ghost"
-                    onClick={() => setDeleteAccountDialogOpen(true)}
-                    disabled={deletingAccount}
-                    className="w-full text-red-700 dark:text-red-400 hover:bg-red-500/10 border border-red-500/30"
-                    icon={
-                      deletingAccount ? (
-                        <Loader2 size={16} className="animate-spin" />
-                      ) : (
-                        <UserX size={16} />
-                      )
-                    }
-                  >
-                    {deletingAccount
-                      ? t('cloudSync.deletingAccount', '注销中...')
-                      : t('cloudSync.deleteAccount', '注销账号')}
-                  </Button>
-                </div>
               </div>
-
-              {/* 登出按钮 */}
-              <Button
-                variant="ghost"
-                onClick={() => setLogoutDialogOpen(true)}
-                className="w-full text-red-700 dark:text-red-400 hover:bg-red-500/10"
-                icon={<LogOut size={18} />}
-              >
-                {t('cloudSync.logout', '退出登录')}
-              </Button>
             </div>
           ) : (
             <div className="space-y-4">
