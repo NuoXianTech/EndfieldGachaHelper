@@ -2,7 +2,6 @@
   "extends": "../../tsconfig.base.json",
   "references": [{ "path": "../../packages/shared" }, { "path": "../../packages/pool-data" }],
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
       "@efgachahelper/shared": ["../../packages/shared/src/index.ts"]
     },
