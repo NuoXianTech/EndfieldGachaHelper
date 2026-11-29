@@ -35,25 +35,21 @@ const LEADERBOARD_TABS: {
   type: LeaderboardType;
   labelKey: string;
   icon: React.ReactNode;
-  activeClass: string;
 }[] = [
   {
     type: 'total_pulls',
     labelKey: 'leaderboard.totalPulls',
     icon: <Hash size={16} />,
-    activeClass: 'bg-blue-500/15 text-blue-500 border-blue-500/30',
   },
   {
     type: 'six_star_count',
     labelKey: 'leaderboard.sixStarCount',
     icon: <Star size={16} />,
-    activeClass: 'bg-amber-500/15 text-amber-500 border-amber-500/30',
   },
   {
     type: 'off_banner_count',
     labelKey: 'leaderboard.offBannerCount',
     icon: <Shuffle size={16} />,
-    activeClass: 'bg-purple-500/15 text-purple-500 border-purple-500/30',
   },
 ];
 
@@ -61,22 +57,22 @@ const LEADERBOARD_TABS: {
 function RankBadge({ rank }: { rank: number }) {
   if (rank === 1) {
     return (
-      <div className="w-7 h-7 rounded-full bg-yellow-500/15 flex items-center justify-center">
-        <Crown size={16} className="text-yellow-500" />
+      <div className="size-7 rounded-sm bg-brand text-black flex items-center justify-center">
+        <Crown size={16} />
       </div>
     );
   }
   if (rank === 2) {
     return (
-      <div className="w-7 h-7 rounded-full bg-gray-400/15 flex items-center justify-center">
-        <Medal size={16} className="text-gray-400" />
+      <div className="size-7 rounded-sm border border-control-border bg-bg-3 text-fg-0 flex items-center justify-center">
+        <Medal size={16} />
       </div>
     );
   }
   if (rank === 3) {
     return (
-      <div className="w-7 h-7 rounded-full bg-amber-600/15 flex items-center justify-center">
-        <Award size={16} className="text-amber-600" />
+      <div className="size-7 rounded-sm border border-border bg-bg-2 text-fg-1 flex items-center justify-center">
+        <Award size={16} />
       </div>
     );
   }
@@ -105,7 +101,7 @@ function LeaderboardRow({
     <div
       className={`
         flex items-center gap-3 px-4 py-2.5 rounded-md mx-2
-        ${isMe ? 'bg-brand/10' : even ? 'bg-bg-2/40' : ''}
+        border-l-2 ${isMe ? 'border-brand bg-bg-2' : `border-transparent ${even ? 'bg-bg-2/40' : ''}`}
       `}
     >
       {/* 排名 */}
@@ -121,7 +117,7 @@ function LeaderboardRow({
           </span>
           {entry.uidHidden && <EyeOff size={11} className="text-fg-2/60 shrink-0" />}
           {isMe && (
-            <Badge className="bg-brand/20 text-fg-0 text-[10px] px-1.5 py-0 leading-4 border-brand/30">
+            <Badge variant="brand" className="text-[10px] px-1.5 py-0 leading-4">
               {t('leaderboard.meTag', '我')}
             </Badge>
           )}
@@ -197,14 +193,15 @@ function Pagination({
           <button
             key={page}
             type="button"
+            aria-current={currentPage === page ? 'page' : undefined}
             onClick={() => onPageChange(page)}
             className={`
-              min-w-[32px] h-8 px-2.5 flex items-center justify-center rounded-lg text-sm font-medium
-              transition-all duration-150 select-none border
+              min-w-[32px] h-8 px-2.5 flex items-center justify-center rounded-sm text-sm font-medium
+              transition-colors duration-150 select-none border
               ${
                 currentPage === page
-                  ? 'bg-blue-500/15 text-blue-500 border-blue-500/30'
-                  : 'text-fg-2 border-transparent hover:text-fg-0 hover:bg-bg-2/60'
+                  ? 'bg-brand text-black border-brand'
+                  : 'text-fg-1 border-transparent hover:text-fg-0 hover:bg-bg-2'
               }
             `}
           >
@@ -224,6 +221,35 @@ function Pagination({
         <ChevronRight size={16} />
       </button>
     </div>
+  );
+}
+
+function SettingsSwitch({
+  checked,
+  label,
+  disabled,
+  onChange,
+}: {
+  checked: boolean;
+  label: string;
+  disabled: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-label={label}
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={onChange}
+      className={`group relative inline-flex h-7 w-12 shrink-0 items-center rounded-sm border p-1 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${checked ? 'border-accent-dark bg-accent-dark' : 'border-control-border bg-bg-3'}`}
+    >
+      <span
+        aria-hidden="true"
+        className={`size-4 rounded-xs transition-transform ${checked ? 'translate-x-5 bg-brand' : 'bg-fg-2'}`}
+      />
+    </button>
   );
 }
 
@@ -294,11 +320,11 @@ export function LeaderboardPage() {
       <Card>
         <CardHeader accent noBorder>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center shrink-0">
+            <div className="size-9 shrink-0 rounded-sm border border-border bg-bg-1/60 flex items-center justify-center">
               <Trophy size={20} className="text-brand-ink" />
             </div>
             <div className="flex-1 min-w-0">
-              <h2 className="text-lg font-bold text-fg-0">{t('leaderboard.title', '排行榜')}</h2>
+              <h2 className="text-base font-bold text-fg-0">{t('leaderboard.title', '排行榜')}</h2>
               <p className="text-sm text-fg-1 truncate">
                 {currentLeaderboard?.updatedAt
                   ? t('leaderboard.updatedAt', '更新于 {{time}}', {
@@ -326,17 +352,18 @@ export function LeaderboardPage() {
           <button
             key={tab.type}
             type="button"
+            aria-pressed={activeTab === tab.type}
             onClick={() => {
               setActiveTab(tab.type);
               setCurrentPage(1);
             }}
             className={`
-              flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md
+              flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-sm
               text-sm font-medium border transition-colors
               ${
                 activeTab === tab.type
-                  ? tab.activeClass
-                  : 'text-fg-2 border-transparent hover:bg-bg-2 hover:text-fg-1'
+                  ? 'bg-brand text-black border-brand'
+                  : 'text-fg-1 border-transparent hover:bg-bg-2 hover:text-fg-0'
               }
             `}
           >
@@ -372,7 +399,7 @@ export function LeaderboardPage() {
             <>
               {/* 我的排名摘要 */}
               {currentLeaderboard.myRank != null && currentLeaderboard.myValue != null && (
-                <div className="mx-2 mt-2 mb-0.5 px-4 py-3 rounded-lg bg-brand/8 flex items-center gap-3">
+                <div className="mx-2 mt-2 mb-0.5 border-l-2 border-brand px-4 py-3 rounded-sm bg-bg-2 flex items-center gap-3">
                   <Trophy size={16} className="text-brand-ink shrink-0" />
                   <div className="flex items-baseline gap-1.5 flex-wrap">
                     <span className="text-sm text-fg-1">{t('leaderboard.myRank', '我的排名')}</span>
@@ -429,11 +456,11 @@ export function LeaderboardPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-fg-2/15 flex items-center justify-center shrink-0">
+            <div className="size-9 shrink-0 rounded-sm border border-border bg-bg-1/60 flex items-center justify-center">
               <Settings2 size={20} className="text-fg-1" />
             </div>
             <div className="flex-1">
-              <h2 className="text-lg font-semibold text-fg-0">
+              <h2 className="text-base font-semibold text-fg-0">
                 {t('leaderboard.settings', '排行榜设置')}
               </h2>
               <p className="text-sm text-fg-2">
@@ -452,8 +479,8 @@ export function LeaderboardPage() {
           ) : (
             <div className="space-y-3">
               {/* 参与排行榜开关 */}
-              <div className="flex items-center justify-between p-4 rounded-md border border-border/60">
-                <div className="flex items-center gap-3">
+              <div className="flex items-center justify-between gap-4 p-4 rounded-md border border-border">
+                <div className="flex min-w-0 items-center gap-3">
                   <Users size={18} className="text-fg-2 shrink-0" />
                   <div>
                     <div className="font-medium text-sm text-fg-0">
@@ -464,25 +491,17 @@ export function LeaderboardPage() {
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void handleToggleParticipate()}
+                <SettingsSwitch
+                  label={t('leaderboard.participateLabel', '参与排行榜统计')}
+                  checked={!!settings?.participate}
+                  onChange={() => void handleToggleParticipate()}
                   disabled={settingsLoading}
-                  className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${
-                    settings?.participate ? 'bg-green-500' : 'bg-bg-3 border border-border'
-                  }`}
-                >
-                  <span
-                    className={`absolute top-0.5 w-5 h-5 rounded-full shadow-sm transition-all ${
-                      settings?.participate ? 'left-[26px] bg-white' : 'left-0.5 bg-fg-2/60'
-                    }`}
-                  />
-                </button>
+                />
               </div>
 
               {/* 隐藏 UID 开关 */}
-              <div className="flex items-center justify-between p-4 rounded-md border border-border/60">
-                <div className="flex items-center gap-3">
+              <div className="flex items-center justify-between gap-4 p-4 rounded-md border border-border">
+                <div className="flex min-w-0 items-center gap-3">
                   {settings?.hideUid ? (
                     <EyeOff size={18} className="text-fg-2 shrink-0" />
                   ) : (
@@ -497,24 +516,12 @@ export function LeaderboardPage() {
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void handleToggleHideUid()}
+                <SettingsSwitch
+                  label={t('leaderboard.hideUidLabel', '隐藏 UID')}
+                  checked={!!settings?.hideUid}
+                  onChange={() => void handleToggleHideUid()}
                   disabled={settingsLoading || !settings?.participate}
-                  className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${
-                    !settings?.participate
-                      ? 'bg-bg-3 border border-border opacity-40 cursor-not-allowed'
-                      : settings?.hideUid
-                        ? 'bg-green-500'
-                        : 'bg-bg-3 border border-border'
-                  }`}
-                >
-                  <span
-                    className={`absolute top-0.5 w-5 h-5 rounded-full shadow-sm transition-all ${
-                      settings?.hideUid ? 'left-[26px] bg-white' : 'left-0.5 bg-fg-2/60'
-                    }`}
-                  />
-                </button>
+                />
               </div>
 
               {/* 提示信息 */}

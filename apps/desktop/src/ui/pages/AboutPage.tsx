@@ -5,7 +5,19 @@
 
 import { useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Info, ExternalLink, Code2, RefreshCw, Scale, Heart, Clock } from 'lucide-react';
+import {
+  Info,
+  ExternalLink,
+  Code2,
+  RefreshCw,
+  Scale,
+  Heart,
+  Clock,
+  Layers,
+  Wrench,
+  FileText,
+  Shield,
+} from 'lucide-react';
 import { useUpdate } from '../../hooks/update';
 import { UpdateFeedback } from '../components/UpdateFeedback';
 import { useAppInfo } from '../../hooks/useAppInfo';
@@ -18,18 +30,15 @@ function OSSBadge({ name, license, url }: { name: string; license: string; url: 
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-bg-3 hover:bg-brand/10 border border-border hover:border-brand/30 transition-all duration-200"
+      className="group inline-flex max-w-full items-center gap-2 rounded-sm border border-control-border bg-control px-3 py-2 text-fg-0 transition-colors hover:border-fg-2 hover:bg-bg-3 focus-visible:border-fg-2"
       title={`${name} - ${license}`}
     >
-      <span className="text-xs font-medium text-fg-1 group-hover:text-fg-0 transition-colors">
-        {name}
-      </span>
-      <span className="text-[10px] px-1 py-0.5 rounded bg-fg-2/10 text-fg-2 font-mono">
-        {license}
-      </span>
+      <span className="min-w-0 text-xs font-medium">{name}</span>
+      <span className="shrink-0 border-l border-border pl-2 text-[10px] text-fg-2">{license}</span>
       <ExternalLink
-        size={10}
-        className="text-fg-2 group-hover:text-brand transition-colors opacity-0 group-hover:opacity-100"
+        size={12}
+        aria-hidden="true"
+        className="shrink-0 text-fg-2 transition-colors group-hover:text-fg-0 group-focus-visible:text-fg-0"
       />
     </a>
   );
@@ -169,12 +178,12 @@ export function AboutPage() {
         <CardContent>
           <div className="space-y-3">
             {/* 核心框架 */}
-            <div className="p-3 rounded-lg bg-bg-2/50 border border-border/50">
+            <div className="p-3 rounded-md bg-bg-2 border border-border">
               <div className="text-xs font-medium text-fg-1 mb-2 flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-brand" />
+                <Code2 size={14} aria-hidden="true" className="text-fg-1" />
                 {t('settings.ossCoreFramework', '核心框架')}
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 <OSSBadge name="Tauri" license="MIT/Apache-2.0" url="https://tauri.app" />
                 <OSSBadge name="React" license="MIT" url="https://react.dev" />
                 <OSSBadge name="TypeScript" license="Apache-2.0" url="https://typescriptlang.org" />
@@ -182,12 +191,12 @@ export function AboutPage() {
             </div>
 
             {/* UI 相关 */}
-            <div className="p-3 rounded-lg bg-bg-2/50 border border-border/50">
+            <div className="p-3 rounded-md bg-bg-2 border border-border">
               <div className="text-xs font-medium text-fg-1 mb-2 flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-purple-400" />
+                <Layers size={14} aria-hidden="true" className="text-fg-1" />
                 {t('settings.ossUILibs', 'UI 组件')}
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 <OSSBadge name="Tailwind CSS" license="MIT" url="https://tailwindcss.com" />
                 <OSSBadge name="Lucide Icons" license="ISC" url="https://lucide.dev" />
                 <OSSBadge name="React Router" license="MIT" url="https://reactrouter.com" />
@@ -195,12 +204,12 @@ export function AboutPage() {
             </div>
 
             {/* 工具库 */}
-            <div className="p-3 rounded-lg bg-bg-2/50 border border-border/50">
+            <div className="p-3 rounded-md bg-bg-2 border border-border">
               <div className="text-xs font-medium text-fg-1 mb-2 flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-green-400" />
+                <Wrench size={14} aria-hidden="true" className="text-fg-1" />
                 {t('settings.ossUtils', '工具库')}
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 <OSSBadge name="i18next" license="MIT" url="https://i18next.com" />
                 <OSSBadge name="Vite" license="MIT" url="https://vitejs.dev" />
                 <OSSBadge name="Serde" license="MIT/Apache-2.0" url="https://serde.rs" />
@@ -233,12 +242,12 @@ export function AboutPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between p-4 rounded-lg bg-bg-2 border border-border">
+          <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-md bg-bg-2 border border-border">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
                 <Code2 size={18} className="text-fg-1" />
                 <span className="text-sm text-fg-1">{t('settings.licenseLabel')}:</span>
-                <span className="text-sm px-2 py-0.5 rounded bg-brand/10 text-brand-ink font-mono font-medium">
+                <span className="text-sm px-2 py-0.5 rounded-sm border border-control-border bg-control text-fg-0 font-medium">
                   {t('settings.licenseType', 'Apache-2.0')}
                 </span>
               </div>
@@ -247,7 +256,7 @@ export function AboutPage() {
               href="https://www.apache.org/licenses/LICENSE-2.0"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium text-fg-0 hover:text-brand-hover hover:bg-brand/10 border border-brand/30 hover:border-brand/50 transition-all duration-200"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm text-xs font-medium text-fg-0 bg-control hover:bg-bg-3 border border-control-border hover:border-fg-2 transition-colors"
             >
               {t('settings.viewLicense', '查看许可证')}
               <ExternalLink size={14} />
@@ -277,22 +286,22 @@ export function AboutPage() {
             </div>
 
             {/* 用户协议与隐私政策链接 */}
-            <div className="flex items-center justify-center gap-4 py-2">
+            <div className="flex flex-wrap items-center justify-center gap-4 py-2">
               <button
                 type="button"
                 onClick={() => openLegalModal('terms')}
-                className="flex items-center gap-1.5 text-brand-ink hover:text-brand-hover transition-colors text-sm font-medium"
+                className="flex items-center gap-1.5 rounded-sm text-fg-1 hover:text-fg-0 hover:underline underline-offset-4 transition-colors text-sm font-medium"
               >
-                <ExternalLink size={14} />
+                <FileText size={14} aria-hidden="true" />
                 {t('legal.termsLink', '《用户协议》')}
               </button>
               <span className="text-fg-2">|</span>
               <button
                 type="button"
                 onClick={() => openLegalModal('privacy')}
-                className="flex items-center gap-1.5 text-brand-ink hover:text-brand-hover transition-colors text-sm font-medium"
+                className="flex items-center gap-1.5 rounded-sm text-fg-1 hover:text-fg-0 hover:underline underline-offset-4 transition-colors text-sm font-medium"
               >
-                <ExternalLink size={14} />
+                <Shield size={14} aria-hidden="true" />
                 {t('legal.privacyLink', '《隐私政策》')}
               </button>
             </div>

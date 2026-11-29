@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Children } from 'react';
-import { AlertCircle, Check, Download, Info, Loader2, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Check, Download, Info, Loader2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { twMerge } from 'tailwind-merge';
 
-type NoticeTone = 'neutral' | 'success' | 'error' | 'busy' | 'available';
+type NoticeTone = 'neutral' | 'success' | 'warning' | 'error' | 'busy' | 'available';
 
 /** Shared visual structure for inline status and floating operation results. */
 export function StatusNotice({
@@ -28,13 +28,15 @@ export function StatusNotice({
   const Icon =
     tone === 'error'
       ? AlertCircle
-      : tone === 'success'
-        ? Check
-        : tone === 'busy'
-          ? Loader2
-          : tone === 'available'
-            ? Download
-            : Info;
+      : tone === 'warning'
+        ? AlertTriangle
+        : tone === 'success'
+          ? Check
+          : tone === 'busy'
+            ? Loader2
+            : tone === 'available'
+              ? Download
+              : Info;
   return (
     <section
       className={twMerge(
@@ -45,7 +47,7 @@ export function StatusNotice({
       <div className="flex items-start gap-3 border-b border-border bg-panel-heading px-4 py-3">
         <span
           aria-hidden="true"
-          className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-sm ${tone === 'error' ? 'bg-red-700 text-white' : tone === 'available' ? 'bg-brand text-black' : 'bg-fg-0 text-bg-1'}`}
+          className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-sm ${tone === 'error' ? 'bg-red-700 text-white' : tone === 'available' || tone === 'warning' ? 'bg-brand text-black' : 'bg-fg-0 text-bg-1'}`}
         >
           <Icon size={16} className={tone === 'busy' ? 'animate-spin' : ''} />
         </span>

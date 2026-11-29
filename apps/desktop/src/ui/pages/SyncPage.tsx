@@ -6,38 +6,13 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import {
-  RefreshCw,
-  Download,
-  CheckCircle2,
-  AlertCircle,
-  XCircle,
-  Loader2,
-  User,
-  Database,
-  Clock,
-  Sword,
-} from 'lucide-react';
+import { RefreshCw, Download, Loader2, User, Database, Clock, Sword } from 'lucide-react';
 import { Card, CardHeader, CardContent, Button, Badge } from '../components';
+import { StatusNotice } from '../components/StatusNotice';
+import { SyncFeedback } from '../components/SyncFeedback';
 import { useGachaSync, useAccounts, useGachaRecordsData } from '../../hooks/useEndfield';
 import { parseAccountKey } from '../../lib/storage';
 import { formatDateShort } from '../../lib/dateUtils';
-
-/** 卡池类型名称映射 */
-const POOL_TYPE_LABEL_KEYS: Record<string, string> = {
-  E_CharacterGachaPoolType_Rerun: 'sync.poolTypes.characterRerun',
-  E_CharacterGachaPoolType_Joint: 'sync.poolTypes.characterJoint',
-  E_CharacterGachaPoolType_Special: 'sync.poolTypes.characterSpecial',
-  E_CharacterGachaPoolType_Standard: 'sync.poolTypes.characterStandard',
-  E_CharacterGachaPoolType_Beginner: 'sync.poolTypes.characterBeginner',
-  // 列表接口不可用时使用兼容武器池标识
-  E_WeaponGachaPoolType_All: 'sync.poolTypes.weaponAll',
-};
-
-const CATEGORY_LABEL_KEYS: Record<string, string> = {
-  character: 'sync.categories.character',
-  weapon: 'sync.categories.weapon',
-};
 
 export function SyncPage() {
   const { t } = useTranslation();
@@ -45,11 +20,6 @@ export function SyncPage() {
   const { progress, syncRecords, reset } = useGachaSync();
   const { activeUid, activeAccount } = useAccounts();
   const { gachaRecords, weaponRecords, loading: recordsLoading } = useGachaRecordsData(activeUid);
-  const categoryKey = progress.category ? CATEGORY_LABEL_KEYS[progress.category] : undefined;
-  const categoryLabel = categoryKey ? t(categoryKey) : progress.category;
-  const poolTypeKey = progress.poolType ? POOL_TYPE_LABEL_KEYS[progress.poolType] : undefined;
-  const poolTypeLabel = poolTypeKey ? t(poolTypeKey) : progress.poolType;
-
   // 使用从 hook 获取的记录
   const existingCharRecords = gachaRecords;
   const existingWeaponRecords = weaponRecords;
@@ -107,155 +77,29 @@ export function SyncPage() {
               <Badge variant="brand">{t('sync.currentAccount')}</Badge>
             </div>
           ) : (
-            <div className="flex items-center gap-3 p-4 rounded-md bg-yellow-500/10 border border-yellow-500/30 mb-4">
-              <AlertCircle size={20} className="text-yellow-400" />
-              <div className="flex-1">
-                <div className="font-medium text-yellow-400">{t('sync.noAccount')}</div>
-                <div className="text-sm text-fg-2">{t('sync.noAccountHint')}</div>
-              </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  void navigate('/account');
-                }}
-                icon={<User size={16} />}
-              >
-                {t('sync.goAddAccount')}
-              </Button>
-            </div>
-          )}
-
-          {/* 同步进度 */}
-          {isLoading && (
-            <div className="p-4 rounded-md bg-blue-500/10 border border-blue-500/30 mb-4">
-              <div className="flex items-center gap-3 mb-3">
-                <Loader2 size={20} className="text-blue-700 dark:text-blue-400 animate-spin" />
-                <span className="font-medium text-blue-700 dark:text-blue-400">
-                  {progress.status === 'authenticating'
-                    ? t('sync.authenticating')
-                    : t('sync.fetching')}
-                </span>
-              </div>
-              {progress.poolType && (
-                <div className="text-sm text-fg-1 space-y-1">
-                  {/* 当前类别 */}
-                  {progress.category && (
-                    <div className="flex justify-between">
-                      <span>{t('sync.currentCategory')}</span>
-                      <span className="text-fg-0 flex items-center gap-1">
-                        {progress.category === 'weapon' ? <Sword size={14} /> : <User size={14} />}
-                        {categoryLabel}
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <span>{t('sync.currentPool')}</span>
-                    <span className="text-fg-0">{poolTypeLabel}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>{t('sync.progress')}</span>
-                    <span className="text-fg-0">
-                      {progress.poolIndex} / {progress.totalPools}
-                    </span>
-                  </div>
-                  {progress.recordsFetched !== undefined && (
-                    <div className="flex justify-between">
-                      <span>{t('sync.fetched')}</span>
-                      <span className="text-fg-0">{progress.recordsFetched}</span>
-                    </div>
-                  )}
-                </div>
-              )}
-              {/* 进度条 */}
-              <div className="mt-3 h-2 bg-bg-3 rounded-sm overflow-hidden">
-                <div
-                  className="h-full bg-blue-500 transition-all duration-300"
-                  style={{
-                    width: progress.totalPools
-                      ? `${((progress.poolIndex || 0) / progress.totalPools) * 100}%`
-                      : '10%',
-                  }}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* 完成状态 */}
-          {progress.status === 'done' && (
-            <div className="p-4 rounded-md bg-green-500/10 border border-green-500/30 mb-4">
-              <div className="flex items-center gap-3">
-                <CheckCircle2 size={20} className="text-green-700 dark:text-green-400" />
-                <div className="flex-1">
-                  <div className="font-medium text-green-700 dark:text-green-400">
-                    {t(progress.failedPools?.length ? 'sync.incomplete' : 'sync.success')}
-                  </div>
-                  {!!progress.failedPools?.length && (
-                    <p className="text-sm text-amber-700 dark:text-amber-400">
-                      {progress.failedPools
-                        .map((pool) =>
-                          POOL_TYPE_LABEL_KEYS[pool] ? t(POOL_TYPE_LABEL_KEYS[pool]) : pool,
-                        )
-                        .join('、')}
-                    </p>
-                  )}
-                  <div className="text-sm text-fg-2 space-y-0.5">
-                    <div>{t('sync.successDetail', { count: progress.recordsFetched || 0 })}</div>
-                    {(progress.charRecordsFetched !== undefined ||
-                      progress.weaponRecordsFetched !== undefined) && (
-                      <div className="flex gap-4 text-xs">
-                        <span className="flex items-center gap-1">
-                          <User size={12} /> {t('sync.charRecords')}:{' '}
-                          {progress.charRecordsFetched || 0}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Sword size={12} /> {t('sync.weaponRecords')}:{' '}
-                          {progress.weaponRecordsFetched || 0}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <Button variant="ghost" size="sm" onClick={reset}>
-                  {t('common.dismiss')}
+            <StatusNotice
+              className="mb-4"
+              tone="warning"
+              title={t('sync.noAccount')}
+              description={t('sync.noAccountHint')}
+              actions={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void navigate('/account')}
+                  icon={<User size={16} />}
+                >
+                  {t('sync.goAddAccount')}
                 </Button>
-              </div>
-            </div>
+              }
+            />
           )}
 
-          {/* 错误状态 */}
-          {progress.status === 'error' && (
-            <div className="p-4 rounded-md bg-red-500/10 border border-red-500/30 mb-4">
-              <div className="flex items-center gap-3">
-                <AlertCircle size={20} className="text-red-700 dark:text-red-400" />
-                <div className="flex-1">
-                  <div className="font-medium text-red-700 dark:text-red-400">
-                    {t('sync.error')}
-                  </div>
-                  <div className="text-sm text-fg-2">{progress.error}</div>
-                </div>
-                <Button variant="ghost" size="sm" onClick={reset}>
-                  {t('common.retry')}
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* 取消状态 */}
-          {progress.status === 'cancelled' && (
-            <div className="p-4 rounded-md bg-bg-2 border border-border mb-4">
-              <div className="flex items-center gap-3">
-                <XCircle size={20} className="text-fg-1" />
-                <div className="flex-1">
-                  <div className="font-medium text-fg-0">{t('sync.cancelled')}</div>
-                  <div className="text-sm text-fg-2">{t('sync.cancelledDesc')}</div>
-                </div>
-                <Button variant="ghost" size="sm" onClick={reset}>
-                  {t('common.dismiss')}
-                </Button>
-              </div>
-            </div>
-          )}
+          <SyncFeedback
+            progress={progress}
+            onDismiss={reset}
+            onRetry={activeAccount ? () => void handleSync() : undefined}
+          />
 
           {/* 同步按钮 */}
           <div className="flex gap-3">
