@@ -12,6 +12,7 @@ test(
     const database = new URL(process.env.DATABASE_URL);
     assert.match(database.pathname, /_test$/);
     process.env.TRUST_PROXY = '127.0.0.1';
+    process.env.ADMIN_ENABLED = 'false';
     const { createApplication } = require('../../dist/application');
     const { PrismaService } = require('../../dist/modules/prisma/prisma.service');
     const { MailService } = require('../../dist/modules/mail/mail.service');

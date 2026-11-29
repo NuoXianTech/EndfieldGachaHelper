@@ -62,14 +62,18 @@ export class AuthService {
     email: string,
     database: Prisma.TransactionClient = this.prisma,
   ): Promise<Tokens> {
+    // Serialize token issuance with administrative revocation/disable operations.
+    await database.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
+    const user = await database.user.findUnique({ where: { id: userId } });
+    if (!user || user.disabledAt) throw new UnauthorizedException('账号不可用');
     const accessToken = await this.jwt.signAsync(
-      { sub: userId, email },
+      { sub: userId, email, version: user.authVersion },
       { secret: this.accessSecret(), expiresIn: this.accessExpiresIn() },
     );
 
     const tokenId = randomUUID();
     const refreshToken = await this.jwt.signAsync(
-      { sub: userId, email },
+      { sub: userId, email, version: user.authVersion },
       { secret: this.refreshSecret(), expiresIn: this.refreshExpiresIn(), jwtid: tokenId },
     );
 
@@ -108,6 +112,7 @@ export class AuthService {
     if (type === 'reset' && !existingUser) {
       throw new BadRequestException('该邮箱未注册');
     }
+    if (existingUser?.disabledAt) throw new BadRequestException('账号已被禁用');
 
     // One challenge per email and purpose; reservation is atomic across concurrent requests.
     const now = new Date();
@@ -192,8 +197,15 @@ export class AuthService {
     const codeId = await this.verifyCode(email, code, 'reset');
     const passwordHash = await argon2.hash(newPassword);
     await this.prisma.$transaction(async (tx) => {
+      // Lock before the first read so concurrent account changes cannot leave a stale snapshot.
+      await tx.$queryRaw`SELECT id FROM User WHERE email = ${email} FOR UPDATE`;
+      const account = await tx.user.findUnique({ where: { email } });
+      if (!account || account.disabledAt) throw new UnauthorizedException('账号不可用');
       await this.consumeCode(tx, codeId);
-      const user = await tx.user.update({ where: { email }, data: { passwordHash } });
+      const user = await tx.user.update({
+        where: { email },
+        data: { passwordHash, authVersion: { increment: 1 } },
+      });
       await tx.refreshToken.updateMany({
         where: { userId: user.id, revokedAt: null },
         data: { revokedAt: new Date() },
@@ -205,12 +217,23 @@ export class AuthService {
   async login(email: string, password: string) {
     email = email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email } });
-    if (!user) throw new UnauthorizedException('邮箱或密码错误');
+    if (!user || user.disabledAt) throw new UnauthorizedException('邮箱或密码错误或账号不可用');
 
     const ok = await argon2.verify(user.passwordHash, password);
     if (!ok) throw new UnauthorizedException('邮箱或密码错误');
 
-    const tokens = await this.issueTokens(user.id, user.email);
+    const tokens = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM User WHERE id = ${user.id} FOR UPDATE`;
+      const current = await tx.user.findUnique({ where: { id: user.id } });
+      if (
+        !current ||
+        current.disabledAt ||
+        current.passwordHash !== user.passwordHash ||
+        current.authVersion !== user.authVersion
+      )
+        throw new UnauthorizedException('登录状态已变化，请重新登录');
+      return this.issueTokens(user.id, user.email, tx);
+    });
     return {
       user: { id: user.id, email: user.email },
       ...tokens,
@@ -219,7 +242,7 @@ export class AuthService {
 
   async refresh(refreshToken: string) {
     // 先校验 refresh token 签名
-    let payload: { sub: string; email: string; jti: string };
+    let payload: { sub: string; email: string; jti: string; version?: number };
     try {
       payload = await this.jwt.verifyAsync(refreshToken, { secret: this.refreshSecret() });
     } catch (e) {
@@ -247,6 +270,10 @@ export class AuthService {
       throw new UnauthorizedException('refresh token 已失效');
 
     return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM User WHERE id = ${payload.sub} FOR UPDATE`;
+      const user = await tx.user.findUnique({ where: { id: payload.sub } });
+      if (!user || user.disabledAt || (payload.version ?? 0) !== user.authVersion)
+        throw new UnauthorizedException('登录已失效');
       const revoked = await tx.refreshToken.updateMany({
         where: { id: match.id, revokedAt: null, expiresAt: { gt: new Date() } },
         data: { revokedAt: new Date() },

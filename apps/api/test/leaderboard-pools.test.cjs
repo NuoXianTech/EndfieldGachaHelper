@@ -21,10 +21,11 @@ test('failed refresh waits for all in-flight leaderboard writes before allowing 
   service.refreshOffBannerCountLeaderboard = () => Promise.resolve();
   const first = service.forceRefresh();
   await new Promise((resolve) => setImmediate(resolve));
-  await service.forceRefresh();
+  const second = service.forceRefresh();
   assert.equal(starts, 1);
   finish();
-  await first;
+  await assert.rejects(first, /write failed/);
+  await assert.rejects(second, /write failed/);
 });
 
 test('compiled leaderboard uses the canonical catalog for every pool without reading desktop files', async (context) => {

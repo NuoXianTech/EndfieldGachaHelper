@@ -5,6 +5,9 @@ CREATE TABLE `User` (
     `passwordHash` VARCHAR(191) NOT NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
+    `disabledAt` DATETIME(3) NULL,
+    `authVersion` INTEGER NOT NULL DEFAULT 0,
+    `leaderboardBlocked` BOOLEAN NOT NULL DEFAULT false,
 
     UNIQUE INDEX `User_email_key`(`email`),
     PRIMARY KEY (`id`)
@@ -112,6 +115,33 @@ CREATE TABLE `LeaderboardCache` (
     INDEX `LeaderboardCache_gameAccountId_idx`(`gameAccountId`),
     INDEX `LeaderboardCache_userId_idx`(`userId`),
     UNIQUE INDEX `LeaderboardCache_type_rank_key`(`type`, `rank`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `AdminSession` (
+    `tokenHash` CHAR(64) NOT NULL,
+    `credentialHash` CHAR(64) NOT NULL,
+    `expiresAt` DATETIME(3) NOT NULL,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    INDEX `AdminSession_expiresAt_idx`(`expiresAt`),
+    PRIMARY KEY (`tokenHash`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `AdminAuditLog` (
+    `id` VARCHAR(191) NOT NULL,
+    `actor` VARCHAR(191) NOT NULL,
+    `action` VARCHAR(191) NOT NULL,
+    `targetType` VARCHAR(191) NOT NULL,
+    `targetId` VARCHAR(191) NULL,
+    `summary` VARCHAR(500) NOT NULL,
+    `ip` VARCHAR(64) NULL,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    INDEX `AdminAuditLog_createdAt_id_idx`(`createdAt`, `id`),
+    INDEX `AdminAuditLog_targetId_idx`(`targetId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 

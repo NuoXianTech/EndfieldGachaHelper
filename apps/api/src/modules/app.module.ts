@@ -7,6 +7,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { SyncModule } from './sync/sync.module';
 import { LeaderboardModule } from './leaderboard/leaderboard.module';
 import { validateEnvironment } from '../config/environment';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { validateEnvironment } from '../config/environment';
     AuthModule,
     SyncModule,
     LeaderboardModule,
+    AdminModule,
   ],
 })
 export class AppModule {}

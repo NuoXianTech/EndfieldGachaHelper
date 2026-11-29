@@ -19,12 +19,15 @@ async function copyTree(source, destination, extensions) {
   }
 }
 export async function stageServer({ root = apiRoot, output }) {
-  for (const file of ['dist/main.js', 'package-lock.json']) await access(path.join(root, file));
+  for (const file of ['dist/main.js', 'console-dist/index.html', 'package-lock.json'])
+    await access(path.join(root, file));
   await mkdir(path.dirname(output), { recursive: true });
   await mkdir(output); // Never overwrite .env or userdata in an existing deployment.
   for (const [directory, extensions] of Object.entries({
     src: ['.ts'],
-    dist: ['.js', '.d.ts'],
+    dist: ['.js', '.d.ts', '.html', '.css', '.svg'],
+    'console-dist': ['.js', '.html', '.css', '.svg'],
+    admin: ['.ts', '.tsx', '.mts', '.json', '.html', '.css', '.svg'],
     prisma: ['.prisma', '.sql', '.toml'],
     vendor: ['.tgz'],
     scripts: ['.mjs'],

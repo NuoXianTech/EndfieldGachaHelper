@@ -8,11 +8,14 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  passwordHash       String
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  disabledAt         DateTime?
+  authVersion        Int       @default(0)
+  leaderboardBlocked Boolean   @default(false)
 
   refreshTokens       RefreshToken[]
   gameAccounts        GameAccount[]
@@ -164,4 +167,27 @@ model LeaderboardCache {
   @@index([type])
   @@index([gameAccountId])
   @@index([userId])
+}
+
+model AdminSession {
+  tokenHash      String   @id @db.Char(64)
+  credentialHash String   @db.Char(64)
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actor      String
+  action     String
+  targetType String
+  targetId   String?
+  summary    String   @db.VarChar(500)
+  ip         String?  @db.VarChar(64)
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt, id])
+  @@index([targetId])
 }

@@ -5,6 +5,25 @@ export function validateEnvironment(env: Record<string, unknown>): Record<string
   if (typeof nodeEnv !== 'string' || !['development', 'test', 'production'].includes(nodeEnv))
     throw new Error('NODE_ENV must be development, test or production');
   trustedProxies(env.TRUST_PROXY);
+  const adminEnabled = env.ADMIN_ENABLED === 'true';
+  if (
+    env.ADMIN_ENABLED !== undefined &&
+    (typeof env.ADMIN_ENABLED !== 'string' || !['true', 'false', ''].includes(env.ADMIN_ENABLED))
+  )
+    throw new Error('ADMIN_ENABLED must be true or false');
+  if (
+    adminEnabled &&
+    (typeof env.ADMIN_USERNAME !== 'string' ||
+      !env.ADMIN_USERNAME.trim() ||
+      env.ADMIN_USERNAME.length > 100 ||
+      typeof env.ADMIN_PASSWORD !== 'string' ||
+      env.ADMIN_PASSWORD.length < 1 ||
+      env.ADMIN_PASSWORD.length > 256 ||
+      env.ADMIN_PASSWORD === 'CHANGE_ME')
+  )
+    throw new Error(
+      'Set ADMIN_USERNAME and a nonempty ADMIN_PASSWORD (up to 256 characters) before enabling admin',
+    );
   for (const key of ['DATABASE_URL', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET']) {
     const value = env[key];
     if (

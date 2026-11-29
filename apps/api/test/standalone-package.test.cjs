@@ -16,6 +16,8 @@ test('server package stands alone, excludes secrets and refuses to overwrite a d
   assert.equal(manifest.workspaces, undefined);
   assert.ok(manifest.dependencies['@efgachahelper/pool-data'].startsWith('file:vendor/'));
   const files = await readdir(output, { recursive: true });
+  assert.ok(files.some((name) => name.replaceAll('\\', '/') === 'console-dist/index.html'));
+  assert.ok(files.some((name) => name.replaceAll('\\', '/') === 'admin/src/main.tsx'));
   assert.equal(
     files.some((name) => /node_modules|apps[\\/]desktop|userdata|\.key$/.test(name)),
     false,

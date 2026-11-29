@@ -52,6 +52,26 @@ npm start
 
 开发启动和构建由 Nest CLI 负责，Prisma 客户端直接由 `prisma generate` 生成。`scripts/package.mjs` 只收集发布文件、排除私密文件并压缩，不修改源码、依赖声明或数据库。记录去重、验证码并发控制和同步失败处理都由应用及数据库本身完成。
 
+## 管理控制台
+
+控制台位于 `/admin/`，管理接口位于 `/api/admin/`。和 API 共用一个进程、一个部署包，不需要另外部署前端。`npm run build` 同时构建服务端及控制台；`npm run package` 包含控制台静态资源、源码和完整锁文件。管理前端源码位于 `admin/`，构建结果为 `console-dist/`。
+
+在服务端 `.env` 中设置：
+
+```dotenv
+ADMIN_ENABLED=true
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD="你实际要使用的密码"
+```
+
+`ADMIN_PASSWORD` 填什么，登录时就输入什么，不需要转换为 hex、Base64 或哈希；密码大小写和首尾空格都保留。含 `#`、空格或 `$` 等符号时用引号包裹。管理员凭据仅从服务端读取，不提交 Git、不嵌入前端、不通过接口返回。
+
+管理员登录与普通用户令牌隔离。控制台提供用户搜索和详情、启用/禁用、撤销会话、排行榜资格限制、游戏账号与记录查询/删除、手动刷新排行榜和操作日志。禁用或撤销会话会立即使该用户现有访问令牌失效。删除需再次输入目标邮箱、UID 或记录序号确认；删除云记录不代表删除客户端本地数据，客户端后续可能重新上传。
+
+管理会话有效期 8 小时，使用 HttpOnly、SameSite=Strict Cookie；生产环境增加 Secure，因此必须通过 HTTPS 访问。修改管理员账号或密码后重启服务，旧会话失效。`ADMIN_ENABLED=false` 时控制台和管理接口返回 404，不受 `NODE_ENV` 的 Swagger 开关影响。
+
+本地开发使用 `npm run start:dev` 启动完整服务。单独调试界面可运行 `npm run dev:console`（5274 端口，通过代理连接 3011 的 API）；界面修改后重新 `npm run build:console` 即可更新服务端提供的页面。反向代理需同时转发 `/admin/` 和 `/api/`，保持二者同源。
+
 Swagger 由 `NODE_ENV` 控制：`development` 和 `test` 开启 `/docs`（界面）、`/docs-json` 和 `/docs-yaml`（接口定义）；`production` 不注册这些路由。未设置时默认为 `development`，部署模板默认 `production`。本地开发要查看文档时修改 `.env` 的 `NODE_ENV=development`。不再使用 `API_DOCS` 配置。
 
 Nest 的 Swagger 编译插件从 DTO 类型、校验规则和注释生成参数说明。需要离线接口文件时，配置环境后执行 `npm run openapi` 导出 `openapi.json`；该命令不会启动 HTTP 服务，不受在线文档开关影响。

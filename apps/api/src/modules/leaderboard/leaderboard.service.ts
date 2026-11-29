@@ -22,7 +22,7 @@ export class LeaderboardService implements OnModuleInit {
    * 用于在没有数据时也能返回正确的更新时间
    */
   private lastUpdatedAt: Map<string, Date> = new Map();
-  private refreshing = false;
+  private refreshing: Promise<void> | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -127,7 +127,11 @@ export class LeaderboardService implements OnModuleInit {
       const accounts = await tx.gameAccount.findMany({
         where: {
           id: { in: cached.map((entry) => entry.gameAccountId) },
-          user: { leaderboardSettings: { is: { participate: true } } },
+          user: {
+            disabledAt: null,
+            leaderboardBlocked: false,
+            leaderboardSettings: { is: { participate: true } },
+          },
         },
         select: {
           id: true,
@@ -174,31 +178,32 @@ export class LeaderboardService implements OnModuleInit {
    */
   @Cron(CronExpression.EVERY_5_MINUTES)
   async refreshLeaderboard() {
-    if (this.refreshing) return;
-    this.refreshing = true;
-    this.logger.log('开始更新排行榜数据...');
-
     try {
-      const results = await Promise.allSettled([
-        this.refreshTotalPullsLeaderboard(),
-        this.refreshSixStarCountLeaderboard(),
-        this.refreshOffBannerCountLeaderboard(),
-      ]);
-      const failed = results.find((result) => result.status === 'rejected');
-      if (failed?.status === 'rejected') throw failed.reason;
-      this.logger.log('排行榜数据更新完成');
+      await this.forceRefresh();
     } catch (error) {
       this.logger.error('排行榜数据更新失败:', error);
-    } finally {
-      this.refreshing = false;
     }
   }
 
-  /**
-   * 手动触发刷新（供测试或管理使用）
-   */
-  async forceRefresh() {
-    await this.refreshLeaderboard();
+  forceRefresh(): Promise<void> {
+    if (!this.refreshing) {
+      this.refreshing = this.rebuild().finally(() => {
+        this.refreshing = null;
+      });
+    }
+    return this.refreshing;
+  }
+
+  private async rebuild() {
+    this.logger.log('开始更新排行榜数据...');
+    const results = await Promise.allSettled([
+      this.refreshTotalPullsLeaderboard(),
+      this.refreshSixStarCountLeaderboard(),
+      this.refreshOffBannerCountLeaderboard(),
+    ]);
+    const failed = results.find((result) => result.status === 'rejected');
+    if (failed?.status === 'rejected') throw failed.reason;
+    this.logger.log('排行榜数据更新完成');
   }
 
   /**
@@ -207,7 +212,7 @@ export class LeaderboardService implements OnModuleInit {
   private async refreshTotalPullsLeaderboard() {
     // 获取所有参与排行的用户
     const participatingUsers = await this.prisma.leaderboardSettings.findMany({
-      where: { participate: true },
+      where: { participate: true, user: { disabledAt: null, leaderboardBlocked: false } },
       select: { userId: true, hideUid: true },
     });
 
@@ -258,7 +263,7 @@ export class LeaderboardService implements OnModuleInit {
    */
   private async refreshSixStarCountLeaderboard() {
     const participatingUsers = await this.prisma.leaderboardSettings.findMany({
-      where: { participate: true },
+      where: { participate: true, user: { disabledAt: null, leaderboardBlocked: false } },
       select: { userId: true, hideUid: true },
     });
 
@@ -326,7 +331,7 @@ export class LeaderboardService implements OnModuleInit {
    */
   private async refreshOffBannerCountLeaderboard() {
     const participatingUsers = await this.prisma.leaderboardSettings.findMany({
-      where: { participate: true },
+      where: { participate: true, user: { disabledAt: null, leaderboardBlocked: false } },
       select: { userId: true, hideUid: true },
     });
 

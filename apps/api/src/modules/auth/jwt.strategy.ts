@@ -7,6 +7,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 export type JwtPayload = {
   sub: string;
   email: string;
+  version?: number;
 };
 
 @Injectable()
@@ -27,9 +28,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (typeof payload.sub !== 'string') throw new UnauthorizedException();
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true },
+      select: { id: true, email: true, disabledAt: true, authVersion: true },
     });
     if (!user) throw new UnauthorizedException('账号不存在');
-    return user;
+    if (user.disabledAt) throw new UnauthorizedException('账号已被禁用');
+    if ((payload.version ?? 0) !== user.authVersion)
+      throw new UnauthorizedException('登录已失效，请重新登录');
+    return { id: user.id, email: user.email };
   }
 }

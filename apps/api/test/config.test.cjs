@@ -10,6 +10,15 @@ test('startup rejects missing/default keys and incomplete mail config without le
   };
   assert.equal(validateEnvironment(good).PORT, 3011);
   assert.equal(validateEnvironment(good).NODE_ENV, 'development');
+  assert.throws(() => validateEnvironment({ ...good, ADMIN_ENABLED: 'true' }), /ADMIN_USERNAME/);
+  const admin = {
+    ...good,
+    ADMIN_ENABLED: 'true',
+    ADMIN_USERNAME: 'owner',
+    ADMIN_PASSWORD: '原文 password # 123!',
+  };
+  assert.equal(validateEnvironment(admin).ADMIN_PASSWORD, admin.ADMIN_PASSWORD);
+  assert.throws(() => validateEnvironment({ ...admin, ADMIN_PASSWORD: '' }), /ADMIN_PASSWORD/);
   assert.equal(validateEnvironment({ ...good, NODE_ENV: 'production' }).NODE_ENV, 'production');
   assert.throws(() => validateEnvironment({ ...good, NODE_ENV: 'prod' }), /NODE_ENV/);
   assert.throws(
