@@ -39,6 +39,7 @@
         { "url": "https://user.gryphline.com/**" },
         { "url": "https://efgacha.yukiovo.com/**" },
         { "url": "https://efgacha.yukiovo.com/api/**" },
+        { "url": "https://nuoxiana.cn/efgacha/api/**" },
         { "url": "http://localhost:3011/**" },
         { "url": "http://127.0.0.1:3011/**" }
       ]
@@ -58,6 +59,7 @@
         { "url": "https://user.gryphline.com/**" },
         { "url": "https://efgacha.yukiovo.com/**" },
         { "url": "https://efgacha.yukiovo.com/api/**" },
+        { "url": "https://nuoxiana.cn/efgacha/api/**" },
         { "url": "http://localhost:3011/**" },
         { "url": "http://127.0.0.1:3011/**" }
       ]
@@ -77,6 +79,7 @@
         { "url": "https://user.gryphline.com/**" },
         { "url": "https://efgacha.yukiovo.com/**" },
         { "url": "https://efgacha.yukiovo.com/api/**" },
+        { "url": "https://nuoxiana.cn/efgacha/api/**" },
         { "url": "http://localhost:3011/**" },
         { "url": "http://127.0.0.1:3011/**" }
       ]
@@ -96,6 +99,7 @@
         { "url": "https://user.gryphline.com/**" },
         { "url": "https://efgacha.yukiovo.com/**" },
         { "url": "https://efgacha.yukiovo.com/api/**" },
+        { "url": "https://nuoxiana.cn/efgacha/api/**" },
         { "url": "http://localhost:3011/**" },
         { "url": "http://127.0.0.1:3011/**" }
       ]
