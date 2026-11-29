@@ -2,7 +2,9 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import Database from '@tauri-apps/plugin-sql';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanupLocalDuplicates, closeDB, getDB } from './db';
+import { dbSaveGachaRecords, dbSaveWeaponRecords, closeDB, getDB } from './db';
+import type { CloudGachaRecord } from '@efgachahelper/shared';
+import { cloudToDBGachaRecord, cloudToDBWeaponRecord } from '../hooks/sync/converters';
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn().mockResolvedValue('sqlite::memory:'),
@@ -12,12 +14,19 @@ let sqlite: DatabaseSync;
 
 // Execute production SQL against real in-memory SQLite, replacing only the IPC transport.
 function bindings(values: unknown[]): Record<string, SQLInputValue> {
-  return Object.fromEntries(values.map((value, index) => {
-    if (value !== null && typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'bigint') {
-      throw new Error('Unsupported SQLite test parameter');
-    }
-    return [`$${index + 1}`, value];
-  }));
+  return Object.fromEntries(
+    values.map((value, index) => {
+      if (
+        value !== null &&
+        typeof value !== 'string' &&
+        typeof value !== 'number' &&
+        typeof value !== 'bigint'
+      ) {
+        throw new Error('Unsupported SQLite test parameter');
+      }
+      return [`$${index + 1}`, value];
+    }),
+  );
 }
 
 beforeEach(async () => {
@@ -39,70 +48,92 @@ beforeEach(async () => {
     return Promise.resolve(true);
   });
   await getDB();
-  sqlite.exec("INSERT INTO accounts (uid, channel_name, roles, added_at) VALUES ('A', 'test', '[]', 0), ('B', 'test', '[]', 0), ('C', 'test', '[]', 0)");
+  sqlite.exec(
+    "INSERT INTO accounts (uid, channel_name, roles, added_at) VALUES ('A', 'test', '[]', 0), ('B', 'test', '[]', 0), ('C', 'test', '[]', 0)",
+  );
 });
 
-afterEach(async () => { await closeDB(); });
+afterEach(async () => {
+  await closeDB();
+});
 
-type RecordTable = 'gacha_records' | 'weapon_records';
+const cloudRecord: CloudGachaRecord = {
+  recordUid: 'remote-id',
+  category: 'character',
+  poolId: 'pool',
+  poolName: 'pool',
+  itemId: 'item',
+  itemName: 'original',
+  rarity: 5,
+  isNew: false,
+  isFree: false,
+  gachaTs: '1',
+  seqId: '42',
+  fetchedAt: 1000,
+};
 
-function insertRecord(table: RecordTable, recordUid: string, uid: string, seqId: string) {
-  const itemColumns = table === 'gacha_records' ? 'char_id, char_name, is_free' : 'weapon_id, weapon_name, weapon_type';
-  sqlite.prepare(`
-    INSERT INTO ${table} (record_uid, uid, pool_id, pool_name, ${itemColumns}, rarity, is_new, gacha_ts, seq_id, fetched_at)
-    VALUES (?, ?, 'pool', 'pool', 'item', 'item', 0, 6, 0, '1', ?, 1)
-  `).run(recordUid, uid, seqId);
-}
-
-function records(table: RecordTable) {
-  return sqlite.prepare(`SELECT uid, seq_id, record_uid FROM ${table} ORDER BY uid, seq_id, record_uid`).all();
-}
-
-describe('cleanupLocalDuplicates', () => {
-  it.each(['gacha_records', 'weapon_records'] as const)('preserves other accounts when deduplicating %s', async (table) => {
-    insertRecord(table, 'a-old', 'A', '42');
-    insertRecord(table, 'a-new', 'A', '42');
-    insertRecord(table, 'b-valid', 'B', '42');
-    insertRecord(table, 'a-other-sequence', 'A', '43');
-
-    const result = await cleanupLocalDuplicates();
-
-    expect(result).toEqual({ charDeleted: table === 'gacha_records' ? 1 : 0, weaponDeleted: table === 'weapon_records' ? 1 : 0 });
-    expect(records(table)).toEqual([
-      { uid: 'A', seq_id: '42', record_uid: 'a-new' },
-      { uid: 'A', seq_id: '43', record_uid: 'a-other-sequence' },
-      { uid: 'B', seq_id: '42', record_uid: 'b-valid' },
-    ]);
-    expect(await cleanupLocalDuplicates()).toEqual({ charDeleted: 0, weaponDeleted: 0 });
-  });
-
-  it('deduplicates each account and category independently', async () => {
-    for (const table of ['gacha_records', 'weapon_records'] as const) {
-      for (const uid of ['A', 'B']) {
-        insertRecord(table, `${uid}-1`, uid, '42');
-        insertRecord(table, `${uid}-2`, uid, '42');
-      }
-      insertRecord(table, 'C-valid', 'C', '42');
-    }
-
-    expect(await cleanupLocalDuplicates()).toEqual({ charDeleted: 2, weaponDeleted: 2 });
-    for (const table of ['gacha_records', 'weapon_records'] as const) {
-      expect(records(table)).toEqual([
-        { uid: 'A', seq_id: '42', record_uid: 'A-1' },
-        { uid: 'B', seq_id: '42', record_uid: 'B-1' },
-        { uid: 'C', seq_id: '42', record_uid: 'C-valid' },
+describe('record persistence', () => {
+  it.each(['character', 'weapon'] as const)(
+    'applies %s corrections once and keeps game accounts isolated',
+    async (category) => {
+      const convert = category === 'character' ? cloudToDBGachaRecord : cloudToDBWeaponRecord;
+      const save = (records: Array<ReturnType<typeof convert>>) =>
+        category === 'character'
+          ? dbSaveGachaRecords(records as ReturnType<typeof cloudToDBGachaRecord>[])
+          : dbSaveWeaponRecords(records as ReturnType<typeof cloudToDBWeaponRecord>[]);
+      const original = convert({ ...cloudRecord, category }, 'A');
+      const other = convert({ ...cloudRecord, category }, 'B');
+      expect(await save([original])).toBe(1);
+      expect(await save([other])).toBe(1);
+      expect(await save([original])).toBe(0);
+      const corrected = convert(
+        { ...cloudRecord, category, itemName: 'corrected', rarity: 6 },
+        'A',
+      );
+      expect(await save([corrected])).toBe(1);
+      expect(await save([corrected])).toBe(0);
+      const table = category === 'character' ? 'gacha_records' : 'weapon_records';
+      const name = category === 'character' ? 'char_name' : 'weapon_name';
+      expect(
+        sqlite.prepare(`SELECT uid, ${name} AS name, rarity FROM ${table} ORDER BY uid`).all(),
+      ).toEqual([
+        { uid: 'A', name: 'corrected', rarity: 6 },
+        { uid: 'B', name: 'original', rarity: 5 },
       ]);
-    }
-  });
+    },
+  );
 
-  it('leaves an empty database and shared sequence IDs without duplicates unchanged', async () => {
-    expect(await cleanupLocalDuplicates()).toEqual({ charDeleted: 0, weaponDeleted: 0 });
-    for (const table of ['gacha_records', 'weapon_records'] as const) {
-      insertRecord(table, 'a-only', 'A', '42');
-      insertRecord(table, 'b-only', 'B', '42');
-    }
-    expect(await cleanupLocalDuplicates()).toEqual({ charDeleted: 0, weaponDeleted: 0 });
-    expect(records('gacha_records')).toHaveLength(2);
-    expect(records('weapon_records')).toHaveLength(2);
+  it('rejects cross-account record IDs and propagates database write failures', async () => {
+    const save = dbSaveGachaRecords;
+    const original = cloudToDBGachaRecord(cloudRecord, 'A');
+    await save([original]);
+    await expect(save([{ ...original, uid: 'B' }])).rejects.toThrow();
+    sqlite.exec(
+      "CREATE TRIGGER fail_cloud_write BEFORE UPDATE ON gacha_records BEGIN SELECT RAISE(ABORT, 'write failed'); END",
+    );
+    await expect(save([{ ...original, rarity: 6 }])).rejects.toThrow('write failed');
+    expect(sqlite.prepare('SELECT uid, rarity FROM gacha_records').get()).toEqual({
+      uid: 'A',
+      rarity: 5,
+    });
   });
 });
+
+it.each(['character', 'weapon'] as const)(
+  'enforces %s identity at insertion without cleanup',
+  async (category) => {
+    const convert = category === 'character' ? cloudToDBGachaRecord : cloudToDBWeaponRecord;
+    const save = (records: Array<ReturnType<typeof convert>>) =>
+      category === 'character'
+        ? dbSaveGachaRecords(records as ReturnType<typeof cloudToDBGachaRecord>[])
+        : dbSaveWeaponRecords(records as ReturnType<typeof cloudToDBWeaponRecord>[]);
+    const original = convert({ ...cloudRecord, category }, 'A');
+    await save([original]);
+    expect(await save([{ ...original, record_uid: 'different-id', fetched_at: 2000 }])).toBe(0);
+    const table = category === 'character' ? 'gacha_records' : 'weapon_records';
+    expect(sqlite.prepare('SELECT count(*) AS n FROM ' + table).get()).toEqual({ n: 1 });
+    expect(() =>
+      sqlite.prepare('INSERT INTO ' + table + ' SELECT * FROM ' + table).run(),
+    ).toThrow();
+  },
+);

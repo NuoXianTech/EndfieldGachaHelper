@@ -1,0 +1,121 @@
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { DEFAULT_SYNC_CONFIG } from '@efgachahelper/shared';
+import { useSyncAuth } from './useSyncAuth';
+import {
+  getSyncConfig,
+  saveSyncConfig,
+  markForceFullDownload,
+  getForceFullDownloadUids,
+} from './config';
+import { downloadCursorKey, getDownloadCursor, saveDownloadCursors } from './downloadCursor';
+
+const mocks = vi.hoisted(() => ({
+  download: vi.fn(),
+  merge: vi.fn(),
+  accounts: vi.fn(),
+  status: vi.fn(),
+  saveAccount: vi.fn(),
+}));
+vi.mock('../../lib/syncApi', () => ({
+  syncApi: { downloadRecords: mocks.download, getSyncStatus: mocks.status },
+  SyncApiError: class extends Error {},
+}));
+vi.mock('../../lib/db', () => ({
+  dbGetGachaRecords: () => Promise.resolve([{ fetched_at: 0 }]),
+  dbGetWeaponRecords: () => Promise.resolve([]),
+  dbSaveGachaRecords: mocks.merge,
+  dbSaveWeaponRecords: mocks.merge,
+}));
+vi.mock('../../lib/storage', () => ({
+  getAccounts: mocks.accounts,
+  saveAccount: mocks.saveAccount,
+  makeAccountKey: (_server: string, uid: string) => uid,
+  parseAccountKey: () => null,
+  getAccountRoleId: (account: { uid: string }) => account.uid,
+  getAccountServerId: () => '1',
+  getAccountHgUid: () => undefined,
+  notifyStorageChange: vi.fn(),
+}));
+
+const previous = '2026-11-28T01:00:00.000Z';
+const next = '2026-11-29T01:00:00.000Z';
+const key = (account: string) => downloadCursorKey('cloud-user', account);
+beforeEach(() => {
+  localStorage.clear();
+  saveSyncConfig({
+    ...DEFAULT_SYNC_CONFIG,
+    user: { id: 'cloud-user', email: 'test@example.com' },
+    accessToken: 'token',
+    refreshToken: 'refresh',
+    lastCheckedAt: '2026-11-29T10:00:00.000Z',
+  });
+  mocks.status.mockResolvedValue({ accounts: [] });
+  mocks.accounts.mockResolvedValue([{ uid: 'A' }, { uid: 'B' }]);
+  mocks.download.mockResolvedValue({ records: [], total: 0, lastSyncAt: next });
+  mocks.merge.mockResolvedValue(1);
+  saveDownloadCursors({ [key('A')]: previous, [key('B')]: previous });
+});
+afterEach(cleanup);
+
+it('discovers a cloud-only account even when local accounts already exist', async () => {
+  mocks.accounts
+    .mockResolvedValueOnce([{ uid: 'A' }])
+    .mockResolvedValueOnce([{ uid: 'A' }, { uid: 'B' }]);
+  mocks.status.mockResolvedValue({ accounts: [{ uid: 'B', region: '1' }] });
+  const { result } = renderHook(useSyncAuth);
+  await act(async () => {
+    expect((await result.current.manualSync()).success).toBe(true);
+  });
+  expect(mocks.saveAccount).toHaveBeenCalledWith(
+    expect.objectContaining({ uid: 'B', roleId: 'B', serverId: '1' }),
+  );
+  expect(mocks.download).toHaveBeenCalledWith(
+    'token',
+    expect.objectContaining({ uid: 'B', region: '1' }),
+  );
+});
+
+it('uses each account server cursor rather than the local upload clock', async () => {
+  const { result } = renderHook(useSyncAuth);
+  await act(async () => {
+    expect((await result.current.manualSync()).success).toBe(true);
+  });
+  expect(mocks.download).toHaveBeenNthCalledWith(1, 'token', {
+    uid: 'A',
+    region: '1',
+    since: previous,
+  });
+  expect(mocks.download).toHaveBeenNthCalledWith(2, 'token', {
+    uid: 'B',
+    region: '1',
+    since: previous,
+  });
+  expect(getDownloadCursor(key('A'))).toBe(next);
+  expect(getDownloadCursor(key('B'))).toBe(next);
+});
+
+it('keeps all cursors and full-download markers on a write failure, then retries successfully', async () => {
+  markForceFullDownload('A');
+  mocks.download.mockResolvedValue({
+    records: [{ category: 'character', seqId: '42' }],
+    total: 1,
+    lastSyncAt: next,
+  });
+  mocks.merge.mockResolvedValueOnce(1).mockRejectedValueOnce(new Error('disk full'));
+  const checkedAt = getSyncConfig().lastCheckedAt;
+  const { result } = renderHook(useSyncAuth);
+  await act(async () => {
+    expect((await result.current.manualSync()).success).toBe(false);
+  });
+  expect(getDownloadCursor(key('A'))).toBe(previous);
+  expect(getDownloadCursor(key('B'))).toBe(previous);
+  expect(getSyncConfig().lastCheckedAt).toBe(checkedAt);
+  expect(getForceFullDownloadUids().has('A')).toBe(true);
+  expect(mocks.download).toHaveBeenNthCalledWith(1, 'token', { uid: 'A', region: '1' });
+  await act(async () => {
+    expect((await result.current.manualSync()).success).toBe(true);
+  });
+  expect(getDownloadCursor(key('A'))).toBe(next);
+  expect(getForceFullDownloadUids().has('A')).toBe(false);
+});

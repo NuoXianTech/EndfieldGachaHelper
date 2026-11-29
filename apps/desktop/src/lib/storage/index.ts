@@ -6,7 +6,7 @@
  * - localStorage 仅保留用户偏好（token、activeUid）
  */
 
-import { getDB, cleanupLocalDuplicates } from '../db';
+import { getDB } from '../db';
 import { runMigrationIfNeeded } from './migration';
 
 // ============== 初始化 ==============
@@ -17,7 +17,6 @@ import { runMigrationIfNeeded } from './migration';
  */
 export async function initStorage(): Promise<{
   migrated: boolean;
-  cleanedUp: { charDeleted: number; weaponDeleted: number };
 }> {
   try {
     // 1. 初始化 SQLite
@@ -30,15 +29,7 @@ export async function initStorage(): Promise<{
       console.log('[storage] 已完成 localStorage → SQLite 迁移');
     }
 
-    // 3. 清理重复记录
-    const cleanupResult = await cleanupLocalDuplicates();
-    if (cleanupResult.charDeleted > 0 || cleanupResult.weaponDeleted > 0) {
-      console.log(
-        `[storage] 已清理本地重复记录: 角色 ${cleanupResult.charDeleted} 条, 武器 ${cleanupResult.weaponDeleted} 条`
-      );
-    }
-
-    return { migrated, cleanedUp: cleanupResult };
+    return { migrated };
   } catch (e) {
     console.error('[storage] 初始化失败:', e);
     throw e;

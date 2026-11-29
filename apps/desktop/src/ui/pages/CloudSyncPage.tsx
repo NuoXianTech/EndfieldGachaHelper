@@ -43,19 +43,10 @@ export function CloudSyncPage() {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { status, user, isLoggedIn, autoSync, lastSyncAt, syncError } = useSyncConfig();
-  const {
-    logout,
-    toggleAutoSync,
-    manualSync,
-    cleanupDuplicates,
-    deleteAllCloudData,
-    deleteAccount,
-  } = useSyncAuth();
+  const { logout, toggleAutoSync, manualSync, deleteAllCloudData, deleteAccount } = useSyncAuth();
   const [syncing, setSyncing] = useState(false);
-  const [cleaning, setCleaning] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
-  const [cleanResult, setCleanResult] = useState<{ deleted: number } | null>(null);
   const [deleteResult, setDeleteResult] = useState<{
     deleted: boolean;
     accountsDeleted: number;
@@ -120,20 +111,6 @@ export function CloudSyncPage() {
     }
   }, [manualSync, refreshCloudStatus]);
 
-  // 处理清理重复记录
-  const handleCleanup = useCallback(async () => {
-    setCleaning(true);
-    setCleanResult(null);
-    try {
-      const result = await cleanupDuplicates();
-      setCleanResult(result);
-      // 清理后刷新云端状态
-      void refreshCloudStatus();
-    } finally {
-      setCleaning(false);
-    }
-  }, [cleanupDuplicates, refreshCloudStatus]);
-
   // 处理删除所有云端数据
   const handleDeleteAll = useCallback(async () => {
     setDeleting(true);
@@ -172,14 +149,6 @@ export function CloudSyncPage() {
       return () => clearTimeout(timer);
     }
   }, [syncResult]);
-
-  // 清除清理结果提示（5秒后自动清除）
-  useEffect(() => {
-    if (cleanResult) {
-      const timer = setTimeout(() => setCleanResult(null), 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [cleanResult]);
 
   // 清除删除结果提示（5秒后自动清除）
   useEffect(() => {
@@ -379,19 +348,6 @@ export function CloudSyncPage() {
                       <Database size={16} className="text-brand-ink" />
                       <span>{t('cloudSync.cloudData', '云端数据')}</span>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        void handleCleanup();
-                      }}
-                      disabled={cleaning}
-                      className="text-xs"
-                    >
-                      {cleaning
-                        ? t('cloudSync.cleaning', '清理中...')
-                        : t('cloudSync.cleanDuplicates', '清理重复')}
-                    </Button>
                   </div>
                   {cloudStatus.accounts.map((account) => (
                     <div
@@ -411,17 +367,6 @@ export function CloudSyncPage() {
                       </div>
                     </div>
                   ))}
-                  {/* 清理结果提示 */}
-                  {cleanResult && (
-                    <div className="flex items-center gap-2 p-2 rounded-md bg-green-500/10 text-sm text-green-700 dark:text-green-400">
-                      <CheckCircle2 size={14} />
-                      <span>
-                        {cleanResult.deleted > 0
-                          ? t('cloudSync.cleanedRecords', { count: cleanResult.deleted })
-                          : t('cloudSync.noCleanNeeded')}
-                      </span>
-                    </div>
-                  )}
                 </div>
               )}
 

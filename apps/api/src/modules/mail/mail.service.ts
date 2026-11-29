@@ -13,10 +13,11 @@ export class MailService {
 
   private initTransporter() {
     const host = this.config.get<string>('SMTP_HOST');
-    const port = this.config.get<number>('SMTP_PORT', 587);
+    const port = Number(this.config.get<string>('SMTP_PORT', '465'));
     const user = this.config.get<string>('SMTP_USER');
     const pass = this.config.get<string>('SMTP_PASS');
-    const secure = this.config.get<string>('SMTP_SECURE', 'true') === 'true';
+    const secure =
+      this.config.get<string>('SMTP_SECURE', port === 465 ? 'true' : 'false') === 'true';
 
     if (!host || !user || !pass) {
       this.logger.warn('SMTP 配置不完整，邮件发送功能将不可用');
@@ -48,7 +49,11 @@ export class MailService {
     });
   }
 
-  async sendVerificationCode(to: string, code: string, type: 'register' | 'reset'): Promise<boolean> {
+  async sendVerificationCode(
+    to: string,
+    code: string,
+    type: 'register' | 'reset',
+  ): Promise<boolean> {
     if (!this.transporter) {
       this.logger.warn('SMTP 未配置，无法发送邮件');
       return false;
@@ -57,7 +62,8 @@ export class MailService {
     const fromName = this.config.get<string>('SMTP_FROM_NAME', '终末地抽卡助手');
     const fromEmail = this.config.get<string>('SMTP_USER');
 
-    const subject = type === 'register' ? '注册验证码 - 终末地抽卡助手' : '重置密码验证码 - 终末地抽卡助手';
+    const subject =
+      type === 'register' ? '注册验证码 - 终末地抽卡助手' : '重置密码验证码 - 终末地抽卡助手';
     const actionText = type === 'register' ? '注册账号' : '重置密码';
 
     const html = `
@@ -107,8 +113,7 @@ export class MailService {
       this.logger.log(`验证码邮件已发送至 ${to}`);
       return true;
     } catch (error) {
-      const msg =
-        error instanceof Error ? error.message : String(error);
+      const msg = error instanceof Error ? error.message : String(error);
       this.logger.error(`发送邮件失败: ${msg}`);
       return false;
     }

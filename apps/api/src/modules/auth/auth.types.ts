@@ -13,4 +13,3 @@ export interface AuthenticatedRequest extends FastifyRequest {
     email: string;
   };
 }
-

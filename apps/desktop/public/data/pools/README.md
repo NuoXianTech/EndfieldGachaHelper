@@ -9,7 +9,7 @@
 - 分页结构缺失、空页却声明还有下一页、缺少记录 ID 或游标重复均视为失败；仅一个重构武器池也使用官方合并参数 `pool_ids`。
 - 从角色记录与武器池列表获取真实 `poolId`，再请求 `/api/content?lang=zh-cn&pool_id=...&server_id=...`。不按游戏版本号拼接卡池 ID。新旧本地记录在同步后都会尝试补全资料，统计页也会按需补全。
 - 国服使用 `ef-webview.hypergryph.com`，国际服使用 `ef-webview.gryphline.com`。缓存按平台、区服、语言和卡池 ID 隔离，24 小时后重新请求；失败保留缓存/内置资料，5 分钟后允许重试，每端最多 3 个资料请求并行。
-- 桌面缓存存入现有 SQLite 的 `pool_metadata` 表。API 自行请求官方资料并写入 `POOL_CACHE_PATH`（默认 `.cache/pools.json`），不会信任客户端上传的 UP 判断，也不读取桌面目录。API 部署需包含工作区依赖 `@efgachahelper/pool-data` 及其 `dist` 构建产物；缓存目录需可写并持久化，多进程使用独立缓存文件。
+- 桌面缓存存入现有 SQLite 的 `pool_metadata` 表。API 自行请求官方资料并写入 `POOL_CACHE_PATH`（默认 `.cache/pools.json`），不会信任客户端上传的 UP 判断，也不读取桌面目录。API 使用 `apps/api/vendor` 中固定版本的解析包；部署包已包含它，缓存目录需可写并持久化。
 - UP 使用 `all` 中的六星物品 ID 匹配；特殊/联合池从 `rotate_reward_item_list` 解析多个 UP，不把普通轮换名单当作 UP 名单。元数据不完整时不计入“歪”，显示缺少资料的提示；已有抽卡记录仍会保留。
 - 多 UP 声明必须完整且每个名称唯一对应六星物品；资料缺失时不展示无法可靠计算的限定 UP 平均抽数。切换账号时不显示上一账号的卡池统计。
 - 新角色池类型显示在“其他寻访”中。此次接入负责卡池发现、记录同步和 UP 资料；重构池跨版本累计保底的 `/rerun-counts` 接口尚未接入，不将其当作普通限定池展示保底。
@@ -39,11 +39,11 @@ npm run pools:assets:check
    npm run pools:check
    npm run test:pools
    npm run test -w @efgachahelper/pool-data
-   npm run test -w @efgachahelper/api
+   npm --prefix apps/api test
    npm run test -w @efgachahelper/desktop
    ```
 
-提交 `apps/desktop/public/data/pools` 中的 JSON 和新增图片即可。API 内嵌资料和桌面标题头像映射是衍生文件，被 Git 忽略。
+提交 `apps/desktop/public/data/pools` 中的 JSON、新增图片和更新后的 `apps/api/src/generated/pool-catalog.ts`。桌面标题头像映射仍由构建生成，被 Git 忽略。共享解析器变更时提升包版本，运行 `npm run api:refresh-pools`，更新后端依赖版本并在后端目录运行 `npm install`，一并提交 vendor 归档和锁文件。
 
 `pools:assets:check` 运行共享包的资源测试，检查卡池引用的头像是否缺失，并验证 `charimg`、`wpnimg` 中的全部 PNG；`test:pools` 和共享包完整测试也会执行这些检查。头像库独立于内置卡池快照维护：在线同步可能返回快照尚未收录的角色，不能因当前快照未引用某个角色就删除其头像。界面从本地头像库加载图片，不加载卡池背景图。
 
@@ -87,7 +87,7 @@ npm run pools:assets:check
 - 桌面直接通过 `/data/pools/<poolId>.json` 按需加载本目录的 JSON；它们是受版本控制的源文件，构建不会覆盖或清理这些文件。
 - API：`apps/api/src/generated/pool-catalog.ts`，编译进入 `apps/api/dist/generated/pool-catalog.js`。生产运行无需仓库的 `data` 目录或桌面 `public` 目录，只需正常 API 构建产物及其依赖。
 - 标题头像映射：`apps/desktop/src/generated/pool-avatars.ts`，由卡池 UP ID 自动生成，和其他生成产物一样不提交。
-- `npm run build`、单独 API/桌面 build、Tauri build、`npm run dev`、`npm run start:dev -w @efgachahelper/api` 会在启动前生成各自产物。
+- 桌面 build、Tauri build 和 `npm run dev` 会在启动前生成桌面资料。API 使用已提交的内嵌资料，独立安装、构建和启动均不访问桌面或仓库根目录。
 - 所有生成命令会先构建共享解析包，首次检出无需手工准备解析器。开发服务器已在运行时修改元数据，需要重新运行 `npm run pools:generate`；API 的 Node watch 会跟随 TypeScript 重新编译后的文件重启，桌面刷新页面即可重新读取新数据。
 - `npm run pools:check` 校验本目录数据，并检查 API 内嵌资料和头像映射是否一致，不改卡池数据或衍生文件。干净 checkout 尚无衍生产物时先运行 `npm run pools:generate`。
 - 删除本目录中的卡池 JSON 后再次生成，会从 API 内嵌资料和头像映射中移除对应条目，不会重新创建卡池文件或删除头像。

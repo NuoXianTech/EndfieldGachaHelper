@@ -1,22 +1,12 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Delete,
-  Body,
-  Query,
-  UseGuards,
-  Request,
-} from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Query, UseGuards, Request } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SyncService } from './sync.service';
 import { AuthGuard } from '../auth/auth.guard';
-import {
-  SyncUploadDto,
-  SyncDownloadQueryDto,
-  CreateGameAccountDto,
-} from './dto/sync.dto';
+import { SyncUploadDto, SyncDownloadQueryDto, CreateGameAccountDto } from './dto/sync.dto';
 import type { AuthenticatedRequest } from '../auth/auth.types';
 
+@ApiTags('sync')
+@ApiBearerAuth()
 @Controller('sync')
 @UseGuards(AuthGuard)
 export class SyncController {
@@ -37,14 +27,8 @@ export class SyncController {
    * 创建或获取游戏账号
    */
   @Post('accounts')
-  async createGameAccount(
-    @Request() req: AuthenticatedRequest,
-    @Body() dto: CreateGameAccountDto,
-  ) {
-    const account = await this.syncService.getOrCreateGameAccount(
-      req.user.id,
-      dto,
-    );
+  async createGameAccount(@Request() req: AuthenticatedRequest, @Body() dto: CreateGameAccountDto) {
+    const account = await this.syncService.getOrCreateGameAccount(req.user.id, dto);
     return { account };
   }
 
@@ -66,17 +50,8 @@ export class SyncController {
    * 上传抽卡记录
    */
   @Post('upload')
-  async uploadRecords(
-    @Request() req: AuthenticatedRequest,
-    @Body() dto: SyncUploadDto,
-  ) {
-    return this.syncService.uploadRecords(
-      req.user.id,
-      dto.uid,
-      dto.region,
-      dto.hgUid,
-      dto.records,
-    );
+  async uploadRecords(@Request() req: AuthenticatedRequest, @Body() dto: SyncUploadDto) {
+    return this.syncService.uploadRecords(req.user.id, dto.uid, dto.region, dto.hgUid, dto.records);
   }
 
   /**
@@ -91,7 +66,6 @@ export class SyncController {
       req.user.id,
       query.uid,
       query.region,
-      query.hgUid,
       query.category,
       query.since,
     );
@@ -103,14 +77,6 @@ export class SyncController {
   @Get('status')
   async getSyncStatus(@Request() req: AuthenticatedRequest) {
     return this.syncService.getSyncStatus(req.user.id);
-  }
-
-  /**
-   * 清理重复记录
-   */
-  @Post('cleanup')
-  async cleanupDuplicates(@Request() req: AuthenticatedRequest) {
-    return this.syncService.cleanupDuplicates(req.user.id);
   }
 
   /**

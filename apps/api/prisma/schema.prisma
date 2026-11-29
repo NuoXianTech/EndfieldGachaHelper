@@ -8,11 +8,11 @@ datasource db {
 }
 
 model User {
-  id           String         @id @default(cuid())
-  email        String         @unique
+  id           String   @id @default(cuid())
+  email        String   @unique
   passwordHash String
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   refreshTokens       RefreshToken[]
   gameAccounts        GameAccount[]
@@ -20,12 +20,12 @@ model User {
 }
 
 model RefreshToken {
-  id          String   @id @default(cuid())
-  userId      String
-  tokenHash   String
-  revokedAt   DateTime?
-  expiresAt   DateTime
-  createdAt   DateTime @default(now())
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String
+  revokedAt DateTime?
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -35,19 +35,15 @@ model RefreshToken {
 model GameAccount {
   id        String   @id @default(cuid())
   userId    String
-  /**
-   * 云同步账号键：
-   * - 新版：uid=roleId（玩家可见 UID），region=serverId（区服）
-   * - 旧版（兼容）：uid=hgUid（鹰角内部 uid），region='default'
-   */
+  /// 玩家角色 ID；与云用户、区服共同构成游戏账号身份。
   uid       String
   region    String
-  /** 鹰角内部 uid（用于官方接口换取 u8_token），可为空以兼容云端恢复/旧数据 */
+  /// 可选的鹰角账号元数据，不参与游戏账号识别。
   hgUid     String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   gachaRecords GachaRecord[]
 
   @@unique([userId, uid, region])
@@ -56,49 +52,53 @@ model GameAccount {
 }
 
 model GachaRecord {
-  id            String   @id @default(cuid())
+  id            String @id @default(cuid())
   gameAccountId String
 
   // 桌面端生成：稳定、可复算，用于幂等去重
-  recordUid     String   @unique
+  recordUid String
 
   // 通用字段
-  category      String   // 'character' | 'weapon'
-  poolId        String
-  poolName      String
-  itemId        String   // charId 或 weaponId
-  itemName      String   // charName 或 weaponName
-  rarity        Int
-  isNew         Boolean  @default(false)
-  gachaTs       String   // 原始时间戳字符串
-  seqId         String   // 序列 ID
-  fetchedAt     BigInt   // 抓取时间戳（毫秒）
+  category  String // 'character' | 'weapon'
+  poolId    String
+  poolName  String
+  itemId    String // charId 或 weaponId
+  itemName  String // charName 或 weaponName
+  rarity    Int
+  isNew     Boolean @default(false)
+  gachaTs   String // 原始时间戳字符串
+  seqId     String // 序列 ID
+  fetchedAt BigInt // 抓取时间戳（毫秒）
 
   // 角色特有字段
-  isFree        Boolean? // 仅角色有
+  isFree Boolean? // 仅角色有
 
   // 武器特有字段
-  weaponType    String?  // 仅武器有
+  weaponType String? // 仅武器有
 
-  createdAt     DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   gameAccount GameAccount @relation(fields: [gameAccountId], references: [id], onDelete: Cascade)
 
   @@unique([gameAccountId, seqId, category], name: "unique_gacha_record")
   @@index([gameAccountId, gachaTs])
   @@index([gameAccountId, category])
+  @@index([gameAccountId, updatedAt])
 }
 
 // 邮箱验证码
 model VerificationCode {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   email     String
   code      String
-  type      String   // "register" | "reset"
+  type      String // "register" | "reset"
   expiresAt DateTime
   usedAt    DateTime?
-  createdAt DateTime @default(now())
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
 
+  @@unique([email, type])
   @@index([email, type])
 }
 
@@ -106,9 +106,13 @@ model VerificationCode {
 model LeaderboardSettings {
   id          String   @id @default(cuid())
   userId      String   @unique
-  /** 是否参与排行榜统计 */
+  /**
+   * 是否参与排行榜统计
+   */
   participate Boolean  @default(false)
-  /** 是否在排行榜上隐藏UID（只显示后四位） */
+  /**
+   * 是否在排行榜上隐藏UID（只显示后四位）
+   */
   hideUid     Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -118,29 +122,46 @@ model LeaderboardSettings {
 
 // 排行榜缓存（定时更新）
 model LeaderboardCache {
-  id             String   @id @default(cuid())
-  /** 排行类型：total_pulls=累计抽数, six_star_count=六星数, off_banner_count=歪数 */
-  type           String
-  /** 排名（1-based） */
-  rank           Int
-  /** 游戏账号ID */
-  gameAccountId  String
-  /** 关联的用户ID（冗余，方便查询） */
-  userId         String
-  /** UID（可能已隐藏） */
-  displayUid     String
-  /** 区服标识 */
-  region         String
-  /** 统计值（抽数/六星数/歪数） */
-  value          Int
-  /** 是否隐藏了UID */
-  uidHidden      Boolean  @default(false)
-  /** 缓存生成时间 */
-  cachedAt       DateTime @default(now())
+  id            String   @id @default(cuid())
+  /**
+   * 排行类型：total_pulls=累计抽数, six_star_count=六星数, off_banner_count=歪数
+   */
+  type          String
+  /**
+   * 排名（1-based）
+   */
+  rank          Int
+  /**
+   * 游戏账号ID
+   */
+  gameAccountId String
+  /**
+   * 关联的用户ID（冗余，方便查询）
+   */
+  userId        String
+  /**
+   * UID（可能已隐藏）
+   */
+  displayUid    String
+  /**
+   * 区服标识
+   */
+  region        String
+  /**
+   * 统计值（抽数/六星数/歪数）
+   */
+  value         Int
+  /**
+   * 是否隐藏了UID
+   */
+  uidHidden     Boolean  @default(false)
+  /**
+   * 缓存生成时间
+   */
+  cachedAt      DateTime @default(now())
 
   @@unique([type, rank])
   @@index([type])
   @@index([gameAccountId])
   @@index([userId])
 }
-

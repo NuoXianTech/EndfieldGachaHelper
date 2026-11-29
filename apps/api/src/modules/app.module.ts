@@ -6,12 +6,14 @@ import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { SyncModule } from './sync/sync.module';
 import { LeaderboardModule } from './leaderboard/leaderboard.module';
+import { validateEnvironment } from '../config/environment';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      expandVariables: true,
+      expandVariables: false,
+      validate: validateEnvironment,
     }),
     PrismaModule,
     HealthModule,

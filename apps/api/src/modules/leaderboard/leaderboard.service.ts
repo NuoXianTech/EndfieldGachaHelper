@@ -22,8 +22,12 @@ export class LeaderboardService implements OnModuleInit {
    * 用于在没有数据时也能返回正确的更新时间
    */
   private lastUpdatedAt: Map<string, Date> = new Map();
+  private refreshing = false;
 
-  constructor(private readonly prisma: PrismaService, private readonly pools: PoolCatalogService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly pools: PoolCatalogService,
+  ) {}
 
   /**
    * 模块初始化时从数据库加载排行榜的最后更新时间
@@ -79,17 +83,22 @@ export class LeaderboardService implements OnModuleInit {
     userId: string,
     dto: UpdateLeaderboardSettingsDto,
   ): Promise<LeaderboardSettingsResponse> {
-    const settings = await this.prisma.leaderboardSettings.upsert({
-      where: { userId },
-      create: {
-        userId,
-        participate: dto.participate ?? false,
-        hideUid: dto.hideUid ?? false,
-      },
-      update: {
-        ...(dto.participate !== undefined && { participate: dto.participate }),
-        ...(dto.hideUid !== undefined && { hideUid: dto.hideUid }),
-      },
+    const settings = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.leaderboardSettings.upsert({
+        where: { userId },
+        create: {
+          userId,
+          participate: dto.participate ?? false,
+          hideUid: dto.hideUid ?? false,
+        },
+        update: {
+          ...(dto.participate !== undefined && { participate: dto.participate }),
+          ...(dto.hideUid !== undefined && { hideUid: dto.hideUid }),
+        },
+      });
+
+      if (!saved.participate) await tx.leaderboardCache.deleteMany({ where: { userId } });
+      return saved;
     });
 
     return {
@@ -108,52 +117,54 @@ export class LeaderboardService implements OnModuleInit {
     limit: number = 50,
     userId?: string,
   ): Promise<LeaderboardResponse> {
-    // 并行查询排行榜条目和总参与人数
-    const [entries, totalCount] = await Promise.all([
-      this.prisma.leaderboardCache.findMany({
+    // Read current privacy preferences together with cached results. Stale rebuilds cannot
+    // re-expose an opted-out user or an unmasked UID after settings have changed.
+    return this.prisma.$transaction(async (tx) => {
+      const cached = await tx.leaderboardCache.findMany({
         where: { type },
         orderBy: { rank: 'asc' },
-        take: Math.min(limit, MAX_LEADERBOARD_SIZE),
-      }),
-      this.prisma.leaderboardCache.count({
-        where: { type },
-      }),
-    ]);
-
-    // 从内存中获取真实的排行榜更新时间
-    // 即使排行榜为空，也返回最后一次定时任务执行的时间
-    const cachedUpdatedAt = this.lastUpdatedAt.get(type);
-    const updatedAt = cachedUpdatedAt?.toISOString() ?? null;
-
-    const result: LeaderboardResponse = {
-      type,
-      entries: entries.map((e) => ({
-        rank: e.rank,
-        displayUid: e.displayUid,
-        region: e.region,
-        value: e.value,
-        uidHidden: e.uidHidden,
-      })),
-      updatedAt,
-      totalCount,
-    };
-
-    // 如果提供了 userId，查找用户在该榜单的排名
-    if (userId) {
-      const myEntry = await this.prisma.leaderboardCache.findFirst({
+      });
+      const accounts = await tx.gameAccount.findMany({
         where: {
-          type,
-          userId,
+          id: { in: cached.map((entry) => entry.gameAccountId) },
+          user: { leaderboardSettings: { is: { participate: true } } },
+        },
+        select: {
+          id: true,
+          userId: true,
+          uid: true,
+          region: true,
+          user: { select: { leaderboardSettings: { select: { hideUid: true } } } },
         },
       });
-
-      if (myEntry) {
-        result.myRank = myEntry.rank;
-        result.myValue = myEntry.value;
+      const byId = new Map(accounts.map((account) => [account.id, account]));
+      const visible = cached.flatMap((entry) => {
+        const account = byId.get(entry.gameAccountId);
+        return account && account.userId === entry.userId ? [{ entry, account }] : [];
+      });
+      const result: LeaderboardResponse = {
+        type,
+        entries: visible
+          .slice(0, Math.min(limit, MAX_LEADERBOARD_SIZE))
+          .map(({ entry, account }, index) => ({
+            rank: index + 1,
+            displayUid: account.user.leaderboardSettings?.hideUid
+              ? this.maskUid(account.uid)
+              : account.uid,
+            region: this.formatRegion(account.region),
+            value: entry.value,
+            uidHidden: account.user.leaderboardSettings?.hideUid ?? false,
+          })),
+        totalCount: visible.length,
+        updatedAt: this.lastUpdatedAt.get(type)?.toISOString() ?? null,
+      };
+      const myIndex = userId ? visible.findIndex(({ entry }) => entry.userId === userId) : -1;
+      if (myIndex >= 0) {
+        result.myRank = myIndex + 1;
+        result.myValue = visible[myIndex]!.entry.value;
       }
-    }
-
-    return result;
+      return result;
+    });
   }
 
   // ============== 定时任务：更新排行榜 ==============
@@ -163,17 +174,23 @@ export class LeaderboardService implements OnModuleInit {
    */
   @Cron(CronExpression.EVERY_5_MINUTES)
   async refreshLeaderboard() {
+    if (this.refreshing) return;
+    this.refreshing = true;
     this.logger.log('开始更新排行榜数据...');
 
     try {
-      await Promise.all([
+      const results = await Promise.allSettled([
         this.refreshTotalPullsLeaderboard(),
         this.refreshSixStarCountLeaderboard(),
         this.refreshOffBannerCountLeaderboard(),
       ]);
+      const failed = results.find((result) => result.status === 'rejected');
+      if (failed?.status === 'rejected') throw failed.reason;
       this.logger.log('排行榜数据更新完成');
     } catch (error) {
       this.logger.error('排行榜数据更新失败:', error);
+    } finally {
+      this.refreshing = false;
     }
   }
 
@@ -222,15 +239,18 @@ export class LeaderboardService implements OnModuleInit {
       .sort((a, b) => b._count.gachaRecords - a._count.gachaRecords)
       .slice(0, MAX_LEADERBOARD_SIZE);
 
-    await this.saveLeaderboard(LeaderboardType.TOTAL_PULLS, sorted.map((s, i) => ({
-      rank: i + 1,
-      gameAccountId: s.id,
-      userId: s.userId,
-      uid: s.uid,
-      region: s.region,
-      value: s._count.gachaRecords,
-      hideUid: hideUidMap.get(s.userId) ?? false,
-    })));
+    await this.saveLeaderboard(
+      LeaderboardType.TOTAL_PULLS,
+      sorted.map((s, i) => ({
+        rank: i + 1,
+        gameAccountId: s.id,
+        userId: s.userId,
+        uid: s.uid,
+        region: s.region,
+        value: s._count.gachaRecords,
+        hideUid: hideUidMap.get(s.userId) ?? false,
+      })),
+    );
   }
 
   /**
@@ -286,15 +306,18 @@ export class LeaderboardService implements OnModuleInit {
       .sort((a, b) => b.count - a.count)
       .slice(0, MAX_LEADERBOARD_SIZE);
 
-    await this.saveLeaderboard(LeaderboardType.SIX_STAR_COUNT, sorted.map((s, i) => ({
-      rank: i + 1,
-      gameAccountId: s.id,
-      userId: s.userId,
-      uid: s.uid,
-      region: s.region,
-      value: s.count,
-      hideUid: hideUidMap.get(s.userId) ?? false,
-    })));
+    await this.saveLeaderboard(
+      LeaderboardType.SIX_STAR_COUNT,
+      sorted.map((s, i) => ({
+        rank: i + 1,
+        gameAccountId: s.id,
+        userId: s.userId,
+        uid: s.uid,
+        region: s.region,
+        value: s.count,
+        hideUid: hideUidMap.get(s.userId) ?? false,
+      })),
+    );
   }
 
   /**
@@ -347,27 +370,36 @@ export class LeaderboardService implements OnModuleInit {
     // 统计每个账号的歪数
     const offBannerCounts = new Map<string, number>();
     const unknownPools = new Set<string>();
-    const regions = new Map(accounts.map(account => [account.id, account.region]));
+    const regions = new Map(accounts.map((account) => [account.id, account.region]));
     const metadata = new Map<string, Awaited<ReturnType<PoolCatalogService['resolve']>>>();
     // Resolve once per pool/region, outside the per-record counting loop.
     const lookups = new Map<string, { poolId: string; region: string }>();
     for (const record of sixStarRecords) {
       const region = regions.get(record.gameAccountId) ?? '1';
       const key = JSON.stringify([region, record.poolId]);
-      if (!/^(standard|beginner)(_|$)/.test(record.poolId)) lookups.set(key, { poolId: record.poolId, region });
+      if (!/^(standard|beginner)(_|$)/.test(record.poolId))
+        lookups.set(key, { poolId: record.poolId, region });
     }
-    await Promise.all([...lookups].map(async ([key, { poolId, region }]) => {
-      metadata.set(key, await this.pools.resolve(poolId, region));
-    }));
+    await Promise.all(
+      [...lookups].map(async ([key, { poolId, region }]) => {
+        metadata.set(key, await this.pools.resolve(poolId, region));
+      }),
+    );
 
     for (const record of sixStarRecords) {
-      const pool = metadata.get(JSON.stringify([regions.get(record.gameAccountId) ?? '1', record.poolId]));
+      const pool = metadata.get(
+        JSON.stringify([regions.get(record.gameAccountId) ?? '1', record.poolId]),
+      );
       if (!pool || pool.pool.up6_ids.length === 0) {
         if (!/^(standard|beginner)(_|$)/.test(record.poolId)) unknownPools.add(record.poolId);
         continue;
       }
       const category = pool.pool.pool_gacha_type === 'char' ? 'character' : 'weapon';
-      if (record.category !== category || (category === 'character' && ['standard', 'beginner'].includes(pool.pool.pool_type ?? ''))) continue;
+      if (
+        record.category !== category ||
+        (category === 'character' && ['standard', 'beginner'].includes(pool.pool.pool_type ?? ''))
+      )
+        continue;
 
       const isOffBanner = !isFeaturedItem(pool, { id: record.itemId, name: record.itemName });
 
@@ -378,7 +410,9 @@ export class LeaderboardService implements OnModuleInit {
     }
 
     if (unknownPools.size > 0) {
-      this.logger.warn(`缺少卡池元数据，未计入歪数统计: ${[...unknownPools].sort().join(', ')}。下次刷新会重试官方资料接口。`);
+      this.logger.warn(
+        `缺少卡池元数据，未计入歪数统计: ${[...unknownPools].sort().join(', ')}。下次刷新会重试官方资料接口。`,
+      );
     }
 
     // 合并数据并排序
@@ -391,15 +425,18 @@ export class LeaderboardService implements OnModuleInit {
       .sort((a, b) => b.count - a.count)
       .slice(0, MAX_LEADERBOARD_SIZE);
 
-    await this.saveLeaderboard(LeaderboardType.OFF_BANNER_COUNT, sorted.map((s, i) => ({
-      rank: i + 1,
-      gameAccountId: s.id,
-      userId: s.userId,
-      uid: s.uid,
-      region: s.region,
-      value: s.count,
-      hideUid: hideUidMap.get(s.userId) ?? false,
-    })));
+    await this.saveLeaderboard(
+      LeaderboardType.OFF_BANNER_COUNT,
+      sorted.map((s, i) => ({
+        rank: i + 1,
+        gameAccountId: s.id,
+        userId: s.userId,
+        uid: s.uid,
+        region: s.region,
+        value: s.count,
+        hideUid: hideUidMap.get(s.userId) ?? false,
+      })),
+    );
   }
 
   /**
@@ -423,8 +460,6 @@ export class LeaderboardService implements OnModuleInit {
     const now = new Date();
 
     // 更新内存中的最后更新时间
-    this.lastUpdatedAt.set(type, now);
-
     // 在事务中执行删除+插入，确保外部读取不会看到中间的空状态
     await this.prisma.$transaction(async (tx) => {
       // 清除旧数据
@@ -449,6 +484,7 @@ export class LeaderboardService implements OnModuleInit {
         });
       }
     });
+    this.lastUpdatedAt.set(type, now);
   }
 
   /**
@@ -458,11 +494,8 @@ export class LeaderboardService implements OnModuleInit {
     const now = new Date();
 
     // 更新内存中的最后更新时间（即使清空也记录时间）
+    await this.prisma.leaderboardCache.deleteMany({ where: { type } });
     this.lastUpdatedAt.set(type, now);
-
-    await this.prisma.leaderboardCache.deleteMany({
-      where: { type },
-    });
   }
 
   /**
@@ -504,10 +537,19 @@ export class LeaderboardService implements OnModuleInit {
 
     // 兼容旧数据格式（可能包含文字描述）
     const regionLower = value.toLowerCase();
-    if (regionLower.includes('cn') || regionLower.includes('bili') || regionLower.includes('官服')) {
+    if (
+      regionLower.includes('cn') ||
+      regionLower.includes('bili') ||
+      regionLower.includes('官服')
+    ) {
       return '国服';
     }
-    if (regionLower.includes('global') || regionLower.includes('en') || regionLower.includes('jp') || regionLower.includes('kr')) {
+    if (
+      regionLower.includes('global') ||
+      regionLower.includes('en') ||
+      regionLower.includes('jp') ||
+      regionLower.includes('kr')
+    ) {
       return '国际服';
     }
 

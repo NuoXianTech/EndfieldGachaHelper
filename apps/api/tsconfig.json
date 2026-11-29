@@ -1,21 +1,29 @@
 {
-  "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "../../tsconfig.base.json",
-  "references": [{ "path": "../../packages/pool-data" }],
   "compilerOptions": {
-    "composite": true,
-    "noEmit": false,
-    "outDir": "dist",
-    "rootDir": "src",
+    "target": "ES2022",
+    "lib": [
+      "ES2022"
+    ],
     "module": "CommonJS",
     "moduleResolution": "Node",
-    "target": "ES2022",
-    "lib": ["ES2022"],
-    "types": ["node"],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": false,
+    "forceConsistentCasingInFileNames": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "composite": false,
+    "outDir": "dist",
+    "rootDir": "src",
+    "types": [
+      "node"
+    ],
     "esModuleInterop": true,
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true
+    "emitDecoratorMetadata": true,
+    "declaration": true
   },
-  "include": ["src", "scripts", "prisma"]
+  "include": [
+    "src"
+  ]
 }
-

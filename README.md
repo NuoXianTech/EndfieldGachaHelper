@@ -80,7 +80,7 @@ npm install
 # 启动桌面端
 npm run dev:desktop
 
-# 启动后端 API（可选，云同步功能需要）
+# 启动后端 API（先按 apps/api/README.md 单独安装依赖、配置环境和数据库）
 npm run dev:api
 ```
 
@@ -90,6 +90,20 @@ npm run dev:api
 # 构建 Tauri 桌面应用
 npm run tauri:build -w @efgachahelper/desktop
 ```
+
+### 独立后端
+
+后端 `apps/api` 是独立 Node.js 工程，不参与桌面端 npm workspaces。只需复制这个目录即可安装、构建和部署，完整步骤见 [后端说明](apps/api/README.md)。
+
+```bash
+cd apps/api
+npm ci
+npm run build
+npm test
+npm run package
+```
+
+发布产物位于 `apps/api/releases/<时间>/EndfieldGachaHelper-server.tar.gz`，包含服务端源码、编译结果、迁移和固定版本的卡池解析包。不包含桌面端、私钥、`.env` 或用户数据。
 
 ## 目录结构
 
@@ -108,9 +122,9 @@ npm run tauri:build -w @efgachahelper/desktop
 
 卡池类型与武器池列表由官方接口发现，UP 等资料通过官方 `/api/content` 获取。桌面与 API 共用 `packages/pool-data` 的校验、缓存和 ID 匹配规则；新卡池不再要求手工添加 JSON。
 
-`apps/desktop/public/data/pools/<poolId>.json` 是唯一的内置兜底数据源，直接提交到 Git。`npm run pools:update` 默认更新此目录，桌面按需读取这些 JSON，构建时从同一份数据生成 API 内嵌资料和标题头像映射。桌面缓存存入 SQLite，API 缓存位置由 `POOL_CACHE_PATH` 指定，API 运行时不读取桌面目录。
+`apps/desktop/public/data/pools/<poolId>.json` 是唯一的内置兜底数据源，直接提交到 Git。`npm run pools:update` 默认更新此目录，桌面按需读取这些 JSON，维护时从同一份数据生成 API 内嵌资料和标题头像映射；后端提交这些资料，普通构建不访问桌面目录。桌面缓存存入 SQLite，API 缓存位置由 `POOL_CACHE_PATH` 指定，API 运行时不读取桌面目录。
 
-修改后可执行 `npm run pools:generate` 和 `npm run pools:check`。字段说明、图片位置及验证方法见 [卡池维护说明](apps/desktop/public/data/pools/README.md)。
+后端资料更新使用 `npm run api:refresh-pools`；修改桌面卡池后可执行 `npm run pools:generate` 和 `npm run pools:check`。字段说明、图片位置及验证方法见 [卡池维护说明](apps/desktop/public/data/pools/README.md)。
 
 卡池维护入口统一位于 `packages/pool-data/tools/pools.mjs`，直接复用共享解析器；`npm run test:pools` 包含解析、生成、更新和头像资源校验。根目录 npm 命令仅转发到该工作区。
 

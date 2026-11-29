@@ -84,9 +84,9 @@ export async function getGachaRecords(uid?: string): Promise<GachaRecord[]> {
 
 /**
  * 保存角色抽卡记录（增量添加，自动去重）
- * 使用 INSERT OR IGNORE，已存在的记录会被跳过
+ * 数据库按账号和序号合并，完全相同的记录会被跳过
  * @param records 要保存的记录
- * @returns 实际新增的记录数量
+ * @returns 实际新增或修正的记录数量
  */
 export async function saveGachaRecords(records: GachaRecord[]): Promise<number> {
   const dbRecords = records.map(gachaRecordToDB);

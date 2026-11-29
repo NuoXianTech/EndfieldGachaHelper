@@ -143,7 +143,7 @@ export type GameAccountInfo = {
 export type CreateGameAccountRequest = {
   uid: string;
   region: string;
-  /** 可选：鹰角内部 uid（用于兼容旧云端账号键/绑定官方账号） */
+  /** 可选的鹰角账号元数据 */
   hgUid?: string;
 };
 
@@ -161,7 +161,7 @@ export type GameAccountListResponse = {
 export type SyncUploadRequest = {
   uid: string;
   region: string;
-  /** 可选：鹰角内部 uid（用于兼容旧云端账号键/绑定官方账号） */
+  /** 可选的鹰角账号元数据 */
   hgUid?: string;
   records: CloudGachaRecord[];
 };
@@ -169,6 +169,7 @@ export type SyncUploadRequest = {
 /** 上传同步数据响应 */
 export type SyncUploadResponse = {
   uploaded: number;
+  uploadedByCategory: { character: number; weapon: number };
   skipped: number;
   total: number;
 };
@@ -177,8 +178,6 @@ export type SyncUploadResponse = {
 export type SyncDownloadParams = {
   uid: string;
   region: string;
-  /** 可选：鹰角内部 uid（用于兼容旧云端账号键） */
-  hgUid?: string;
   category?: GachaCategory;
   since?: string; // ISO date string，只获取此时间后的记录
 };

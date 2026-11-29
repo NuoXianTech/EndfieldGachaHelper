@@ -1,27 +1,24 @@
 {
   "name": "@efgachahelper/api",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scripts": {
     "start": "node dist/main.js",
-    "prestart:dev": "npm run pools:generate --prefix ../.. -- --target=api",
-    "start:dev": "node ./scripts/dev.mjs",
-    "build": "tsc -b && node ./scripts/prisma-generate.mjs",
-    "prebuild": "npm run pools:generate --prefix ../.. -- --target=api",
-    "prebuild:force": "npm run pools:generate --prefix ../.. -- --target=api",
-    "build:force": "tsc -b --force && node ./scripts/prisma-generate.mjs",
-    "clean": "rm -rf dist tsconfig.tsbuildinfo",
-    "pretypecheck": "npm run pools:generate --prefix ../.. -- --target=api && node ./scripts/prisma-generate.mjs",
-    "typecheck": "tsc -b --pretty false",
+    "start:dev": "npm run prisma:generate && nest start --watch",
+    "build": "npm run prisma:generate && nest build",
+    "typecheck": "npm run prisma:generate && tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
-    "prelint": "npm run pools:generate --prefix ../.. -- --target=api",
     "test": "npm run build && node --test test/*.test.cjs",
-    "prisma:generate": "node ./scripts/prisma-generate.mjs",
-    "prisma:migrate:dev": "prisma migrate dev",
-    "prisma:studio": "prisma studio"
+    "test:integration": "npm run build && node --test test/integration/*.test.cjs",
+    "package": "npm run build && node scripts/package.mjs",
+    "prisma:generate": "prisma generate",
+    "db:deploy": "prisma migrate deploy",
+    "db:status": "prisma migrate status",
+    "db:dev": "prisma migrate dev",
+    "openapi": "npm run build && node dist/openapi.js"
   },
   "dependencies": {
-    "@efgachahelper/pool-data": "*",
+    "@efgachahelper/pool-data": "file:vendor/efgachahelper-pool-data-0.1.0.tgz",
     "@fastify/static": "^9.3.0",
     "@nestjs/common": "11.2.12",
     "@nestjs/config": "^4.0.4",
@@ -31,7 +28,8 @@
     "@nestjs/platform-fastify": "11.1.28",
     "@nestjs/schedule": "^6.1.3",
     "@nestjs/swagger": "^11.4.8",
-    "@prisma/client": "^6.19.3",
+    "@nestjs/throttler": "^6.8.0",
+    "@prisma/client": "6.19.3",
     "argon2": "^0.43.1",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.4",
@@ -39,17 +37,21 @@
     "nodemailer": "^10.6.1",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
+    "prisma": "6.19.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@nestjs/cli": "11.0.24",
     "@types/node": "^22.20.7",
     "@types/passport-jwt": "^4.0.2",
     "eslint": "^10.16.0",
     "globals": "^17.14.0",
-    "prisma": "^6.19.3",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.74.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

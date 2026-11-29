@@ -1,4 +1,5 @@
-import { IsBoolean, IsEnum, IsOptional, IsNumber, Min, Max } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional, IsInt, Min, Max } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export enum LeaderboardType {
   TOTAL_PULLS = 'total_pulls',
@@ -21,7 +22,8 @@ export class GetLeaderboardQueryDto {
   type!: LeaderboardType;
 
   @IsOptional()
-  @IsNumber()
+  @Type(() => Number)
+  @IsInt()
   @Min(1)
   @Max(100)
   limit?: number;

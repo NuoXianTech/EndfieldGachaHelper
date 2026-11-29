@@ -8,6 +8,7 @@ import {
   Request,
 } from '@nestjs/common';
 import { LeaderboardService } from './leaderboard.service';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '../auth/auth.guard';
 import { OptionalAuthGuard } from '../auth/optional-auth.guard';
 import {
@@ -17,6 +18,7 @@ import {
 } from './dto/leaderboard.dto';
 import type { AuthenticatedRequest } from '../auth/auth.types';
 
+@ApiTags('leaderboard')
 @Controller('leaderboard')
 export class LeaderboardController {
   constructor(private readonly leaderboardService: LeaderboardService) {}
@@ -66,6 +68,7 @@ export class LeaderboardController {
    * 获取当前用户的排行榜设置
    */
   @Get('settings')
+  @ApiBearerAuth()
   @UseGuards(AuthGuard)
   async getSettings(@Request() req: AuthenticatedRequest) {
     return this.leaderboardService.getSettings(req.user.id);
@@ -75,6 +78,7 @@ export class LeaderboardController {
    * 更新当前用户的排行榜设置
    */
   @Put('settings')
+  @ApiBearerAuth()
   @UseGuards(AuthGuard)
   async updateSettings(
     @Request() req: AuthenticatedRequest,

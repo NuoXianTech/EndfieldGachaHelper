@@ -5,6 +5,7 @@
   "type": "commonjs",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "files": ["dist", "src", "LICENSE"],
   "scripts": {
     "build": "tsc -b",
     "typecheck": "tsc -b --pretty false",

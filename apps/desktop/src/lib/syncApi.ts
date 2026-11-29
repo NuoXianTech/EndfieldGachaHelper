@@ -79,7 +79,7 @@ type ApiError = {
 
 class SyncApiError extends Error {
   statusCode: number;
-  
+
   constructor(statusCode: number, message: string) {
     super(message);
     this.name = 'SyncApiError';
@@ -139,15 +139,18 @@ function updateSyncConfigTokens(tokens: { accessToken: string; refreshToken: str
 
 function clearSyncConfig(errorMessage?: string): void {
   try {
-    localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify({
-      user: null,
-      accessToken: null,
-      refreshToken: null,
-      autoSync: false,
-      lastSyncAt: null,
-      lastCheckedAt: null,
-      syncError: errorMessage ?? null,
-    }));
+    localStorage.setItem(
+      SYNC_CONFIG_KEY,
+      JSON.stringify({
+        user: null,
+        accessToken: null,
+        refreshToken: null,
+        autoSync: false,
+        lastSyncAt: null,
+        lastCheckedAt: null,
+        syncError: errorMessage ?? null,
+      }),
+    );
     window.dispatchEvent(new CustomEvent('efgh:sync_change'));
   } catch {
     // ignore
@@ -212,7 +215,8 @@ async function tryRefreshTokenDetailed(): Promise<RefreshAttemptResult> {
         }
       }
 
-      const data = (await safeParseJson<{ accessToken: string; refreshToken: string }>(response)) ?? null;
+      const data =
+        (await safeParseJson<{ accessToken: string; refreshToken: string }>(response)) ?? null;
       if (!data?.accessToken || !data?.refreshToken) {
         console.warn('[SyncApi] Refresh 响应格式异常，保留登录态以便重试');
         return { ok: false, reason: 'transient', status: 0 };
@@ -245,41 +249,38 @@ async function request<T>(
 ): Promise<T> {
   const { method = 'GET', body, accessToken } = options;
   const url = `${getApiUrl()}${endpoint}`;
-  
+
   const doRequest = async (token?: string): Promise<T> => {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
-    
+
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
-    
+
     const fetchFn = isTauri() ? tauriFetch : fetch;
-    
+
     const fetchOptions: RequestInit = {
       method,
       headers,
     };
-    
+
     if (body) {
       fetchOptions.body = JSON.stringify(body);
     }
-    
+
     const response = await fetchFn(url, fetchOptions);
     const data: unknown = await response.json();
-    
+
     if (!response.ok) {
-      const error = (data && typeof data === 'object' ? (data as Partial<ApiError>) : null);
-      throw new SyncApiError(
-        error?.statusCode || response.status,
-        error?.message || '请求失败',
-      );
+      const error = data && typeof data === 'object' ? (data as Partial<ApiError>) : null;
+      throw new SyncApiError(error?.statusCode || response.status, error?.message || '请求失败');
     }
-    
+
     return data as T;
   };
-  
+
   try {
     return await doRequest(accessToken);
   } catch (error) {
@@ -288,7 +289,7 @@ async function request<T>(
       console.log('[SyncApi] Access token 过期，尝试刷新...');
       // 这里需要区分：refresh 真的过期（需要重新登录） vs 网络/服务异常（保留登录态）
       const refreshResult = await tryRefreshTokenDetailed();
-      
+
       if (refreshResult.ok) {
         // 使用新 token 重试请求
         try {
@@ -308,11 +309,11 @@ async function request<T>(
         throw new SyncApiError(503, '网络或服务异常，已保留登录态，请稍后重试');
       }
     }
-    
+
     if (error instanceof SyncApiError) {
       throw error;
     }
-    
+
     // 网络错误或其他错误
     const message = error instanceof Error ? error.message : '网络请求失败';
     throw new SyncApiError(0, message);
@@ -332,7 +333,7 @@ export const syncApi = {
       body: data,
     });
   },
-  
+
   /**
    * 检查邮箱是否已注册
    */
@@ -342,7 +343,7 @@ export const syncApi = {
       body: { email },
     });
   },
-  
+
   /**
    * 注册
    */
@@ -352,7 +353,7 @@ export const syncApi = {
       body: data,
     });
   },
-  
+
   /**
    * 登录
    */
@@ -362,7 +363,7 @@ export const syncApi = {
       body: data,
     });
   },
-  
+
   /**
    * 重置密码
    */
@@ -372,7 +373,7 @@ export const syncApi = {
       body: data,
     });
   },
-  
+
   /**
    * 刷新 Token
    */
@@ -382,7 +383,7 @@ export const syncApi = {
       body: data,
     });
   },
-  
+
   /**
    * 登出
    */
@@ -392,7 +393,7 @@ export const syncApi = {
       body: data,
     });
   },
-  
+
   /**
    * 获取当前用户信息
    */
@@ -402,7 +403,7 @@ export const syncApi = {
       accessToken,
     });
   },
-  
+
   /**
    * 检查 API 服务是否可用
    */
@@ -448,10 +449,7 @@ export const syncApi = {
   /**
    * 上传抽卡记录
    */
-  async uploadRecords(
-    accessToken: string,
-    data: SyncUploadRequest,
-  ): Promise<SyncUploadResponse> {
+  async uploadRecords(accessToken: string, data: SyncUploadRequest): Promise<SyncUploadResponse> {
     return request<SyncUploadResponse>('/sync/upload', {
       method: 'POST',
       body: data,
@@ -469,9 +467,6 @@ export const syncApi = {
     const queryParams = new URLSearchParams();
     queryParams.set('uid', params.uid);
     queryParams.set('region', params.region);
-    if (params.hgUid) {
-      queryParams.set('hgUid', params.hgUid);
-    }
     if (params.category) {
       queryParams.set('category', params.category);
     }
@@ -479,13 +474,10 @@ export const syncApi = {
       queryParams.set('since', params.since);
     }
 
-    return request<SyncDownloadResponse>(
-      `/sync/download?${queryParams.toString()}`,
-      {
-        method: 'GET',
-        accessToken,
-      },
-    );
+    return request<SyncDownloadResponse>(`/sync/download?${queryParams.toString()}`, {
+      method: 'GET',
+      accessToken,
+    });
   },
 
   /**
@@ -494,16 +486,6 @@ export const syncApi = {
   async getSyncStatus(accessToken: string): Promise<SyncStatusResponse> {
     return request<SyncStatusResponse>('/sync/status', {
       method: 'GET',
-      accessToken,
-    });
-  },
-
-  /**
-   * 清理云端重复记录
-   */
-  async cleanupDuplicates(accessToken: string): Promise<{ deleted: number }> {
-    return request<{ deleted: number }>('/sync/cleanup', {
-      method: 'POST',
       accessToken,
     });
   },

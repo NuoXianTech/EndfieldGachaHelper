@@ -29,10 +29,12 @@ CREATE TABLE `GameAccount` (
     `userId` VARCHAR(191) NOT NULL,
     `uid` VARCHAR(191) NOT NULL,
     `region` VARCHAR(191) NOT NULL,
+    `hgUid` VARCHAR(191) NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
     INDEX `GameAccount_userId_idx`(`userId`),
+    INDEX `GameAccount_userId_hgUid_idx`(`userId`, `hgUid`),
     UNIQUE INDEX `GameAccount_userId_uid_region_key`(`userId`, `uid`, `region`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -55,10 +57,12 @@ CREATE TABLE `GachaRecord` (
     `isFree` BOOLEAN NULL,
     `weaponType` VARCHAR(191) NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updatedAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
-    UNIQUE INDEX `GachaRecord_recordUid_key`(`recordUid`),
     INDEX `GachaRecord_gameAccountId_gachaTs_idx`(`gameAccountId`, `gachaTs`),
     INDEX `GachaRecord_gameAccountId_category_idx`(`gameAccountId`, `category`),
+    INDEX `GachaRecord_gameAccountId_updatedAt_idx`(`gameAccountId`, `updatedAt`),
+    UNIQUE INDEX `GachaRecord_gameAccountId_seqId_category_key`(`gameAccountId`, `seqId`, `category`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -70,9 +74,44 @@ CREATE TABLE `VerificationCode` (
     `type` VARCHAR(191) NOT NULL,
     `expiresAt` DATETIME(3) NOT NULL,
     `usedAt` DATETIME(3) NULL,
+    `attempts` INTEGER NOT NULL DEFAULT 0,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
     INDEX `VerificationCode_email_type_idx`(`email`, `type`),
+    UNIQUE INDEX `VerificationCode_email_type_key`(`email`, `type`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `LeaderboardSettings` (
+    `id` VARCHAR(191) NOT NULL,
+    `userId` VARCHAR(191) NOT NULL,
+    `participate` BOOLEAN NOT NULL DEFAULT false,
+    `hideUid` BOOLEAN NOT NULL DEFAULT false,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updatedAt` DATETIME(3) NOT NULL,
+
+    UNIQUE INDEX `LeaderboardSettings_userId_key`(`userId`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `LeaderboardCache` (
+    `id` VARCHAR(191) NOT NULL,
+    `type` VARCHAR(191) NOT NULL,
+    `rank` INTEGER NOT NULL,
+    `gameAccountId` VARCHAR(191) NOT NULL,
+    `userId` VARCHAR(191) NOT NULL,
+    `displayUid` VARCHAR(191) NOT NULL,
+    `region` VARCHAR(191) NOT NULL,
+    `value` INTEGER NOT NULL,
+    `uidHidden` BOOLEAN NOT NULL DEFAULT false,
+    `cachedAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    INDEX `LeaderboardCache_type_idx`(`type`),
+    INDEX `LeaderboardCache_gameAccountId_idx`(`gameAccountId`),
+    INDEX `LeaderboardCache_userId_idx`(`userId`),
+    UNIQUE INDEX `LeaderboardCache_type_rank_key`(`type`, `rank`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -84,3 +123,6 @@ ALTER TABLE `GameAccount` ADD CONSTRAINT `GameAccount_userId_fkey` FOREIGN KEY (
 
 -- AddForeignKey
 ALTER TABLE `GachaRecord` ADD CONSTRAINT `GachaRecord_gameAccountId_fkey` FOREIGN KEY (`gameAccountId`) REFERENCES `GameAccount`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `LeaderboardSettings` ADD CONSTRAINT `LeaderboardSettings_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `User`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
