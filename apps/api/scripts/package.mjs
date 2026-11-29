@@ -29,7 +29,6 @@ export async function stageServer({ root = apiRoot, output }) {
     vendor: ['.tgz'],
     scripts: ['.mjs'],
     test: ['.cjs'],
-    docs: ['.md'],
   })) {
     await copyTree(path.join(root, directory), path.join(output, directory), extensions);
   }
