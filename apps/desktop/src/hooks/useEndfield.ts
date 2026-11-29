@@ -245,6 +245,7 @@ export function useGachaSync() {
   const syncRecords = useCallback(async (uid: string): Promise<number> => {
     let charAdded = 0;
     let weaponAdded = 0;
+    const historyVersionKey = `efgh.gachaHistoryVersion.${uid}`;
     if (abortRef.current && !abortRef.current.signal.aborted) {
       // 已在同步中：直接忽略重复触发，避免静默抛错
       return 0;
@@ -307,8 +308,11 @@ export function useGachaSync() {
       });
 
       // 2. 构建已存在记录的 seqId 集合（用于增量同步）
-      const existingCharSeqIdsByPool = await buildExistingCharSeqIdsByPool(uid);
-      const existingWeaponSeqIds = await buildExistingWeaponSeqIds(uid);
+      // 旧版可能在道具奖励处写入中断，已有的最新记录不代表历史完整。
+      // 首次修复同步完整拉取一次；仅在全部卡池保存成功后启用增量停止。
+      const historyComplete = localStorage.getItem(historyVersionKey) === '1';
+      const existingCharSeqIdsByPool = historyComplete ? await buildExistingCharSeqIdsByPool(uid) : {};
+      const existingWeaponSeqIds = historyComplete ? await buildExistingWeaponSeqIds(uid) : new Set<string>();
 
       // 3. 拉取所有卡池记录（角色 + 武器）
       setProgress({
@@ -360,6 +364,9 @@ export function useGachaSync() {
         },
       });
 
+      // 写入中断时，下次必须补齐历史，不能在刚保存的最新记录处提前停止。
+      localStorage.removeItem(historyVersionKey);
+
       // 4. 保存角色记录
       for (const records of Object.values(allRecords.character)) {
         if (records && records.length > 0) {
@@ -386,6 +393,7 @@ export function useGachaSync() {
         await loadPoolConfig(poolId, getPoolContext(account), controller.signal);
       notifyStorageChange({ reason: 'poolMetadataUpdated' });
 
+      if (allRecords.failedPools.length === 0) localStorage.setItem(historyVersionKey, '1');
       const totalAdded = charAdded + weaponAdded;
       setProgress({
         status: 'done',
@@ -404,7 +412,8 @@ export function useGachaSync() {
         setProgress({ status: 'cancelled' });
         throw err;
       }
-      let message = '同步失败';
+      // Tauri 的 SQL/IPC 错误可能直接以字符串返回。
+      let message = typeof err === 'string' && err.trim() ? err : '同步失败';
       if (err instanceof Error) {
         if (err instanceof EndfieldRiskControlError) {
           message =

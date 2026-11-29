@@ -55,8 +55,18 @@ export type EndFieldCharInfo = {
   seqId: string;
 };
 
+/** 官方记录中穿插的道具奖励，不属于角色或武器抽取结果。 */
+export type EndFieldGiftInfo = {
+  kind: 'gift_intel_book' | 'gift_operator_token' | 'gift_weapon_box';
+  poolId: string;
+  poolName: string;
+  nameText: string;
+  gachaTs: string;
+  seqId: string;
+};
+
 export type EndFieldCharGachaData = {
-  list: EndFieldCharInfo[];
+  list: Array<EndFieldCharInfo | EndFieldGiftInfo>;
   hasMore: boolean;
 };
 
@@ -80,6 +90,7 @@ export type EndFieldCharPoolType = `E_CharacterGachaPoolType_${string}`;
 // ============== 武器池类型 ==============
 
 export type EndFieldWeaponInfo = {
+  kind?: string;
   weaponId: string;
   weaponName: string;
   weaponType: string;
@@ -92,7 +103,7 @@ export type EndFieldWeaponInfo = {
 };
 
 export type EndFieldWeaponGachaData = {
-  list: EndFieldWeaponInfo[];
+  list: Array<EndFieldWeaponInfo | EndFieldGiftInfo>;
   hasMore: boolean;
 };
 

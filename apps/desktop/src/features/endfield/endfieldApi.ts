@@ -5,6 +5,7 @@ import type {
   EndFieldWeaponInfo,
   EndFieldWeaponGachaResponse,
   EndFieldWeaponPoolType,
+  EndFieldGiftInfo,
   UserBindingsResponse,
   GachaCategory,
 } from '@efgachahelper/shared';
@@ -263,6 +264,10 @@ function validateRecordPage(data: unknown): void {
   }
 }
 
+function isItemReward(record: { kind?: string }): record is EndFieldGiftInfo {
+  return record.kind === 'gift_intel_book' || record.kind === 'gift_operator_token' || record.kind === 'gift_weapon_box';
+}
+
 /**
  * 拉取角色池的一页数据
  * API: `https://ef-webview.hypergryph.com/api/record/char`
@@ -297,9 +302,12 @@ export async function fetchCharPoolRecords(
   if (json.code !== 0) throw new Error(`fetchCharPoolRecords: api error code=${json.code} msg=${json.msg}`);
   validateRecordPage(json.data);
 
-  const list = (json.data?.list ?? []).map(record => ({ ...record, isFree: record.isFree || record.kind?.startsWith('gift') === true }));
-  const hasMore = Boolean(json.data?.hasMore);
-  const last = list.at(-1);
+  const rawList = json.data.list;
+  const list = rawList.filter((record): record is EndFieldCharInfo => !isItemReward(record))
+    .map(record => ({ ...record, isFree: record.isFree || record.kind?.startsWith('gift') === true }));
+  const hasMore = json.data.hasMore;
+  // 道具奖励也占用官方分页游标，不能使用过滤后的最后一条记录。
+  const last = rawList.at(-1);
 
   return {
     list,
@@ -363,9 +371,10 @@ export async function fetchWeaponPoolRecords(
   if (json.code !== 0) throw new Error(`fetchWeaponPoolRecords: api error code=${json.code} msg=${json.msg}`);
   validateRecordPage(json.data);
 
-  const list = json.data?.list ?? [];
-  const hasMore = Boolean(json.data?.hasMore);
-  const last = list.at(-1);
+  const rawList = json.data.list;
+  const list = rawList.filter((record): record is EndFieldWeaponInfo => !isItemReward(record));
+  const hasMore = json.data.hasMore;
+  const last = rawList.at(-1);
 
   return {
     list,
@@ -459,8 +468,6 @@ export async function fetchAllCharPoolRecords(
       options,
     );
 
-    if (!page.list.length) break;
-
     if (existingSeqIds && existingSeqIds.size > 0) {
       const newRecords: EndFieldCharInfo[] = [];
       for (const record of page.list) {
@@ -519,8 +526,6 @@ export async function fetchAllWeaponPoolRecords(
       { u8Token, ...(seqId ? { seqId } : {}), ...(options?.weaponPoolIds ? { poolIds: options.weaponPoolIds } : {}), ...(options?.weaponPoolId ? { poolId: options.weaponPoolId } : {}) },
       options,
     );
-
-    if (!page.list.length) break;
 
     if (existingSeqIds && existingSeqIds.size > 0) {
       const newRecords: EndFieldWeaponInfo[] = [];

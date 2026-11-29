@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dbSaveGachaRecords, dbSaveWeaponRecords, closeDB, getDB } from './db';
 import type { CloudGachaRecord } from '@efgachahelper/shared';
 import { cloudToDBGachaRecord, cloudToDBWeaponRecord } from '../hooks/sync/converters';
+import { fetchAllCharPoolRecords, fetchAllWeaponPoolRecords, type FetchLike } from '../features/endfield/endfieldApi';
+import { addGachaRecords } from './storage/gachaRecords';
+import { addWeaponRecords } from './storage/weaponRecords';
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn().mockResolvedValue('sqlite::memory:'),
@@ -95,6 +98,38 @@ const cloudRecord: CloudGachaRecord = {
 };
 
 describe('record persistence', () => {
+  it.each(['character', 'weapon'] as const)(
+    'saves %s pulls beyond a reward at position 62 without violating required columns',
+    async category => {
+      const rows = Array.from({ length: 65 }, (_, index) => ({
+        seqId: String(65 - index), poolId: 'special_fixture', poolName: 'Fixture',
+        gachaTs: '1',
+        ...(index === 61
+          ? { kind: category === 'character' ? 'gift_intel_book' : 'gift_weapon_box', nameText: 'Reward' }
+          : { kind: 'gacha', rarity: 4, isNew: false, ...(category === 'character'
+            ? { charId: 'char_fixture', charName: 'Character', isFree: false }
+            : { weaponId: 'weapon_fixture', weaponName: 'Weapon', weaponType: 'Sword' }) }),
+      }));
+      const fetcher: FetchLike = input => {
+        const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+        const cursor = url.searchParams.get('seq_id');
+        const offset = cursor ? rows.findIndex(row => row.seqId === cursor) + 1 : 0;
+        return Promise.resolve(Response.json({
+          code: 0, data: { list: rows.slice(offset, offset + 5), hasMore: offset + 5 < rows.length },
+        }));
+      };
+      const options = { fetcher, minDelayMs: 0, maxDelayMs: 0 };
+      const save = category === 'character'
+        ? async () => addGachaRecords('A', await fetchAllCharPoolRecords('fixture', 'E_CharacterGachaPoolType_Special', options))
+        : async () => addWeaponRecords('A', await fetchAllWeaponPoolRecords('fixture', undefined, options));
+      expect(await save()).toBe(64);
+      expect(await save()).toBe(0);
+      const table = category === 'character' ? 'gacha_records' : 'weapon_records';
+      expect(sqlite.prepare(`SELECT count(*) AS n FROM ${table}`).get()).toEqual({ n: 64 });
+      expect(sqlite.prepare(`SELECT seq_id FROM ${table} WHERE seq_id = '1'`).get()).toEqual({ seq_id: '1' });
+    },
+  );
+
   it.each(['character', 'weapon'] as const)(
     'applies %s corrections once and keeps game accounts isolated',
     async (category) => {

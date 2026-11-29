@@ -1,0 +1,105 @@
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EndFieldCharInfo } from '@efgachahelper/shared';
+import { useGachaSync } from './useEndfield';
+import { getInteractionLockSnapshot } from './useInteractionLock';
+
+const mocks = vi.hoisted(() => ({
+  fetchRecords: vi.fn(),
+  saveCharacters: vi.fn(),
+  saveWeapons: vi.fn(),
+  readCharacters: vi.fn(),
+  readWeapons: vi.fn(),
+}));
+
+vi.mock('../features/endfield/endfieldApi', async importOriginal => ({
+  ...await importOriginal<typeof import('../features/endfield/endfieldApi')>(),
+  fetchU8TokenByUid: vi.fn().mockResolvedValue('fixture-u8'),
+  fetchAllGachaRecords: mocks.fetchRecords,
+}));
+vi.mock('../lib/storage', () => ({
+  getAccounts: vi.fn().mockResolvedValue([{ uid: 'fixture-account', provider: 'hypergryph' }]),
+  getAppToken: () => 'fixture-app-token',
+  getAccountHgUid: () => 'fixture-hg-uid',
+  getAccountServerId: () => '1',
+  getGachaRecords: mocks.readCharacters,
+  getWeaponRecords: mocks.readWeapons,
+  addGachaRecords: mocks.saveCharacters,
+  addWeaponRecords: mocks.saveWeapons,
+  notifyStorageChange: vi.fn(),
+}));
+vi.mock('../lib/poolCatalog', () => ({
+  getPoolContext: () => ({ provider: 'hypergryph', serverId: '1' }),
+  loadPoolConfig: vi.fn().mockResolvedValue(null),
+}));
+
+beforeEach(() => {
+  localStorage.clear();
+  mocks.readCharacters.mockResolvedValue([{ seqId: '150', poolId: 'special_fixture' }]);
+  mocks.readWeapons.mockResolvedValue([{ seqId: '200', poolId: 'weaponbox_fixture' }]);
+  const records: EndFieldCharInfo[] = Array.from({ length: 150 }, (_, index) => ({
+    seqId: String(index + 1), poolId: 'special_fixture', poolName: 'Fixture',
+    charId: 'char_fixture', charName: 'Fixture', rarity: 4,
+    isNew: false, isFree: false, gachaTs: '1',
+  }));
+  mocks.fetchRecords.mockResolvedValue({
+    character: { E_CharacterGachaPoolType_Special: records },
+    weapon: { E_WeaponGachaPoolType_All: [] },
+    poolIds: [], failedPools: [],
+  });
+  mocks.saveCharacters.mockResolvedValue(150);
+  mocks.saveWeapons.mockResolvedValue(0);
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(cleanup);
+
+it('shows a string database error after fetching more than 100 records and allows retry', async () => {
+  const error = 'error returned from database: (code: 5) database is locked';
+  localStorage.setItem('efgh.gachaHistoryVersion.fixture-account', '1');
+  mocks.saveCharacters.mockRejectedValueOnce(error);
+  const { result } = renderHook(useGachaSync);
+
+  await act(async () => {
+    await expect(result.current.syncRecords('fixture-account')).rejects.toBe(error);
+  });
+  expect(result.current.progress).toMatchObject({ status: 'error', error });
+  expect(localStorage.getItem('efgh.gachaHistoryVersion.fixture-account')).toBeNull();
+  expect(getInteractionLockSnapshot().locked).toBe(false);
+
+  await act(async () => {
+    expect(await result.current.syncRecords('fixture-account')).toBe(150);
+  });
+  expect(result.current.progress).toMatchObject({ status: 'done', recordsFetched: 150 });
+  expect(mocks.fetchRecords).toHaveBeenLastCalledWith('fixture-u8', expect.objectContaining({
+    existingCharSeqIdsByPool: {},
+    existingWeaponSeqIdsByPool: { E_WeaponGachaPoolType_All: new Set() },
+  }));
+  expect(getInteractionLockSnapshot().locked).toBe(false);
+});
+
+it('repairs old partial history before enabling incremental sync for that account', async () => {
+  const { result } = renderHook(useGachaSync);
+  await act(async () => { await result.current.syncRecords('fixture-account'); });
+  expect(mocks.fetchRecords).toHaveBeenLastCalledWith('fixture-u8', expect.objectContaining({
+    existingCharSeqIdsByPool: {},
+    existingWeaponSeqIdsByPool: { E_WeaponGachaPoolType_All: new Set() },
+  }));
+  expect(localStorage.getItem('efgh.gachaHistoryVersion.fixture-account')).toBe('1');
+
+  await act(async () => { await result.current.syncRecords('fixture-account'); });
+  expect(mocks.fetchRecords).toHaveBeenLastCalledWith('fixture-u8', expect.objectContaining({
+    existingCharSeqIdsByPool: { E_CharacterGachaPoolType_Special: new Set(['150']) },
+    existingWeaponSeqIdsByPool: { E_WeaponGachaPoolType_All: new Set(['200']) },
+  }));
+});
+
+it('does not mark history complete while any official pool failed', async () => {
+  mocks.fetchRecords.mockResolvedValueOnce({
+    character: {}, weapon: { E_WeaponGachaPoolType_All: [] },
+    poolIds: [], failedPools: ['E_CharacterGachaPoolType_Special'],
+  });
+  const { result } = renderHook(useGachaSync);
+  await act(async () => { await result.current.syncRecords('fixture-account'); });
+  expect(result.current.progress.failedPools).toEqual(['E_CharacterGachaPoolType_Special']);
+  expect(localStorage.getItem('efgh.gachaHistoryVersion.fixture-account')).toBeNull();
+});

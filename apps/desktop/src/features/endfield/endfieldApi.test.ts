@@ -2,6 +2,38 @@
 import { describe, expect, it, vi } from 'vitest';
 import { discoverCharPoolTypes, discoverWeaponPools, fetchAllGachaRecords, fetchAllCharPoolRecords, fetchAllWeaponPoolRecords, type FetchLike } from './endfieldApi';
 
+describe('non-pull reward pagination', () => {
+  it.each(['char', 'weapon'] as const)('skips %s rewards and follows the raw cursor through reward-only pages', async category => {
+    const cursors: Array<string | null> = [];
+    const rewardKind = category === 'char' ? 'gift_intel_book' : 'gift_weapon_box';
+    const reward = (seqId: string, kind = rewardKind) => ({
+      seqId, poolId: 'fixture', poolName: 'Fixture', kind, nameText: 'Reward', gachaTs: '1',
+    });
+    const pull = (seqId: string, kind = 'gacha') => ({
+      seqId, poolId: 'fixture', poolName: 'Fixture', kind, gachaTs: '1', rarity: 6,
+      ...(category === 'char' ? { charId: 'char_fixture', charName: 'Character', isFree: false }
+        : { weaponId: 'weapon_fixture', weaponName: 'Weapon', weaponType: 'Sword' }),
+    });
+    const fetcher: FetchLike = input => {
+      const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+      const cursor = url.searchParams.get('seq_id');
+      cursors.push(cursor);
+      if (cursors.length > 3) throw new Error('Pagination did not advance');
+      const list = cursor === null ? [pull('6'), reward('5')]
+        : cursor === '5' ? [reward('4', category === 'char' ? 'gift_operator_token' : rewardKind), reward('3')]
+          : [pull('2', category === 'char' ? 'gift_operator' : 'gacha'), reward('1')];
+      return Promise.resolve(Response.json({ code: 0, data: { list, hasMore: cursor !== '3' } }));
+    };
+    const options = { fetcher, minDelayMs: 0, maxDelayMs: 0 };
+    const records = category === 'char'
+      ? await fetchAllCharPoolRecords('fixture', 'E_CharacterGachaPoolType_Special', options)
+      : await fetchAllWeaponPoolRecords('fixture', undefined, options);
+    expect(cursors).toEqual([null, '5', '3']);
+    expect(records.map(record => record.seqId)).toEqual(['6', '2']);
+    if (category === 'char') expect(records[1]).toMatchObject({ kind: 'gift_operator', isFree: true });
+  });
+});
+
 describe('official pool discovery', () => {
   it.each([undefined, {}, { list: [], hasMore: true }, { list: [{ poolId: 'special_new' }], hasMore: true }])('rejects an invalid later page instead of accepting partial records: %j', async data => {
     for (const category of ['char', 'weapon'] as const) {
