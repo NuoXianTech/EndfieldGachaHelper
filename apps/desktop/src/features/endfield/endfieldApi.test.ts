@@ -35,6 +35,27 @@ describe('non-pull reward pagination', () => {
 });
 
 describe('official pool discovery', () => {
+  it('keeps official weapon pool names and reports the active pool before requesting its records', async () => {
+    const onProgress = vi.fn();
+    const onPoolNames = vi.fn();
+    const fetcher: FetchLike = input => {
+      const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+      if (url.pathname.endsWith('/char/meta')) return Promise.resolve(Response.json({ code: 0, data: { tabs: [{ poolType: 'E_CharacterGachaPoolType_Standard' }] } }));
+      if (url.pathname.endsWith('/weapon/pool')) return Promise.resolve(Response.json({ code: 0, data: [
+        { poolId: 'weponbox_1_5_1', poolType: 'normal', poolName: ' 幽寒申领 ' },
+        { poolId: 'rerun_wpn_fixture', poolType: 'rerun', poolName: '重构测试池' },
+      ] }));
+      if (url.pathname.endsWith('/record/weapon')) {
+        expect(onPoolNames).toHaveBeenCalledWith({ weponbox_1_5_1: '幽寒申领', rerun_wpn_fixture: '重构测试池' });
+        expect(onProgress).toHaveBeenLastCalledWith('weapon', url.searchParams.has('pool_ids') ? 'E_WeaponGachaPoolType_Rerun' : 'weponbox_1_5_1', expect.any(Number), 2, 0);
+      }
+      return Promise.resolve(Response.json({ code: 0, data: { list: [], hasMore: false } }));
+    };
+    const result = await fetchAllGachaRecords('fixture', { fetcher, onProgress, onPoolNames, poolSwitchMinDelayMs: 0, poolSwitchMaxDelayMs: 0, categorySwitchDelayMs: 0 });
+    expect(onPoolNames).toHaveBeenCalledTimes(1);
+    expect(result.failedPools).toEqual([]);
+  });
+
   it.each([undefined, {}, { list: [], hasMore: true }, { list: [{ poolId: 'special_new' }], hasMore: true }])('rejects an invalid later page instead of accepting partial records: %j', async data => {
     for (const category of ['char', 'weapon'] as const) {
       const fetcher: FetchLike = input => {

@@ -62,6 +62,8 @@ export type SyncProgress = {
   category?: GachaCategory;
   /** 当前同步的卡池类型 */
   poolType?: string;
+  /** 官方武器池 ID 对应的可读名称。 */
+  poolNames?: Record<string, string>;
   poolIndex?: number;
   totalPools?: number;
   /** 角色记录数 */
@@ -325,6 +327,7 @@ export function useGachaSync() {
 
       let fetchedCharacters = 0;
       let characterPoolCount: number = END_FIELD_CHAR_POOL_TYPES.length;
+      let poolNames: Record<string, string> = {};
       const allRecords = await fetchAllGachaRecords(u8Token, {
         ...options,
         signal: controller.signal,
@@ -341,6 +344,7 @@ export function useGachaSync() {
         existingWeaponSeqIdsByPool: {
           E_WeaponGachaPoolType_All: existingWeaponSeqIds,
         },
+        onPoolNames: names => { poolNames = { ...poolNames, ...names }; },
         // 进度回调
         onProgress: (category, poolType, poolIndex, totalPools, recordsFetched) => {
           if (category === 'character') {
@@ -354,6 +358,7 @@ export function useGachaSync() {
             status: 'fetching_records',
             category,
             poolType,
+            poolNames,
             poolIndex: currentPoolIndex,
             totalPools: category === 'weapon' ? characterPoolCount + totalPools : totalPools + 1,
             charRecordsFetched: fetchedCharacters,
@@ -398,6 +403,7 @@ export function useGachaSync() {
       setProgress({
         status: 'done',
         failedPools: allRecords.failedPools,
+        poolNames,
         charRecordsFetched: charAdded,
         weaponRecordsFetched: weaponAdded,
         recordsFetched: totalAdded,

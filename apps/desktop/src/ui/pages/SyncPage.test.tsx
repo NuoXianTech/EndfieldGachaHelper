@@ -85,3 +85,21 @@ it('does not claim percentage progress during authentication', () => {
   expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('50');
   expect(screen.getByText('12')).toBeTruthy();
 });
+
+it('shows readable weapon pool names during sync and in the failed pool list', () => {
+  fixture.progress = {
+    status: 'fetching_records', category: 'weapon', poolType: 'weponbox_1_5_1',
+    poolNames: { weponbox_1_5_1: '幽寒申领', rerun_wpn_fixture: '重构测试池' },
+  };
+  const view = openPage();
+  expect(screen.getByText('幽寒申领')).toBeTruthy();
+  expect(screen.queryByText('weponbox_1_5_1')).toBeNull();
+
+  fixture.progress = { ...fixture.progress, poolType: 'E_WeaponGachaPoolType_Rerun' };
+  view.rerender(<MemoryRouter><SyncPage /></MemoryRouter>);
+  expect(screen.getByText('重构申领')).toBeTruthy();
+
+  fixture.progress = { ...fixture.progress, status: 'done', failedPools: ['weponbox_1_5_1,rerun_wpn_fixture'] };
+  view.rerender(<MemoryRouter><SyncPage /></MemoryRouter>);
+  expect(screen.getByText('幽寒申领、重构测试池')).toBeTruthy();
+});

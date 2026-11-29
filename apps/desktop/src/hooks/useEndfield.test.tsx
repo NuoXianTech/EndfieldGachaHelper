@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EndFieldCharInfo } from '@efgachahelper/shared';
 import { useGachaSync } from './useEndfield';
 import { getInteractionLockSnapshot } from './useInteractionLock';
+import type { FetchAllGachaOptions } from '../features/endfield/endfieldApi';
 
 const mocks = vi.hoisted(() => ({
   fetchRecords: vi.fn(),
@@ -102,4 +103,28 @@ it('does not mark history complete while any official pool failed', async () => 
   await act(async () => { await result.current.syncRecords('fixture-account'); });
   expect(result.current.progress.failedPools).toEqual(['E_CharacterGachaPoolType_Special']);
   expect(localStorage.getItem('efgh.gachaHistoryVersion.fixture-account')).toBeNull();
+});
+
+it('keeps discovered pool names in live progress and the partial failure result', async () => {
+  let finish!: () => void;
+  let started!: () => void;
+  const pending = new Promise<void>(resolve => { finish = resolve; });
+  const fetching = new Promise<void>(resolve => { started = resolve; });
+  const poolNames = { weponbox_1_5_1: '幽寒申领' };
+  mocks.fetchRecords.mockImplementationOnce(async (_token: string, options: FetchAllGachaOptions) => {
+    options.onPoolNames?.(poolNames);
+    options.onProgress?.('weapon', 'weponbox_1_5_1', 1, 1, 0);
+    started();
+    await pending;
+    return { character: {}, weapon: { E_WeaponGachaPoolType_All: [] }, poolIds: [], failedPools: ['weponbox_1_5_1'] };
+  });
+  const { result } = renderHook(useGachaSync);
+  let sync!: Promise<number>;
+  await act(async () => {
+    sync = result.current.syncRecords('fixture-account');
+    await fetching;
+  });
+  expect(result.current.progress).toMatchObject({ status: 'fetching_records', poolType: 'weponbox_1_5_1', poolNames });
+  await act(async () => { finish(); await sync; });
+  expect(result.current.progress).toMatchObject({ status: 'done', failedPools: ['weponbox_1_5_1'], poolNames });
 });

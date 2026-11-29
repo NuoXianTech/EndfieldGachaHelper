@@ -430,6 +430,7 @@ export async function smartDelay(minMs: number = 800, maxMs: number = 1500): Pro
 
 export type FetchAllPoolRecordsOptions = EndfieldClientOptions & {
   onPoolFailure?: (poolId: string, error: unknown) => void;
+  onPoolNames?: (names: Record<string, string>) => void;
   weaponPoolId?: string;
   weaponPoolIds?: string[];
   /** 分页请求之间的最小延迟 (ms)，默认 800 */
@@ -596,14 +597,18 @@ export async function discoverCharPoolTypes(token: string, options?: EndfieldCli
   }
 }
 
-export async function discoverWeaponPools(token: string, options?: EndfieldClientOptions): Promise<Array<{ poolId: string; poolType: string }> | null> {
+export async function discoverWeaponPools(token: string, options?: EndfieldClientOptions): Promise<Array<{ poolId: string; poolType: string; poolName: string }> | null> {
   try {
     const data = await fetchDiscovery('weapon/pool', token, options);
     if (!Array.isArray(data)) throw new Error('Missing weapon pool list');
-    const pools = new Map<string, { poolId: string; poolType: string }>();
+    const pools = new Map<string, { poolId: string; poolType: string; poolName: string }>();
     for (const value of data as unknown[]) {
       if (!value || typeof value !== 'object' || !('poolId' in value) || typeof value.poolId !== 'string' || !/^[a-z][a-z0-9_]+$/.test(value.poolId)) throw new Error('Invalid weapon pool ID');
-      pools.set(value.poolId, { poolId: value.poolId, poolType: 'poolType' in value && typeof value.poolType === 'string' ? value.poolType : '' });
+      pools.set(value.poolId, {
+        poolId: value.poolId,
+        poolType: 'poolType' in value && typeof value.poolType === 'string' ? value.poolType : '',
+        poolName: 'poolName' in value && typeof value.poolName === 'string' ? value.poolName.trim() : '',
+      });
     }
     return [...pools.values()];
   } catch (error) {
@@ -655,6 +660,7 @@ export async function fetchAllCharPools(
     if (existingSeqIds) {
       fetchOptions.existingSeqIds = existingSeqIds;
     }
+    onPoolProgress?.(poolType, i + 1, poolTypes.length, Object.values(result).reduce((sum, records) => sum + records.length, 0));
     
     try {
       result[poolType] = await fetchAllCharPoolRecords(u8Token, poolType, fetchOptions);
@@ -711,17 +717,20 @@ export async function fetchAllWeaponPools(
   
   const pools = await discoverWeaponPools(u8Token, options);
   options?.onDiscovered?.(pools?.map(pool => pool.poolId) ?? []);
+  options?.onPoolNames?.(Object.fromEntries((pools ?? []).filter(pool => pool.poolName).map(pool => [pool.poolId, pool.poolName])));
   const rerun = pools?.filter(pool => pool.poolType === 'rerun' || pool.poolId.startsWith('rerun_')).map(pool => pool.poolId) ?? [];
   const requests: Array<string[] | undefined> = pools === null ? [undefined] : pools.filter(pool => !rerun.includes(pool.poolId)).map(pool => [pool.poolId]);
   if (rerun.length) requests.push(rerun);
   const records: EndFieldWeaponInfo[] = [];
   for (const [index, ids] of requests.entries()) {
+    const progressPool = ids === rerun ? 'E_WeaponGachaPoolType_Rerun' : ids?.[0] ?? poolType;
+    onPoolProgress?.(progressPool, index + 1, requests.length, records.length);
     try {
       const fetched = await fetchAllWeaponPoolRecords(u8Token, undefined, {
         ...options,
         ...(ids === rerun ? { weaponPoolIds: ids } : ids?.[0] ? { weaponPoolId: ids[0] } : {}),
         ...(existingSeqIds.size ? { existingSeqIds } : {}),
-        onProgress: count => onPoolProgress?.(ids?.join(',') ?? poolType, index + 1, requests.length, records.length + count),
+        onProgress: count => onPoolProgress?.(progressPool, index + 1, requests.length, records.length + count),
       });
       records.push(...fetched);
     } catch (error) {
@@ -729,7 +738,7 @@ export async function fetchAllWeaponPools(
       if (!options?.onPoolFailure) throw error;
       options.onPoolFailure(ids?.join(',') ?? poolType, error);
     }
-    onPoolProgress?.(ids?.join(',') ?? poolType, index + 1, requests.length, records.length);
+    onPoolProgress?.(progressPool, index + 1, requests.length, records.length);
     if (index < requests.length - 1) await sleepAbortable(randomInt(options?.poolSwitchMinDelayMs ?? 1500, options?.poolSwitchMaxDelayMs ?? 2500), options?.signal);
   }
   
@@ -803,6 +812,7 @@ export async function fetchAllGachaRecords(
   const weaponPoolOptions: FetchAllWeaponPoolsOptions = {
     ...baseOptions,
     onPoolFailure,
+    ...(options?.onPoolNames !== undefined && { onPoolNames: options.onPoolNames }),
     onDiscovered: ids => { weaponPoolIds = ids; },
     ...(options?.minDelayMs !== undefined && { minDelayMs: options.minDelayMs }),
     ...(options?.maxDelayMs !== undefined && { maxDelayMs: options.maxDelayMs }),

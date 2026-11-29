@@ -11,6 +11,7 @@ const POOL_TYPE_LABEL_KEYS: Record<string, string> = {
   E_CharacterGachaPoolType_Standard: 'sync.poolTypes.characterStandard',
   E_CharacterGachaPoolType_Beginner: 'sync.poolTypes.characterBeginner',
   E_WeaponGachaPoolType_All: 'sync.poolTypes.weaponAll',
+  E_WeaponGachaPoolType_Rerun: 'sync.poolTypes.weaponRerun',
 };
 
 export function SyncFeedback({
@@ -23,8 +24,10 @@ export function SyncFeedback({
   onRetry: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
-  const poolLabel = (pool: string) =>
-    POOL_TYPE_LABEL_KEYS[pool] ? t(POOL_TYPE_LABEL_KEYS[pool]) : pool;
+  const poolLabel = (pool: string) => pool.split(',').map(id => {
+    const key = id.trim();
+    return POOL_TYPE_LABEL_KEYS[key] ? t(POOL_TYPE_LABEL_KEYS[key]) : progress.poolNames?.[key] || key;
+  }).join('、');
   const retry = onRetry ? (
     <Button size="sm" variant="secondary" onClick={onRetry} icon={<RefreshCw size={14} />}>
       {t('common.retry')}

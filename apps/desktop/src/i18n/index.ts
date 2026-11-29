@@ -315,6 +315,7 @@ const resources = {
           characterStandard: '干员常驻池',
           characterBeginner: '干员新手池',
           weaponAll: '武器池',
+          weaponRerun: '重构申领',
         },
         categories: {
           character: '干员',
@@ -971,6 +972,7 @@ const resources = {
           characterStandard: 'Standard (Character)',
           characterBeginner: 'Beginner (Character)',
           weaponAll: 'Weapon',
+          weaponRerun: 'Weapon Rerun',
         },
         categories: {
           character: 'Character',
@@ -1633,6 +1635,7 @@ const resources = {
           characterStandard: '常設（キャラ）',
           characterBeginner: '初心者（キャラ）',
           weaponAll: '武器',
+          weaponRerun: '武器復刻',
         },
         categories: {
           character: 'キャラ',
