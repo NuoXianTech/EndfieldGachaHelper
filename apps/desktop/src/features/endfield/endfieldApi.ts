@@ -443,6 +443,31 @@ export type FetchAllPoolRecordsOptions = EndfieldClientOptions & {
   onProgress?: (fetched: number, isIncremental: boolean) => void;
 };
 
+// 每页最多请求 3 次（首次请求 + 2 次重试）。
+const MAX_PAGE_ATTEMPTS = 3;
+
+async function fetchRecordPageWithRetry<T>(
+  fetchPage: () => Promise<T>,
+  options?: FetchAllPoolRecordsOptions,
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    throwIfAborted(options?.signal);
+    try {
+      return await fetchPage();
+    } catch (error) {
+      throwIfAborted(options?.signal);
+      const cancelled = error instanceof Error && error.name === 'AbortError';
+      const clientError = error instanceof HttpError && error.status >= 400 && error.status < 500
+        && error.status !== 408 && error.status !== 429;
+      if (cancelled || clientError || error instanceof EndfieldRiskControlError || attempt >= MAX_PAGE_ATTEMPTS) throw error;
+
+      // 仅重试当前页；成功后才更新记录和游标，避免重复或跳过记录。
+      const delay = randomInt(options?.minDelayMs ?? 800, options?.maxDelayMs ?? 1500) * attempt;
+      await sleepAbortable(delay, options?.signal);
+    }
+  }
+}
+
 /**
  * 拉取单个角色卡池的全部记录（直到 hasMore=false 或遇到已存在的记录）
  * 支持增量同步：当检测到已存在的记录时提前停止，避免重复拉取
@@ -464,8 +489,8 @@ export async function fetchAllCharPoolRecords(
 
   for (;;) {
     throwIfAborted(options?.signal);
-    const page = await fetchCharPoolRecords(
-      seqId ? { u8Token, poolType, seqId } : { u8Token, poolType },
+    const page = await fetchRecordPageWithRetry(
+      () => fetchCharPoolRecords(seqId ? { u8Token, poolType, seqId } : { u8Token, poolType }, options),
       options,
     );
 
@@ -523,8 +548,11 @@ export async function fetchAllWeaponPoolRecords(
 
   for (;;) {
     throwIfAborted(options?.signal);
-    const page = await fetchWeaponPoolRecords(
-      { u8Token, ...(seqId ? { seqId } : {}), ...(options?.weaponPoolIds ? { poolIds: options.weaponPoolIds } : {}), ...(options?.weaponPoolId ? { poolId: options.weaponPoolId } : {}) },
+    const page = await fetchRecordPageWithRetry(
+      () => fetchWeaponPoolRecords(
+        { u8Token, ...(seqId ? { seqId } : {}), ...(options?.weaponPoolIds ? { poolIds: options.weaponPoolIds } : {}), ...(options?.weaponPoolId ? { poolId: options.weaponPoolId } : {}) },
+        options,
+      ),
       options,
     );
 
