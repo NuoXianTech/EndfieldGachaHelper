@@ -44,7 +44,7 @@ npm start
 
 ## 卡池资料与接口
 
-`vendor` 存放固定版本的卡池解析 npm 包（包含源码），`src/generated/pool-catalog.ts` 是已提交的兜底资料。日常启动优先查询官方资料并写入 `POOL_CACHE_PATH`；不依赖桌面目录。
+`vendor` 存放固定版本的卡池解析 npm 包和离线快照 `pools.gz`。日常启动优先查询官方资料并写入 `POOL_CACHE_PATH`；不依赖桌面目录。
 
 `vendor/*.tgz` 是后端通过 `file:vendor/...` 引用的本地依赖，需要和 `package.json`、`package-lock.json` 一起提交 Git，并随服务端部署包上传。`node_modules`、`dist` 和 `releases` 不提交 Git。
 

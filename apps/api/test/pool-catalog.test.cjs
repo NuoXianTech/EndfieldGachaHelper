@@ -36,6 +36,25 @@ test('server caches official metadata on disk and reloads it independently of de
   assert.equal(Object.keys(JSON.parse(await readFile(process.env.POOL_CACHE_PATH, 'utf8'))).length, 1);
 });
 
+test('cold offline API resolves bundled pools and leaves unknown pools unclassified', async t => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'ef-pools-offline-'));
+  const previous = process.env.POOL_CACHE_PATH;
+  process.env.POOL_CACHE_PATH = path.join(directory, 'pools.json');
+  t.after(async () => {
+    if (previous === undefined) delete process.env.POOL_CACHE_PATH;
+    else process.env.POOL_CACHE_PATH = previous;
+    await rm(directory, { recursive: true, force: true });
+  });
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('offline'); });
+  const service = new PoolCatalogService();
+  service.logger = { warn() {} };
+  const joint = await service.resolve('joint_1_2_2', '1');
+  assert.equal(joint.pool.up6_ids.length, 4);
+  const weapon = await service.resolve('weponbox_1_5_1', '1');
+  assert.equal(weapon.pool.pool_name, '幽寒申领');
+  assert.equal(await service.resolve('special_unknown', '1'), null);
+});
+
 test('leaderboard matches multiple UP items by ID, skips unknown metadata and isolates regions', async () => {
   const { parsePoolContent } = require('@efgachahelper/pool-data');
   const config = parsePoolContent(official);

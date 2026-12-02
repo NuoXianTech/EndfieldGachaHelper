@@ -15,6 +15,8 @@ test('server package stands alone, excludes secrets and refuses to overwrite a d
   const manifest = JSON.parse(await readFile(path.join(output, 'package.json'), 'utf8'));
   assert.equal(manifest.workspaces, undefined);
   assert.ok(manifest.dependencies['@efgachahelper/pool-data'].startsWith('file:vendor/'));
+  const snapshot = 'vendor/pools.gz';
+  assert.deepEqual(await readFile(path.join(output, snapshot)), await readFile(path.resolve(__dirname, '..', snapshot)));
   const files = await readdir(output, { recursive: true });
   assert.ok(files.some((name) => name.replaceAll('\\', '/') === 'console-dist/index.html'));
   assert.ok(files.some((name) => name.replaceAll('\\', '/') === 'admin/src/main.tsx'));

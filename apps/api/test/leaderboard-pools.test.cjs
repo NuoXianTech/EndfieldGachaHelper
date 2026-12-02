@@ -3,7 +3,7 @@ const { test } = require('node:test');
 require('reflect-metadata');
 const { Logger } = require('@nestjs/common');
 const { LeaderboardService } = require('../dist/modules/leaderboard/leaderboard.service');
-const { getBundledPoolConfig } = require('../dist/generated/pool-catalog');
+const { getBundledPoolConfig } = require('../dist/modules/leaderboard/pool-catalog.service');
 
 test('failed refresh waits for all in-flight leaderboard writes before allowing another run', async (context) => {
   context.mock.method(Logger.prototype, 'log', () => {});

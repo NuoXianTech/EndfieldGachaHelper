@@ -1,8 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { readFile, mkdir, rename, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
-import { createPoolResolver, type CachedPool, type PoolContext } from '@efgachahelper/pool-data';
-import { getBundledPoolConfig } from '../../generated/pool-catalog';
+import { createPoolResolver, type CachedPool, type PoolConfig, type PoolContext } from '@efgachahelper/pool-data';
+
+let bundled: Record<string, PoolConfig> | undefined;
+
+export function getBundledPoolConfig(poolId: string): PoolConfig | null {
+  if (!bundled) {
+    const file = path.resolve(__dirname, '../../../vendor/pools.gz');
+    bundled = JSON.parse(gunzipSync(readFileSync(file)).toString('utf8')) as Record<string, PoolConfig>;
+  }
+  return Object.hasOwn(bundled, poolId) ? bundled[poolId] ?? null : null;
+}
 
 @Injectable()
 export class PoolCatalogService {

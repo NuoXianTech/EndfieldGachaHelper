@@ -27,7 +27,7 @@ npm run pools:assets:check
 
 目录仅维护中文角色池和武器池，目前包含 18 个角色池、24 个武器池。已合并 38 份中文资料，另外 4 个未提供中文版本的旧池保留项目已有中文快照。JSON 使用 UTF-8 编码和两空格缩进。
 
-命令按国服、`zh-cn`、`server_id=1` 获取资料，校验后直接写入本目录，再生成 API 内嵌资料和桌面标题头像映射。官方返回 `40402` 时保留旧文件；网络错误或资料不完整会报告失败，不覆盖旧资料。支持重构池、多 UP 池及版本字段。此命令不使用登录凭证，也不自动枚举完整卡池列表。
+命令按国服、`zh-cn`、`server_id=1` 获取资料，校验后直接写入本目录，再生成 API 离线快照和桌面标题头像映射。官方返回 `40402` 时保留旧文件；网络错误或资料不完整会报告失败，不覆盖旧资料。支持重构池、多 UP 池及版本字段。此命令不使用登录凭证，也不自动枚举完整卡池列表。
 
 1. 复制同类卡池的 JSON，文件名就是官方卡池 ID。保留官方 ID 的原始拼写，例如 `weponbox_1_0_1`，不要改为 `weaponbox_1_0_1`。
 2. 保留 `{ code: 0, data: { pool, timezone }, msg: "" }` 结构，在 `data.pool` 中填写名称、分类、物品列表和展示信息。单 UP 使用 `up6_name`，联合/特殊多 UP 池使用 `rotate_reward_item_list` 中的“角色名的信物”；名称必须唯一对应 `all` 中的六星物品。程序统一解析为物品 ID，无需手工维护 `up6_ids`。
@@ -43,7 +43,7 @@ npm run pools:assets:check
    npm run test -w @efgachahelper/desktop
    ```
 
-提交 `apps/desktop/public/game/pools` 中的 JSON、新增图片和更新后的 `apps/api/src/generated/pool-catalog.ts`。桌面标题头像映射仍由构建生成，被 Git 忽略。共享解析器变更时提升包版本，运行 `npm run api:refresh-pools`，更新后端依赖版本并在后端目录运行 `npm install`，一并提交 vendor 归档和锁文件。
+提交 `apps/desktop/public/game/pools` 中的 JSON、新增图片和更新后的 `apps/api/vendor/pools.gz`。桌面标题头像映射仍由构建生成，被 Git 忽略。共享解析器变更时提升包版本，运行 `npm run api:refresh-pools`，更新后端依赖版本并在后端目录运行 `npm install`，一并提交 vendor 归档和锁文件。
 
 `pools:assets:check` 运行共享包的资源测试，检查卡池引用的头像是否缺失，并验证 `game/portraits/characters`、`game/portraits/weapons` 中的全部 PNG；`test:pools` 和共享包完整测试也会执行这些检查。头像库独立于内置卡池快照维护：在线同步可能返回快照尚未收录的角色，不能因当前快照未引用某个角色就删除其头像。界面从本地头像库加载图片，不加载卡池背景图。
 
@@ -85,12 +85,12 @@ npm run pools:assets:check
 生成和更新入口统一位于 `packages/pool-data/tools/pools.mjs`。根目录的 `pools:generate`、`pools:check`、`pools:update`、`pools:assets:check` 和 `test:pools` 命令继续可用，实际工作由共享包执行。
 
 - 桌面直接通过 `/game/pools/<poolId>.json` 按需加载本目录的 JSON；它们是受版本控制的源文件，构建不会覆盖或清理这些文件。
-- API：`apps/api/src/generated/pool-catalog.ts`，编译进入 `apps/api/dist/generated/pool-catalog.js`。生产运行无需仓库的 `data` 目录或桌面 `public` 目录，只需正常 API 构建产物及其依赖。
+- API：`apps/api/vendor/pools.gz`，由生成工具压缩，随服务端一起分发。部署时只需 API 构建产物及其依赖。
 - 标题头像映射：`apps/desktop/src/generated/pool-avatars.ts`，由卡池 UP ID 自动生成，和其他生成产物一样不提交。
-- 桌面 build、Tauri build 和 `npm run dev` 会在启动前生成桌面资料。API 使用已提交的内嵌资料，独立安装、构建和启动均不访问桌面或仓库根目录。
-- 所有生成命令会先构建共享解析包，首次检出无需手工准备解析器。开发服务器已在运行时修改元数据，需要重新运行 `npm run pools:generate`；API 的 Node watch 会跟随 TypeScript 重新编译后的文件重启，桌面刷新页面即可重新读取新数据。
-- `npm run pools:check` 校验本目录数据，并检查 API 内嵌资料和头像映射是否一致，不改卡池数据或衍生文件。干净 checkout 尚无衍生产物时先运行 `npm run pools:generate`。
-- 删除本目录中的卡池 JSON 后再次生成，会从 API 内嵌资料和头像映射中移除对应条目，不会重新创建卡池文件或删除头像。
+- 桌面 build、Tauri build 和 `npm run dev` 会在启动前生成桌面资料。API 使用已提交的离线快照，独立安装、构建和启动均不访问桌面或仓库根目录。
+- 所有生成命令会先构建共享解析包，首次检出无需手工准备解析器。开发服务器已在运行时修改元数据，需要重新运行 `npm run pools:generate`；重启 API 进程以加载新离线快照，桌面刷新页面即可重新读取新数据。
+- `npm run pools:check` 校验本目录数据，并检查 API 离线快照和头像映射是否一致，不改卡池数据或衍生文件。干净 checkout 尚无衍生产物时先运行 `npm run pools:generate`。
+- 删除本目录中的卡池 JSON 后再次生成，会从 API 离线快照和头像映射中移除对应条目，不会重新创建卡池文件或删除头像。
 
 排行榜按物品 ID 匹配 UP，包含有有效 UP 资料的新角色池及武器池。未知卡池不猜测 UP；每轮刷新汇总告警并按缓存重试规则补全。生成器只处理本地兜底快照，在线资料的获取与缓存由运行时代码完成。
 

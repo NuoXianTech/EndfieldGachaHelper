@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
 import poolData from '../dist/index.js';
 import { generatePoolData, poolDirectory, readPoolCatalog, repositoryRoot, updatePoolData } from '../tools/pools.mjs';
 
@@ -53,14 +54,14 @@ test('generation keeps raw snapshots intact and updates both consumers after add
   await writeSnapshot(root, 'rerun_weapon', weapon);
   await assert.rejects(generatePoolData({ root, check: true }), /missing or stale/);
   await generatePoolData({ root });
-  const apiFile = path.join(root, 'apps/api/src/generated/pool-catalog.ts');
+  const apiFile = path.join(root, 'apps/api/vendor/pools.gz');
   const avatarFile = path.join(root, 'apps/desktop/src/generated/pool-avatars.ts');
-  const api = await import(pathToFileURL(apiFile).href);
+  const readApiPools = async () => JSON.parse(gunzipSync(await readFile(apiFile)).toString('utf8'));
+  const api = await readApiPools();
   const avatars = await import(pathToFileURL(avatarFile).href);
-  assert.deepEqual(api.getBundledPoolConfig('rerun_weapon'), poolData.parsePoolContent(weapon));
+  assert.deepEqual(api.rerun_weapon, poolData.parsePoolContent(weapon));
   assert.deepEqual(avatars.poolAvatarIds.rerun_weapon, ['chr_featured']);
-  assert.equal(api.getBundledPoolConfig('__proto__'), null);
-  assert.equal(api.getBundledPoolConfig('missing'), null);
+  assert.deepEqual(Object.keys(api).sort(), ['rerun_weapon', 'special_test']);
 
   const imageFile = path.join(root, 'apps/desktop/public/game/portraits/characters/chr_featured.png');
   await mkdir(path.dirname(imageFile), { recursive: true });
@@ -69,15 +70,15 @@ test('generation keeps raw snapshots intact and updates both consumers after add
   await assert.rejects(generatePoolData({ root, check: true }), /stale/);
   assert.deepEqual(await generatePoolData({ root }), { pools: 1, updated: 2 });
   await assert.rejects(readFile(firstFile), { code: 'ENOENT' });
-  assert.ok(!(await readFile(apiFile, 'utf8')).includes('special_test'));
+  assert.deepEqual(Object.keys(await readApiPools()), ['rerun_weapon']);
   assert.ok(!(await readFile(avatarFile, 'utf8')).includes('special_test'));
   assert.equal(await readFile(imageFile, 'utf8'), 'image fixture');
   await generatePoolData({ root, check: true });
 
-  const before = await Promise.all([readFile(apiFile, 'utf8'), readFile(avatarFile, 'utf8')]);
+  const before = await Promise.all([readFile(apiFile), readFile(avatarFile, 'utf8')]);
   await writeSnapshot(root, 'rerun_weapon', fixture({ up6_name: 'missing' }));
   await assert.rejects(generatePoolData({ root }), /invalid pool content/);
-  assert.deepEqual(await Promise.all([readFile(apiFile, 'utf8'), readFile(avatarFile, 'utf8')]), before);
+  assert.deepEqual(await Promise.all([readFile(apiFile), readFile(avatarFile, 'utf8')]), before);
 });
 
 test('individual generation targets work without the other generated artifact', async context => {
@@ -85,7 +86,7 @@ test('individual generation targets work without the other generated artifact', 
   await writeSnapshot(root, 'special_test', fixture());
   await generatePoolData({ root, target: 'desktop' });
   await generatePoolData({ root, target: 'desktop', check: true });
-  await assert.rejects(readFile(path.join(root, 'apps/api/src/generated/pool-catalog.ts')), { code: 'ENOENT' });
+  await assert.rejects(readFile(path.join(root, 'apps/api/vendor/pools.gz')), { code: 'ENOENT' });
   await generatePoolData({ root, target: 'api' });
   await generatePoolData({ root, check: true });
   await assert.rejects(generatePoolData({ root, target: 'invalid' }), /Unknown generation target/);

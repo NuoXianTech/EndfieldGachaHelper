@@ -36,6 +36,7 @@ export async function stageServer({ root = apiRoot, output }) {
     await copyTree(path.join(root, directory), path.join(output, directory), extensions);
   }
   for (const file of [
+    'vendor/pools.gz',
     'package.json',
     'package-lock.json',
     'tsconfig.json',
@@ -51,6 +52,7 @@ export async function stageServer({ root = apiRoot, output }) {
   await verifyStandalone(output);
 }
 export async function verifyStandalone(directory) {
+  await access(path.join(directory, 'vendor/pools.gz'));
   const manifest = JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8'));
   const lock = JSON.parse(await readFile(path.join(directory, 'package-lock.json'), 'utf8'));
   if (manifest.workspaces) throw new Error('Server must not declare workspaces');
