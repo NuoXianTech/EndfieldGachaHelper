@@ -20,7 +20,7 @@
     "openapi": "npm run build && node dist/openapi.js"
   },
   "dependencies": {
-    "@efgachahelper/pool-data": "file:vendor/efgachahelper-pool-data-0.1.0.tgz",
+    "@efgachahelper/pool-data": "file:vendor/efgachahelper-pool-data-0.1.1.tgz",
     "@fastify/cookie": "^11.1.5",
     "@fastify/static": "^9.3.0",
     "@nestjs/common": "11.2.12",
