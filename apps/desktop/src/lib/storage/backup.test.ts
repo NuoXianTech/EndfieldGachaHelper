@@ -3,13 +3,15 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import Database from '@tauri-apps/plugin-sql';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { closeDB, getDB, dbRemoveAccount } from '../db';
+import { readRerunCounts, saveRerunCounts } from '../rerunCounts';
+import { getAccounts } from './accounts';
 import { syncApi } from '../syncApi';
 import { syncAccountRecords } from '../../hooks/sync/accountRecords';
 import { exportData, importData } from './exportJson';
 import { exportAllRecordsToCSV, importRecordsFromCSV } from './exportCsv';
 import { clearGachaRecords, getGachaRecords } from './gachaRecords';
 import { clearWeaponRecords, getWeaponRecords } from './weaponRecords';
-import type { ExportData } from './types';
+import type { ExportDataV2 } from './types';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn().mockResolvedValue('sqlite::memory:') }));
 let sqlite: DatabaseSync;
@@ -52,7 +54,7 @@ afterEach(async () => {
   sqlite.close();
 });
 
-const backup: ExportData = {
+const backup: ExportDataV2 = {
   schemaVersion: 2,
   exportedAt: 100,
   accounts: [
@@ -105,7 +107,7 @@ const backup: ExportData = {
 it('round-trips native JSON backups and deduplicates both record categories', async () => {
   expect(await importData(backup)).toEqual({ accounts: 1, charRecords: 1, weaponRecords: 1 });
   const exported = await exportData();
-  expect(exported.schemaVersion).toBe(2);
+  expect(exported.schemaVersion).toBe(3);
   expect(exported.accounts.map((account) => account.uid)).toEqual(['1:100']);
   expect(exported.records).toEqual(backup.records);
   expect(exported.weaponRecords).toEqual(backup.weaponRecords);
@@ -139,7 +141,7 @@ it('restores both categories from native CSV while preserving long IDs and free-
 
 it('keeps records from different accounts separate even when their sequence IDs match', async () => {
   await importData(backup);
-  const other: ExportData = {
+  const other: ExportDataV2 = {
     ...backup,
     accounts: backup.accounts.map((account) => ({ ...account, uid: '1:200', roleId: '200' })),
     records: backup.records.map((record) => ({
@@ -170,6 +172,23 @@ it('uses only native fields and can still read databases with additional optiona
   expect((await exportData()).weaponRecords).toEqual(backup.weaponRecords);
 });
 
+
+it('round-trips a hidden account and the official counts including their timestamps', async () => {
+  const uid = '1:100';
+  await importData(backup);
+  await dbRemoveAccount(uid);
+  const row = { poolId: 'rerun_fixture', poolName: 'Fixture', totalPullCount: 30 };
+  await saveRerunCounts(uid, 'weapon', [row], 700);
+  const file = JSON.parse(JSON.stringify(await exportData())) as Awaited<ReturnType<typeof exportData>>;
+  sqlite.exec('DELETE FROM rerun_counts; DELETE FROM gacha_records; DELETE FROM weapon_records; DELETE FROM accounts');
+  await importData(file);
+  expect(await getAccounts()).toHaveLength(0);
+  expect(await getAccounts(true)).toHaveLength(1);
+  expect(await readRerunCounts(uid)).toEqual([{ ...row, category: 'weapon', fetchedAt: 700 }]);
+  expect(await getGachaRecords(uid)).toEqual(backup.records);
+});
+
+
 it('uploads restored history after retry, and reconciles pre-upgrade rows without overwriting a cloud correction', async () => {
   await importData(backup);
   const uid = '1:100';
@@ -193,4 +212,18 @@ it('uploads restored history after retry, and reconciles pre-upgrade rows withou
   await syncAccountRecords(options);
   expect(upload).toHaveBeenCalledTimes(2);
   expect(download.mock.calls.at(-1)?.[1].since).toBe(options.serverCursor);
+});
+
+it('keeps local visibility and newer official counts when merging historical backups', async () => {
+  await importData(backup);
+  const uid = '1:100';
+  const row = { poolId: 'rerun_fixture', poolName: 'Fixture', totalPullCount: 0 };
+  await saveRerunCounts(uid, 'character', [row], 100);
+  const old = await exportData();
+  await dbRemoveAccount(uid);
+  await saveRerunCounts(uid, 'character', [{ ...row, totalPullCount: 17 }], 500);
+  await importData(old);
+  await importData({ schemaVersion: 1, accounts: backup.accounts, records: backup.records, exportedAt: 0 });
+  expect(await getAccounts()).toHaveLength(0);
+  expect(await readRerunCounts(uid)).toEqual([{ ...row, category: 'character', totalPullCount: 17, fetchedAt: 500 }]);
 });

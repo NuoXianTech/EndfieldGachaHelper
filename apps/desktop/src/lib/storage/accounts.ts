@@ -4,7 +4,7 @@
  */
 
 import type { BindingAccount, GameRole } from '@efgachahelper/shared';
-import { dbGetAccounts, dbSaveAccount, dbRemoveAccount } from '../db';
+import { dbGetAccounts, dbSaveAccount, dbRemoveAccount, type DBAccount } from '../db';
 import type { AccountProvider, StoredAccount } from './types';
 import { notifyStorageChange } from './events';
 import { getActiveUid, setActiveUid, clearActiveUid } from './preferences';
@@ -77,14 +77,7 @@ export function getAccountHgUid(account: StoredAccount): string | null {
 /**
  * 将 DB 格式转换为 StoredAccount
  */
-function dbAccountToStored(dbAccount: {
-  uid: string;
-  hg_uid: string | null;
-  provider?: string | null;
-  channel_name: string;
-  roles: string;
-  added_at: number;
-}): StoredAccount {
+function dbAccountToStored(dbAccount: DBAccount): StoredAccount {
   let roles: GameRole[];
   try {
     const parsed: unknown = JSON.parse(dbAccount.roles);
@@ -110,20 +103,14 @@ function dbAccountToStored(dbAccount: {
     // 如果 uid 是 serverId:roleId 格式，设置 serverId 和 roleId
     ...(parsed ? { serverId: parsed.serverId, roleId: parsed.roleId } : {}),
     ...(hgUid ? { hgUid } : {}),
+    ...(dbAccount.removed === 1 ? { removed: true } : {}),
   };
 }
 
 /**
  * 将 StoredAccount 转换为 DB 格式
  */
-function storedAccountToDB(account: StoredAccount): {
-  uid: string;
-  hg_uid: string | null;
-  provider: string | null;
-  channel_name: string;
-  roles: string;
-  added_at: number;
-} {
+function storedAccountToDB(account: StoredAccount): DBAccount {
   return {
     uid: account.uid,
     hg_uid: account.hgUid ?? null,
@@ -131,6 +118,7 @@ function storedAccountToDB(account: StoredAccount): {
     channel_name: account.channelName,
     roles: JSON.stringify(account.roles ?? []),
     added_at: account.addedAt,
+    removed: account.removed ? 1 : 0,
   };
 }
 
@@ -155,9 +143,9 @@ export async function saveAccount(account: StoredAccount): Promise<void> {
 /**
  * 批量保存账号
  */
-export async function saveAccounts(accounts: StoredAccount[]): Promise<void> {
+export async function saveAccounts(accounts: StoredAccount[], mode: 'bind' | 'restore' = 'bind'): Promise<void> {
   for (const account of accounts) {
-    await dbSaveAccount(storedAccountToDB(account));
+    await dbSaveAccount(storedAccountToDB(account), mode);
   }
   notifyStorageChange({ keys: ['accounts'], reason: 'saveAccounts' });
 }

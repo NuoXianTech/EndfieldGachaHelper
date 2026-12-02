@@ -41,6 +41,8 @@ export type StoredAccount = {
   channelName: string;
   roles: GameRole[];
   addedAt: number;
+  /** 已移除绑定，历史记录仍属此账号。 */
+  removed?: boolean;
 };
 
 // ============== 抽卡记录类型 ==============
@@ -98,12 +100,17 @@ export type GachaStats = {
 
 // ============== 导出导入类型 ==============
 
-export type ExportData = {
+export type ExportDataV2 = {
   schemaVersion: 2;
   exportedAt: number;
   accounts: StoredAccount[];
   records: GachaRecord[];
   weaponRecords: WeaponRecord[];
+};
+
+export type ExportData = Omit<ExportDataV2, 'schemaVersion'> & {
+  schemaVersion: 3;
+  rerunCounts: Array<import('../rerunCounts').StoredRerunCount & { uid: string }>;
 };
 
 /** 旧版本导出数据格式 */

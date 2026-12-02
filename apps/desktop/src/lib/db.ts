@@ -172,6 +172,7 @@ export type DBAccount = {
   channel_name: string;
   roles: string; // JSON string
   added_at: number;
+  removed?: number;
 };
 
 /**
@@ -180,20 +181,20 @@ export type DBAccount = {
 export async function dbGetAccounts(includeRemoved = false): Promise<DBAccount[]> {
   const database = await getDB();
   return await database.select<DBAccount[]>(
-    `SELECT uid, hg_uid, provider, channel_name, roles, added_at FROM accounts ${includeRemoved ? '' : 'WHERE removed = 0'} ORDER BY added_at DESC`,
+    `SELECT uid, hg_uid, provider, channel_name, roles, added_at, removed FROM accounts ${includeRemoved ? '' : 'WHERE removed = 0'} ORDER BY added_at DESC`,
   );
 }
 
 /**
  * 保存账号（插入或更新）
  */
-export async function dbSaveAccount(account: DBAccount): Promise<void> {
+export async function dbSaveAccount(account: DBAccount, mode: 'bind' | 'restore' = 'bind'): Promise<void> {
   const database = await getDB();
   await database.execute(
-    `INSERT INTO accounts (uid, hg_uid, provider, channel_name, roles, added_at)
-     VALUES ($1, $2, $3, $4, $5, $6)
-     ON CONFLICT(uid) DO UPDATE SET hg_uid = excluded.hg_uid, provider = excluded.provider,
-       channel_name = excluded.channel_name, roles = excluded.roles, added_at = excluded.added_at, removed = 0`,
+    `INSERT INTO accounts (uid, hg_uid, provider, channel_name, roles, added_at, removed)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     ON CONFLICT(uid) ${mode === 'restore' ? 'DO NOTHING' : `DO UPDATE SET hg_uid = excluded.hg_uid, provider = excluded.provider,
+       channel_name = excluded.channel_name, roles = excluded.roles, added_at = excluded.added_at, removed = 0`}`,
     [
       account.uid,
       account.hg_uid,
@@ -201,6 +202,7 @@ export async function dbSaveAccount(account: DBAccount): Promise<void> {
       account.channel_name,
       account.roles,
       account.added_at,
+      mode === 'restore' && account.removed ? 1 : 0,
     ],
   );
 }
