@@ -1,18 +1,26 @@
-# 终末地抽卡助手
-
-<p align="center">
+<div align="center">
   <img src="apps/desktop/public/app-icon.svg" width="128" alt="Logo"/>
-</p>
 
-<p align="center">
-  一款用于管理《明日方舟：终末地》抽卡（寻访）记录的桌面工具。持久化记录你的寻访数据，突破官方九十天限制
-</p>
+  <h1>终末地抽卡助手</h1>
 
-<p align="center">
+  <p>一款用于管理《明日方舟：终末地》抽卡（寻访）记录的桌面工具。持久化记录你的寻访数据，突破官方九十天限制。</p>
+
+  <a href="https://github.com/NuoXianTech/EndfieldGachaHelper/releases">
+    <img src="https://img.shields.io/github/v/release/NuoXianTech/EndfieldGachaHelper?style=flat-square" alt="GitHub release"/>
+  </a>
+  <a href="https://github.com/NuoXianTech/EndfieldGachaHelper/stargazers">
+    <img src="https://img.shields.io/github/stars/NuoXianTech/EndfieldGachaHelper?style=flat-square" alt="GitHub stars"/>
+  </a>
+  <a href="https://github.com/NuoXianTech/EndfieldGachaHelper/network">
+    <img src="https://img.shields.io/github/forks/NuoXianTech/EndfieldGachaHelper?style=flat-square" alt="GitHub forks"/>
+  </a>
+  <a href="https://github.com/NuoXianTech/EndfieldGachaHelper/issues">
+    <img src="https://img.shields.io/github/issues/NuoXianTech/EndfieldGachaHelper?style=flat-square" alt="GitHub issues"/>
+  </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square" alt="License"/>
   </a>
-</p>
+</div>
 
 ## 功能
 
@@ -28,29 +36,28 @@
 - 干员/武器/卡池图片素材展示
 - 抽卡排行—根据使用了云同步玩家的数据进行排行（NEW）
 
-## 预览
+## 界面预览
 
-<p align="center">
-  <img src="apps/desktop/screenshots/1.png" width="90%" />
-</p>
-<p align="center">
-  <img src="apps/desktop/screenshots/2.png" width="90%" />
-</p>
-<p align="center">
-  <img src="apps/desktop/screenshots/3.png" width="90%" />
-</p>
-<p align="center">
-  <img src="apps/desktop/screenshots/4.png" width="90%" />
-</p>
-<p align="center">
-  <img src="apps/desktop/screenshots/5.png" width="90%" />
-</p>
-<p align="center">
-  <img src="apps/desktop/screenshots/6.png" width="90%" />
-</p>
-<p align="center">
-  <img src="apps/desktop/screenshots/7.png" width="90%" />
-</p>
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="50%">
+        <img src="apps/desktop/screenshots/1.png" width="100%">
+      </td>
+      <td align="center" width="50%">
+        <img src="apps/desktop/screenshots/2.png" width="100%">
+      </td>
+    </tr>
+    <tr>
+      <td align="center" width="50%">
+        <img src="apps/desktop/screenshots/3.png" width="100%">
+      </td>
+      <td align="center" width="50%">
+        <img src="apps/desktop/screenshots/4.png" width="100%">
+      </td>
+    </tr>
+  </table>
+</div>
 
 ## 技术栈
 
@@ -123,15 +130,14 @@ npm run package
 └── infra/           # 基础设施脚本
 ```
 
-## 卡池数据维护
+## 免责声明
 
-卡池类型与武器池列表由官方接口发现，UP 等资料通过官方 `/api/content` 获取。桌面与 API 共用 `packages/pool-data` 的校验、缓存和 ID 匹配规则；新卡池不再要求手工添加 JSON。
+本项目为非官方工具，与 **鹰角网络 (Hypergryph)** 及其旗下组织/团体/工作室没有任何关联。游戏图片与数据版权归各自权利人所有。
 
-`apps/desktop/public/game/pools/<poolId>.json` 是唯一的内置兜底数据源，直接提交到 Git。`npm run pools:update` 默认更新此目录，桌面按需读取这些 JSON，维护时从同一份数据生成 API 离线快照和标题头像映射；后端提交这些资料，普通构建不访问桌面目录。桌面缓存存入 SQLite，API 缓存位置由 `POOL_CACHE_PATH` 指定，API 运行时不读取桌面目录。
-
-后端资料更新使用 `npm run api:refresh-pools`；修改桌面卡池后可执行 `npm run pools:generate` 和 `npm run pools:check`。字段说明、图片位置及验证方法见 [卡池维护说明](apps/desktop/public/game/pools/README.md)。
-
-卡池维护入口统一位于 `packages/pool-data/tools/pools.mjs`，直接复用共享解析器；`npm run test:pools` 包含解析、生成、更新和头像资源校验。根目录 npm 命令仅转发到该工作区。
+- 本软件按“现状”提供，不保证可用性、稳定性或数据准确性；使用过程中造成的任何数据损失、功能异常或经济损失均由用户自行承担。
+- 本软件仅供个人学习与研究使用，禁止商业化使用、再分发或提供任何增值服务；因违反上述限制产生的责任由使用者自行承担。
+- 使用本软件需遵守所在地法律法规、游戏/平台服务条款及知识产权要求；如有合规/安全疑虑，请立即停止使用并卸载。
+- 本项目不会采集或上传任何个人隐私，所有用户数据与登录凭据仅存储在本地；涉及的游戏数据均由用户自行选择导入/导出。
 
 ## 作者与维护
 
@@ -140,4 +146,8 @@ npm run package
 
 ## 许可证
 
-[Apache License 2.0](LICENSE)
+本项目基于 [Apache License 2.0](LICENSE) 开源。
+
+## 项目趋势
+
+[![Star History Chart](https://api.star-history.com/svg?repos=NuoXianTech/EndfieldGachaHelper&type=Date)](https://star-history.com/#NuoXianTech/EndfieldGachaHelper&Date)
