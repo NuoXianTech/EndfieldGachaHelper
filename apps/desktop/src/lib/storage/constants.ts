@@ -8,6 +8,8 @@ export const STORAGE_KEYS = {
   TOKEN: 'efgh.token',
   /** 登录 Token（按平台分别存储） */
   TOKEN_BY_PROVIDER_PREFIX: 'efgh.token.',
+  /** 登录票据按平台与鹰角绑定 UID 隔离，多个区服角色可共用所属账号票据。 */
+  TOKEN_BY_ACCOUNT_PREFIX: 'efgh.accountToken.v1.',
   /** 账号平台偏好（用于账号页切换默认值） */
   ACCOUNT_PROVIDER: 'efgh.accountProvider',
   /** 当前选中账号（保留在 localStorage） */

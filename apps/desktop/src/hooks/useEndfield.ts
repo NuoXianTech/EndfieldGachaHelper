@@ -20,10 +20,10 @@ import {
   HttpError,
 } from '../features/endfield/endfieldApi';
 import { tauriFetcher } from '../lib/tauriHttp';
+import { resolveAccountAppToken } from '../features/endfield/endfieldCredentials';
 import { loadPoolConfig, getPoolContext } from '../lib/poolCatalog';
 import {
-  saveAppToken,
-  getAppToken,
+  saveAccountAppToken,
   getAccountProviderPreference,
   setAccountProviderPreference,
   addAccountsFromBinding,
@@ -98,8 +98,6 @@ export function useAuth() {
       try {
         // 1. 获取 app_token
         const appToken = await grantAppToken(token, { ...defaultOptions, provider });
-        saveAppToken(provider, appToken);
-        setAccountProviderPreference(provider);
 
         // 2. 获取绑定列表
         const bindingRes = await fetchBindingList(appToken, { ...defaultOptions, provider });
@@ -121,7 +119,9 @@ export function useAuth() {
         // 4. 保存所有账号到本地（异步）
         for (const binding of endfield.bindingList) {
           await addAccountsFromBinding(binding, provider);
+          saveAccountAppToken(provider, binding.uid, appToken);
         }
+        setAccountProviderPreference(provider);
 
         // 5. 设置默认选中的账号
         const activeUid = getActiveUid();
@@ -274,36 +274,28 @@ export function useGachaSync() {
     try {
       const accounts = await getAccounts();
       const account = accounts.find((a) => a.uid === uid) ?? null;
+      if (!account) throw new Error('未找到当前账号，请在账号管理中重新添加该账号的 Token');
       const provider: 'hypergryph' | 'gryphline' =
-        account?.provider === 'gryphline' ? 'gryphline' : 'hypergryph';
-      const appToken = getAppToken(provider);
-      if (!appToken) {
-        setProgress({ status: 'error', error: '未登录该平台，请先在账号管理中添加对应平台 Token' });
-        throw new Error('missing app token');
-      }
-      const hgUid = account ? getAccountHgUid(account) : null;
+        account.provider === 'gryphline' ? 'gryphline' : 'hypergryph';
+      const hgUid = getAccountHgUid(account);
       if (!hgUid) {
-        setProgress({
-          status: 'error',
-          error: '该账号缺少 hgUid 信息，请重新绑定 Token 以补全账号',
-        });
-        throw new Error('missing hgUid');
+        throw new Error('该账号缺少绑定信息，请在账号管理中重新添加该账号的 Token');
       }
 
       // 获取账号的 serverId（国服默认 '1'，国际服为 '2' 或 '3'）
-      const serverId = account ? getAccountServerId(account) : null;
+      const serverId = getAccountServerId(account);
       if (!serverId) {
-        setProgress({
-          status: 'error',
-          error: '该账号缺少 serverId 信息，请重新绑定 Token 以补全账号',
-        });
-        throw new Error('missing serverId');
+        throw new Error('该账号缺少区服信息，请在账号管理中重新添加该账号的 Token');
       }
 
       const options = { ...defaultOptions, provider, serverId };
 
       // 1. 获取 u8_token
       setProgress({ status: 'authenticating' });
+      const appToken = await resolveAccountAppToken(provider, hgUid, {
+        ...options,
+        signal: controller.signal,
+      });
       const u8Token = await fetchU8TokenByUid(hgUid, appToken, {
         ...options,
         signal: controller.signal,

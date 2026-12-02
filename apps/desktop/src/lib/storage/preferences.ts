@@ -13,6 +13,22 @@ function tokenKeyByProvider(provider: AccountProvider): string {
   return `${STORAGE_KEYS.TOKEN_BY_PROVIDER_PREFIX}${provider}`;
 }
 
+function tokenKeyByAccount(provider: AccountProvider, hgUid: string): string {
+  return `${STORAGE_KEYS.TOKEN_BY_ACCOUNT_PREFIX}${provider}.${encodeURIComponent(hgUid)}`;
+}
+
+/** 只能在官方绑定列表确认归属后保存票据。 */
+export function saveAccountAppToken(provider: AccountProvider, hgUid: string, token: string): void {
+  const key = tokenKeyByAccount(provider, hgUid);
+  localStorage.setItem(key, token);
+  notifyStorageChange({ keys: [key], reason: 'saveAccountAppToken' });
+}
+
+/** 不回退到旧版平台票据；旧票据需要先验证绑定归属。 */
+export function getAccountAppToken(provider: AccountProvider, hgUid: string): string | null {
+  return localStorage.getItem(tokenKeyByAccount(provider, hgUid));
+}
+
 /**
  * 保存登录 Token
  * @deprecated 请使用 saveAppToken(provider, token)
@@ -70,6 +86,10 @@ export function getAppToken(provider: AccountProvider): string | null {
  * - 不传 provider：清除所有平台 token
  */
 export function clearAppToken(provider?: AccountProvider): void {
+  const prefix = `${STORAGE_KEYS.TOKEN_BY_ACCOUNT_PREFIX}${provider ? `${provider}.` : ''}`;
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith(prefix)) localStorage.removeItem(key);
+  }
   if (!provider) {
     localStorage.removeItem(tokenKeyByProvider('hypergryph'));
     localStorage.removeItem(tokenKeyByProvider('gryphline'));

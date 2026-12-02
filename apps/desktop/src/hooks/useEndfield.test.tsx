@@ -4,6 +4,7 @@ import type { EndFieldCharInfo } from '@efgachahelper/shared';
 import { useGachaSync } from './useEndfield';
 import { getInteractionLockSnapshot } from './useInteractionLock';
 import type { FetchAllGachaOptions } from '../features/endfield/endfieldApi';
+import { saveAccountAppToken } from '../lib/storage/preferences';
 
 const mocks = vi.hoisted(() => ({
   fetchRecords: vi.fn(),
@@ -20,7 +21,6 @@ vi.mock('../features/endfield/endfieldApi', async importOriginal => ({
 }));
 vi.mock('../lib/storage', () => ({
   getAccounts: vi.fn().mockResolvedValue([{ uid: 'fixture-account', provider: 'hypergryph' }]),
-  getAppToken: () => 'fixture-app-token',
   getAccountHgUid: () => 'fixture-hg-uid',
   getAccountServerId: () => '1',
   getGachaRecords: mocks.readCharacters,
@@ -36,6 +36,7 @@ vi.mock('../lib/poolCatalog', () => ({
 
 beforeEach(() => {
   localStorage.clear();
+  saveAccountAppToken('hypergryph', 'fixture-hg-uid', 'fixture-app-token');
   mocks.readCharacters.mockResolvedValue([{ seqId: '150', poolId: 'special_fixture' }]);
   mocks.readWeapons.mockResolvedValue([{ seqId: '200', poolId: 'weaponbox_fixture' }]);
   const records: EndFieldCharInfo[] = Array.from({ length: 150 }, (_, index) => ({

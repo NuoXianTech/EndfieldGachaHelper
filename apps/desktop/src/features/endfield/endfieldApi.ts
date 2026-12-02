@@ -224,15 +224,20 @@ export async function fetchU8TokenByUid(
   }
 
   // 3) 正常 JSON
-  let json: { data?: { token?: string } };
+  let json: { status?: number; msg?: unknown; data?: { token?: unknown } } | null;
   try {
-    json = JSON.parse(text) as { data?: { token?: string } };
+    json = JSON.parse(text) as typeof json;
   } catch {
     throw new Error('fetchU8TokenByUid: invalid JSON response');
   }
 
   const u8 = json?.data?.token;
-  if (!u8) throw new Error('fetchU8TokenByUid: missing u8 token in response');
+  if ((json?.status !== undefined && json.status !== 0) || typeof u8 !== 'string' || !u8.trim()) {
+    const code = typeof json?.status === 'number' && json.status !== 0 ? `（官方错误码 ${json.status}）` : '';
+    const rawMessage = typeof json?.msg === 'string' ? json.msg.trim() : '';
+    const detail = appToken ? rawMessage.split(appToken).join('[已隐藏]') : rawMessage;
+    throw new Error(`获取同步凭证失败${code}${detail && detail !== 'OK' ? `：${detail}` : '，官方未返回有效票据'}。请在账号管理中重新添加当前账号的 Token 后再同步`);
+  }
   return u8;
 }
 

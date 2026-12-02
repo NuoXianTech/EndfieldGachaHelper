@@ -72,6 +72,8 @@ export {
   saveAppToken,
   getAppToken,
   clearAppToken,
+  saveAccountAppToken,
+  getAccountAppToken,
   getAccountProviderPreference,
   setAccountProviderPreference,
   getActiveUid,
