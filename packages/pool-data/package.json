@@ -5,9 +5,10 @@
   "type": "commonjs",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "files": ["dist", "src", "LICENSE"],
+  "files": ["dist/*.js", "dist/*.d.ts", "LICENSE"],
   "scripts": {
     "build": "tsc -b",
+    "prepack": "npm run build",
     "typecheck": "tsc -b --pretty false",
     "test": "npm run build && node --test test/*.cjs test/*.test.mjs",
     "test:assets": "npm run build && node --test test/assets.test.mjs",
