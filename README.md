@@ -5,36 +5,23 @@
 
   <p>一款用于管理《明日方舟：终末地》抽卡（寻访）记录的桌面工具。持久化记录你的寻访数据，突破官方九十天限制。</p>
 
-  <a href="https://github.com/NuoXianTech/EndfieldGachaHelper/releases">
-    <img src="https://img.shields.io/github/v/release/NuoXianTech/EndfieldGachaHelper?style=flat-square" alt="GitHub release"/>
-  </a>
-  <a href="https://github.com/NuoXianTech/EndfieldGachaHelper/stargazers">
-    <img src="https://img.shields.io/github/stars/NuoXianTech/EndfieldGachaHelper?style=flat-square" alt="GitHub stars"/>
-  </a>
-  <a href="https://github.com/NuoXianTech/EndfieldGachaHelper/network">
-    <img src="https://img.shields.io/github/forks/NuoXianTech/EndfieldGachaHelper?style=flat-square" alt="GitHub forks"/>
-  </a>
-  <a href="https://github.com/NuoXianTech/EndfieldGachaHelper/issues">
-    <img src="https://img.shields.io/github/issues/NuoXianTech/EndfieldGachaHelper?style=flat-square" alt="GitHub issues"/>
-  </a>
-  <a href="LICENSE">
-    <img src="https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square" alt="License"/>
-  </a>
+  [![GitHub release](https://img.shields.io/github/v/release/NuoXianTech/EndfieldGachaHelper?style=flat-square)](https://github.com/NuoXianTech/EndfieldGachaHelper/releases)
+  [![GitHub stars](https://img.shields.io/github/stars/NuoXianTech/EndfieldGachaHelper?style=flat-square)](https://github.com/NuoXianTech/EndfieldGachaHelper/stargazers)
+  [![GitHub forks](https://img.shields.io/github/forks/NuoXianTech/EndfieldGachaHelper?style=flat-square)](https://github.com/NuoXianTech/EndfieldGachaHelper/network)
+  [![GitHub issues](https://img.shields.io/github/issues/NuoXianTech/EndfieldGachaHelper?style=flat-square)](https://github.com/NuoXianTech/EndfieldGachaHelper/issues)
+  [![License](https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square)](LICENSE)
 </div>
 
 ## 功能
 
-- 抽卡记录官方接口拉取同步
-- 抽卡数据统计分析（限定/常驻/新手/武器）
-- 抽卡保底/进度提示
-- 导出/导入数据（JSON/CSV）
-- 多账号多角色绑定/切换
-- 支持国服鹰角网络账号与国际服Gryphline（Asia和Americas/Europe服务器）账号
-- 云端数据同步
-- 国际化支持
-- 深/浅色模式切换
-- 干员/武器/卡池图片素材展示
-- 抽卡排行—根据使用了云同步玩家的数据进行排行（NEW）
+- **多账号管理** - 抽卡记录官方接口拉取同步
+- **统计分析** - 抽卡数据统计分析（限定/重构/常驻/新手/武器）
+- **数据导出/导入** - 支持将UID、抽卡类型、时间等导出JSON/CSV数据，也支持导入抽卡助手
+- **国服/国际服支持** - 支持国服鹰角网络、B服与国际服Gryphline（Asia和Americas/Europe服务器）账号
+- **数据同步** - 支持将数据同步至云端、WebDAV
+- **国际化支持** - 支持切换 **中/英/日** 等三种不同国际语言
+- **主题切换** - 支持深/浅色模式切换
+- **抽卡排行榜** - 支持与上传至云端数据的玩家进行排行榜展示
 
 ## 界面预览
 
@@ -97,20 +84,6 @@ npm run dev:api
 # 构建 Tauri 桌面应用
 npm run tauri:build -w @efgachahelper/desktop
 ```
-
-### 独立后端
-
-后端 `apps/api` 是独立 Node.js 工程，不参与桌面端 npm workspaces。只需复制这个目录即可安装、构建和部署，完整步骤见 [后端说明](apps/api/README.md)。
-
-```bash
-cd apps/api
-npm ci
-npm run build
-npm test
-npm run package
-```
-
-发布产物位于 `apps/api/releases/<时间>/EndfieldGachaHelper-server.tar.gz`，包含服务端源码、编译结果、迁移和固定版本的卡池解析包。不包含桌面端、私钥、`.env` 或用户数据。
 
 ## 目录结构
 
