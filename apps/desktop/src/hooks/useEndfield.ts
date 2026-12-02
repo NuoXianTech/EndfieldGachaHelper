@@ -19,6 +19,7 @@ import {
   EndfieldRiskControlError,
   HttpError,
 } from '../features/endfield/endfieldApi';
+import { saveRerunCounts } from '../lib/rerunCounts';
 import { tauriFetcher } from '../lib/tauriHttp';
 import { resolveAccountAppToken } from '../features/endfield/endfieldCredentials';
 import { loadPoolConfig, getPoolContext } from '../lib/poolCatalog';
@@ -74,6 +75,7 @@ export type SyncProgress = {
   recordsFetched?: number;
   error?: string;
   failedPools?: string[];
+  missingRerunCounts?: GachaCategory[];
 };
 
 const defaultOptions = { fetcher: tauriFetcher };
@@ -320,6 +322,7 @@ export function useGachaSync() {
       let fetchedCharacters = 0;
       let characterPoolCount: number = END_FIELD_CHAR_POOL_TYPES.length;
       let poolNames: Record<string, string> = {};
+      const syncStartedAt = Date.now();
       const allRecords = await fetchAllGachaRecords(u8Token, {
         ...options,
         signal: controller.signal,
@@ -379,6 +382,19 @@ export function useGachaSync() {
         weaponAdded += added;
       }
 
+      const missingRerunCounts: GachaCategory[] = [];
+      for (const category of ['character', 'weapon'] as const) {
+        const counts = allRecords.rerunCounts[category];
+        if (counts === null) {
+          missingRerunCounts.push(category);
+          continue;
+        }
+        try {
+          await saveRerunCounts(uid, category, counts, syncStartedAt);
+        } catch {
+          missingRerunCounts.push(category);
+        }
+      }
       // Include saved records so an earlier metadata failure is retried even when
       // incremental sync brings no new pulls (including records restored from cloud).
       const savedRecords = [...(await getGachaRecords(uid)), ...(await getWeaponRecords(uid))];
@@ -388,13 +404,14 @@ export function useGachaSync() {
       ]);
       for (const poolId of poolIds)
         await loadPoolConfig(poolId, getPoolContext(account), controller.signal);
-      notifyStorageChange({ reason: 'poolMetadataUpdated' });
+      notifyStorageChange({ reason: 'poolMetadataUpdated', keys: ['rerunCounts'] });
 
       if (allRecords.failedPools.length === 0) localStorage.setItem(historyVersionKey, '1');
       const totalAdded = charAdded + weaponAdded;
       setProgress({
         status: 'done',
         failedPools: allRecords.failedPools,
+        missingRerunCounts,
         poolNames,
         charRecordsFetched: charAdded,
         weaponRecordsFetched: weaponAdded,

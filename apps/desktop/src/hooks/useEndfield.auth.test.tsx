@@ -49,7 +49,7 @@ beforeEach(() => {
   mocks.grant.mockImplementation((token: string) => Promise.resolve(`app-${token}`));
   mocks.bindings.mockImplementation((token: string) => Promise.resolve(bindingResponse(binding(token.slice(4)))));
   mocks.u8.mockResolvedValue('fixture-u8');
-  mocks.records.mockResolvedValue({ character: {}, weapon: { E_WeaponGachaPoolType_All: [] }, failedPools: [], poolIds: [] });
+  mocks.records.mockResolvedValue({ character: {}, weapon: { E_WeaponGachaPoolType_All: [] }, failedPools: [], poolIds: [], rerunCounts: { character: [], weapon: [] } });
   mocks.accounts.mockImplementation(() => Promise.resolve([...storedAccounts.values()]));
   mocks.addAccounts.mockImplementation((binding: BindingAccount, provider: 'hypergryph' | 'gryphline') => {
     const accounts = binding.roles.map(role => ({

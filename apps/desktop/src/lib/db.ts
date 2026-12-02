@@ -114,6 +114,14 @@ async function initTables(db: Database): Promise<void> {
     )
   `);
 
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS rerun_counts (
+      uid TEXT NOT NULL REFERENCES accounts(uid), category TEXT NOT NULL,
+      pool_id TEXT NOT NULL, pool_name TEXT NOT NULL, total_pull_count INTEGER NOT NULL,
+      fetched_at INTEGER NOT NULL, PRIMARY KEY (uid, category, pool_id)
+    )
+  `);
+
   // 创建索引
   // 独立建索引也会升级已存在的表；CREATE TABLE IF NOT EXISTS 不会补齐表内约束。
   // 若旧数据存在冲突则让初始化失败并保留数据，不静默删除记录。

@@ -100,20 +100,26 @@ export function SyncFeedback({
 
   if (progress.status === 'done') {
     const incomplete = !!progress.failedPools?.length;
+    const missingCounts = progress.missingRerunCounts ?? [];
     return (
       <StatusNotice
         className="mb-4"
-        tone={incomplete ? 'warning' : 'success'}
+        tone={incomplete || missingCounts.length ? 'warning' : 'success'}
         title={t(incomplete ? 'sync.incomplete' : 'sync.success')}
         description={t('sync.successDetail', { count: progress.recordsFetched ?? 0 })}
         onDismiss={onDismiss}
-        actions={incomplete ? retry : null}
+        actions={incomplete || missingCounts.length ? retry : null}
       >
         {incomplete ? (
           <p className="border-l-2 border-brand-ink pl-3 text-sm leading-relaxed text-fg-1 [overflow-wrap:anywhere]">
             {progress.failedPools?.map(poolLabel).join('、')}
           </p>
         ) : null}
+        {missingCounts.length > 0 && (
+          <p className="text-sm text-fg-1">{t('sync.rerunCountsUnavailable', {
+            categories: missingCounts.map(category => t(`sync.categories.${category}`)).join(' / '),
+          })}</p>
+        )}
         {progress.charRecordsFetched !== undefined ||
         progress.weaponRecordsFetched !== undefined ? (
           <dl className="grid grid-cols-2 divide-x divide-border">

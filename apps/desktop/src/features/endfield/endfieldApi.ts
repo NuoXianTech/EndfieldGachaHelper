@@ -598,7 +598,7 @@ export const fetchAllPoolRecords = fetchAllCharPoolRecords;
 
 // ============== 角色池批量拉取 ==============
 
-async function fetchDiscovery(path: 'char/meta' | 'weapon/pool', token: string, options?: EndfieldClientOptions): Promise<unknown> {
+async function fetchRecordData(path: 'char/meta' | 'weapon/pool' | 'char/rerun-counts' | 'weapon/rerun-counts', token: string, options?: EndfieldClientOptions): Promise<unknown> {
   const { provider, serverId, lang, userAgent, fetcher, signal } = pickOptions(options);
   const query = new URLSearchParams({ lang, token, server_id: serverId });
   throwIfAborted(signal);
@@ -607,15 +607,15 @@ async function fetchDiscovery(path: 'char/meta' | 'weapon/pool', token: string, 
     ...(signal ? { signal } : {}),
   });
   throwIfAborted(signal);
-  if (!response.ok) throw new Error(`Pool discovery HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`Record API HTTP ${response.status}`);
   const json = await response.json() as { code?: number; data?: unknown };
-  if (json.code !== 0 || !json.data) throw new Error('Invalid pool discovery response');
+  if (json.code !== 0 || !json.data) throw new Error('Invalid record API response');
   return json.data;
 }
 
 export async function discoverCharPoolTypes(token: string, options?: EndfieldClientOptions): Promise<EndFieldCharPoolType[]> {
   try {
-    const data = await fetchDiscovery('char/meta', token, options) as { tabs?: unknown };
+    const data = await fetchRecordData('char/meta', token, options) as { tabs?: unknown };
     if (!Array.isArray(data.tabs)) throw new Error('Missing character pool tabs');
     const types = data.tabs.flatMap((tab: unknown) => {
       const value = tab && typeof tab === 'object' && 'poolType' in tab ? tab.poolType : null;
@@ -632,7 +632,7 @@ export async function discoverCharPoolTypes(token: string, options?: EndfieldCli
 
 export async function discoverWeaponPools(token: string, options?: EndfieldClientOptions): Promise<Array<{ poolId: string; poolType: string; poolName: string }> | null> {
   try {
-    const data = await fetchDiscovery('weapon/pool', token, options);
+    const data = await fetchRecordData('weapon/pool', token, options);
     if (!Array.isArray(data)) throw new Error('Missing weapon pool list');
     const pools = new Map<string, { poolId: string; poolType: string; poolName: string }>();
     for (const value of data as unknown[]) {
@@ -780,7 +780,44 @@ export async function fetchAllWeaponPools(
 
 // ============== 全量同步（角色 + 武器） ==============
 
+export type RerunCount = { poolId: string; poolName: string; totalPullCount: number };
+
+function parseRerunCounts(data: unknown): RerunCount[] | null {
+  if (!Array.isArray(data)) return null;
+  const counts = new Map<string, RerunCount>();
+  for (const item of data as unknown[]) {
+    if (!item || typeof item !== 'object') return null;
+    const { poolId, poolName, totalPullCount } = item as Partial<Record<keyof RerunCount, unknown>>;
+    if (typeof poolId !== 'string' || !poolId.trim() || typeof poolName !== 'string' || !poolName.trim()) return null;
+    const count = typeof totalPullCount === 'string' && /^\d+$/.test(totalPullCount)
+      ? Number(totalPullCount) : totalPullCount;
+    if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) return null;
+    const id = poolId.trim();
+    const previous = counts.get(id);
+    if (!previous || count > previous.totalPullCount) {
+      counts.set(id, { poolId: id, poolName: poolName.trim(), totalPullCount: count });
+    }
+  }
+  return [...counts.values()];
+}
+
+/** null means this category could not be refreshed; an empty successful list is distinct. */
+async function fetchRerunCounts(
+  category: 'char' | 'weapon', token: string, options: EndfieldClientOptions,
+): Promise<RerunCount[] | null> {
+  const timeout = AbortSignal.timeout(8000);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+  try {
+    const data = await fetchRecordData(`${category}/rerun-counts`, token, { ...options, signal });
+    return parseRerunCounts(data);
+  } catch {
+    throwIfAborted(options.signal);
+    return null;
+  }
+}
+
 export type AllGachaRecords = {
+  rerunCounts: Record<GachaCategory, RerunCount[] | null>;
   failedPools: string[];
   poolIds: string[];
   character: Record<EndFieldCharPoolType, EndFieldCharInfo[]>;
@@ -836,6 +873,7 @@ export async function fetchAllGachaRecords(
     },
   };
   const charRecords = await fetchAllCharPools(u8Token, charPoolOptions);
+  const characterCounts = await fetchRerunCounts('char', u8Token, baseOptions);
   let weaponPoolIds: string[] = [];
 
   // 类别切换延迟
@@ -858,7 +896,10 @@ export async function fetchAllGachaRecords(
   };
   const weaponRecords = await fetchAllWeaponPools(u8Token, weaponPoolOptions);
 
+  const weaponCounts = await fetchRerunCounts('weapon', u8Token, baseOptions);
+  throwIfAborted(options?.signal);
   return {
+    rerunCounts: { character: characterCounts, weapon: weaponCounts },
     failedPools,
     poolIds: [...new Set([...weaponPoolIds, ...Object.values(charRecords).flat().map(record => record.poolId)])],
     character: charRecords,

@@ -94,6 +94,10 @@ npm run pools:assets:check
 
 排行榜按物品 ID 匹配 UP，包含有有效 UP 资料的新角色池及武器池。未知卡池不猜测 UP；每轮刷新汇总告警并按缓存重试规则补全。生成器只处理本地兜底快照，在线资料的获取与缓存由运行时代码完成。
 
-### 多 UP 刷新的复现
+### 多 UP 刷新与重构池累计次数的复现
 
 在仓库根运行 `npm run test:pools`。回归用例从本目录读取 `joint_1_2_2.json`，保留第一份四人名单，复制后仅删除 `data.pool.rotate_reward_item_list`，把副本作为下一次官方响应。此前缓存和维护工具都接受了只剩一个 UP 的结果。测试分别检查过期缓存、旧版留下的单人缓存，以及临时目录中的快照文件。明确给出新名单或新版本的对照用例也在同一测试中。这个场景可以离线运行，模拟的是字段缺失。
+
+在仓库根运行 `npm exec -w @efgachahelper/desktop -- vitest run src/features/endfield/endfieldApi.test.ts src/hooks/useEndfield.test.tsx src/lib/db.test.ts src/ui/pages/StatsPage/RerunCountsPanel.test.tsx src/ui/pages/SyncPage.test.tsx`，可验证官方累计接口、当次同步、SQLite 保存和统计页显示。测试中的次数是构造值。
+
+接口可从官方 WebView `/page/gacha_char` 和 `/page/gacha_weapon` 的脚本核对。2026-12-02 查到的国服共享脚本是 `https://web.hycdn.cn/endfield/webview/_gacha/commons.a83b1c.js`。脚本向 `/api/record/char/rerun-counts`、`/api/record/weapon/rerun-counts` 传 `lang`、`token`、`server_id`，按卡池展示 `poolName` 和 `totalPullCount`。可在已登录的官方寻访页查看“累计寻访 / 累计申领”，和同一账号、同一池的桌面统计对照；武器按照原始抽数显示。接口不可用时，桌面保留上一次成功读取的次数和时间。

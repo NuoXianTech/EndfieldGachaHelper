@@ -103,3 +103,13 @@ it('shows readable weapon pool names during sync and in the failed pool list', (
   view.rerender(<MemoryRouter><SyncPage /></MemoryRouter>);
   expect(screen.getByText('幽寒申领、重构测试池')).toBeTruthy();
 });
+
+it('distinguishes unavailable rerun counts from saved gacha records', () => {
+  fixture.progress = { status: 'done', recordsFetched: 5, failedPools: [], missingRerunCounts: ['weapon'] };
+  openPage();
+  expect(screen.getByText('成功获取 5 条新记录')).toBeTruthy();
+  expect(screen.getByText('武器的重构累计次数未更新，可稍后重试。')).toBeTruthy();
+  expect(screen.queryByText('部分卡池同步未完成，请重试')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '重试' }));
+  expect(fixture.sync).toHaveBeenCalledWith('test-account');
+});

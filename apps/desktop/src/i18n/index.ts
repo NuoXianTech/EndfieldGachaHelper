@@ -298,6 +298,7 @@ const resources = {
         fetched: '已获取',
         success: '同步完成',
         incomplete: '部分卡池同步未完成，请重试',
+        rerunCountsUnavailable: '{{categories}}的重构累计次数未更新，可稍后重试。',
         successDetail: '成功获取 {{count}} 条新记录',
         error: '同步失败',
         startSync: '开始同步',
@@ -407,7 +408,10 @@ const resources = {
         rarityDistDescWeapon: '各稀有度武器获取占比',
         units: '个',
         ui: {
-          otherPoolPityHint: '当前仅展示本地记录统计，尚未接入此类卡池的累计保底计数。',
+          otherPoolPityHint: '此处展示本地记录。重构池的官方累计次数可在上方查看。',
+          rerunCountsTitle: '重构池官方累计',
+          rerunCountsUpdated: '上次更新 {{date}}',
+          rerunPulls: '{{count}} 抽',
           missingPoolMetadata: '卡池资料暂不可用，UP / 歪数统计未包含此池。联网后同步可重试。',
           poolTabs: {
             other: '其他寻访',
@@ -956,6 +960,7 @@ const resources = {
         fetched: 'Fetched',
         success: 'Sync Complete',
         incomplete: 'Some banners failed to sync. Please retry.',
+        rerunCountsUnavailable: 'Rerun totals for {{categories}} could not be updated. Please retry later.',
         successDetail: 'Successfully fetched {{count}} new records',
         error: 'Sync Failed',
         startSync: 'Start Sync',
@@ -1065,7 +1070,10 @@ const resources = {
         units: 'items',
         ui: {
           otherPoolPityHint:
-            'Showing local records only. Cumulative pity counts for this banner type are not available yet.',
+            'This section shows local records. Official rerun totals appear above when available.',
+          rerunCountsTitle: 'Official rerun totals',
+          rerunCountsUpdated: 'Last updated {{date}}',
+          rerunPulls: '{{count}} pulls',
           missingPoolMetadata:
             'Banner details are unavailable. This banner is excluded from UP/off-banner counts. Sync online to retry.',
           poolTabs: {
@@ -1619,6 +1627,7 @@ const resources = {
         fetched: '取得済み',
         success: '同期完了',
         incomplete: '一部のスカウトを同期できませんでした。再試行してください。',
+        rerunCountsUnavailable: '{{categories}}の復刻累計を更新できませんでした。後でもう一度お試しください。',
         successDetail: '新規 {{count}} 件を取得しました',
         error: '同期失敗',
         startSync: '同期開始',
@@ -1728,7 +1737,10 @@ const resources = {
         units: '件',
         ui: {
           otherPoolPityHint:
-            'ローカル記録のみ表示しています。このスカウトの累計保証回数には未対応です。',
+            'ここにはローカル履歴を表示します。取得済みの復刻累計は上に表示されます。',
+          rerunCountsTitle: '復刻スカウトの公式累計',
+          rerunCountsUpdated: '最終更新 {{date}}',
+          rerunPulls: '{{count}} 回',
           missingPoolMetadata:
             'スカウト情報を取得できません。UP・すり抜けの集計対象外です。オンラインで再同期してください。',
           poolTabs: {

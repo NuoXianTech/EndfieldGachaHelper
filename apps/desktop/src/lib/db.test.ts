@@ -6,6 +6,7 @@ import { dbSaveGachaRecords, dbSaveWeaponRecords, dbGetAccounts, dbRemoveAccount
 import type { CloudGachaRecord } from '@efgachahelper/shared';
 import { cloudToDBGachaRecord, cloudToDBWeaponRecord } from '../hooks/sync/converters';
 import { fetchAllCharPoolRecords, fetchAllWeaponPoolRecords, type FetchLike } from '../features/endfield/endfieldApi';
+import { readRerunCounts, saveRerunCounts } from './rerunCounts';
 import { addGachaRecords } from './storage/gachaRecords';
 import { addWeaponRecords } from './storage/weaponRecords';
 
@@ -229,3 +230,20 @@ it.each(['character', 'weapon'] as const)(
     ).toThrow();
   },
 );
+
+it('keeps last official counts across reopen, overlapping syncs, empty responses and account switches', async () => {
+  const row = { poolId: 'rerun_fixture', poolName: 'Fixture', totalPullCount: 30 };
+  await saveRerunCounts('A', 'weapon', [row], 200);
+  await saveRerunCounts('A', 'weapon', [{ ...row, totalPullCount: 10 }], 100);
+  await saveRerunCounts('A', 'weapon', [], 300);
+  await saveRerunCounts('A', 'character', [{ ...row, totalPullCount: 0 }], 200);
+  await saveRerunCounts('B', 'weapon', [{ ...row, totalPullCount: 70 }], 200);
+  const db = await getDB();
+  vi.spyOn(db, 'close').mockResolvedValueOnce(true);
+  await closeDB();
+  expect(await readRerunCounts('A')).toEqual([
+    { ...row, category: 'character', fetchedAt: 200, totalPullCount: 0 },
+    { ...row, category: 'weapon', fetchedAt: 200 },
+  ]);
+  expect((await readRerunCounts('B')).map(entry => entry.totalPullCount)).toEqual([70]);
+});

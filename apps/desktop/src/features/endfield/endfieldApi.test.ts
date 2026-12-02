@@ -146,3 +146,34 @@ describe('official pool discovery', () => {
     expect(result.weapon.E_WeaponGachaPoolType_All).toHaveLength(1);
   });
 });
+
+// Response fields mirror the official WebView and the reference RerunCountEntry type.
+// The counts below are synthetic and deliberately differ from the empty local pull history.
+it('fetches both official rerun totals even with no local pulls, and isolates a failed category', async () => {
+  const requests: URL[] = [];
+  let failWeapon = false;
+  const fetcher: FetchLike = input => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+    requests.push(url);
+    const path = url.pathname;
+    if (path.endsWith('/char/meta')) return Promise.resolve(Response.json({ code: 0, data: { tabs: [{ poolType: 'E_CharacterGachaPoolType_Rerun' }] } }));
+    if (path.endsWith('/weapon/pool')) return Promise.resolve(Response.json({ code: 0, data: [] }));
+    if (path.endsWith('/rerun-counts')) {
+      const weapon = path.includes('/weapon/');
+      if (weapon && failWeapon) return Promise.resolve(Response.json({ code: 1, data: [] }));
+      return Promise.resolve(Response.json({ code: 0, data: [{ poolId: weapon ? 'rerun_wpn_a' : 'rerun_chr_a', poolName: 'A', totalPullCount: weapon ? 30 : 0 }] }));
+    }
+    return Promise.resolve(Response.json({ code: 0, data: { list: [], hasMore: false } }));
+  };
+  const options = { fetcher, provider: 'gryphline' as const, serverId: '3', lang: 'zh-cn', categorySwitchDelayMs: 0 };
+  const result = await fetchAllGachaRecords('fixture', options);
+  const totals = requests.filter(url => url.pathname.endsWith('/rerun-counts'));
+  expect(totals.map(url => url.pathname).sort()).toEqual(['/api/record/char/rerun-counts', '/api/record/weapon/rerun-counts']);
+  expect(totals.every(url => url.host === 'ef-webview.gryphline.com' && url.searchParams.get('server_id') === '3' && url.searchParams.get('lang') === 'zh-cn' && url.searchParams.get('token') === 'fixture')).toBe(true);
+  expect(result.rerunCounts.character?.[0]?.totalPullCount).toBe(0);
+  expect(result.rerunCounts.weapon?.[0]?.totalPullCount).toBe(30);
+  failWeapon = true;
+  const partial = await fetchAllGachaRecords('fixture', options);
+  expect(partial.rerunCounts).toEqual({ character: result.rerunCounts.character, weapon: null });
+  expect(partial.failedPools).toEqual([]);
+});

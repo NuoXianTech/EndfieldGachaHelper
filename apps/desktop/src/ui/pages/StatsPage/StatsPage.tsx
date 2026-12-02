@@ -58,6 +58,7 @@ import {
   RarityDistribution,
   RecentRecords,
 } from './DashboardPanels';
+import { RerunCountsPanel } from './RerunCountsPanel';
 import { buildSixStarTimeline } from './timeline';
 import { Select } from '../../components/Select';
 
@@ -421,7 +422,8 @@ export function StatsPage() {
   }
 
   if (!activeAccount) return <ArchiveEmpty hasAccount={false} />;
-  if (allRecords.length === 0) return <ArchiveEmpty hasAccount />;
+  const officialCountsPanel = activeUid && <RerunCountsPanel uid={activeUid} category={categoryFilter} />;
+  if (allRecords.length === 0) return <div className="grid gap-5">{officialCountsPanel}<ArchiveEmpty hasAccount /></div>;
 
   // 计算概率
   const rate6 = stats.total > 0 ? (((stats.byRarity[6] || 0) / stats.total) * 100).toFixed(2) : '0';
@@ -586,7 +588,7 @@ export function StatsPage() {
           accentClassName="text-fg-0"
         />
       </div>
-      {/* Existing pool calculations and detailed milestones remain intact. */}
+      {officialCountsPanel}
       <Card id="pool-archive" className="scroll-mt-6">
         <CardHeader>
           <div className="flex items-start justify-between gap-3">
