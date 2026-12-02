@@ -118,6 +118,17 @@ export function parsePoolContent(value: unknown): PoolConfig | null {
   return { pool };
 }
 
+/** A missing rotation list is not evidence that a known multi-UP pool became single-UP. */
+export function canRefreshPool(previous: PoolConfig | null | undefined, incoming: PoolConfig): boolean {
+  if (!previous) return true;
+  const before = previous.pool;
+  const after = incoming.pool;
+  if (before.up6_ids.length && !after.up6_ids.length) return false;
+  if (before.up6_ids.length < 2 || after.up6_ids.length >= 2) return true;
+  if (after.rotate_reward_item_list?.length && (after.pool_type === 'extra' || after.pool_type === 'joint')) return true;
+  return !!before.version_num && !!after.version_num && BigInt(after.version_num) > BigInt(before.version_num);
+}
+
 export function isFeaturedItem(config: PoolConfig | null, item: { id?: string | undefined; name: string }): boolean {
   if (!config) return false;
   if (item.id) return config.pool.up6_ids.includes(item.id);

@@ -1,4 +1,4 @@
-import { parsePoolContent, poolCacheKey, type PoolConfig, type PoolContext } from './content';
+import { canRefreshPool, parsePoolContent, poolCacheKey, type PoolConfig, type PoolContext } from './content';
 
 export type CachedPool = { schemaVersion: 1; fetchedAt: number; config: PoolConfig };
 export type PoolResolverOptions = {
@@ -67,19 +67,26 @@ export function createPoolResolver(options: PoolResolverOptions) {
       } catch (error) { options.onError?.(poolId, error); }
       if (!memory.has(key)) memory.set(key, cached);
     }
-    const cached = memory.get(key);
-    if (cached && now() - cached.fetchedAt < 24 * 60 * 60 * 1000 && cached.fetchedAt <= now()) return cached.config;
+    let cached = memory.get(key);
+    const roster = cached?.config.pool;
+    const checkOldCache = roster && ['extra', 'joint'].includes(roster.pool_type ?? '') &&
+      roster.up6_ids.length === 1 && !roster.rotate_reward_item_list?.length;
     let fallback = cached?.config ?? null;
-    if (!fallback) {
+    if (!cached || checkOldCache) {
       try {
         if (!bundled.has(key)) bundled.set(key, options.fallback(poolId, context));
-        fallback = await bundled.get(key) ?? null;
+        const snapshot = await bundled.get(key);
+        if (!cached || !canRefreshPool(snapshot, cached.config)) {
+          cached = null;
+          fallback = snapshot ?? null;
+        }
       }
       catch (error) {
         bundled.delete(key);
         options.onError?.(poolId, error);
       }
     }
+    if (cached && now() - cached.fetchedAt < 24 * 60 * 60 * 1000 && cached.fetchedAt <= now()) return cached.config;
     if ((retryAfter.get(key) ?? 0) > now()) return fallback;
     signal?.throwIfAborted();
     try {
@@ -88,7 +95,7 @@ export function createPoolResolver(options: PoolResolverOptions) {
       const serverId = context.provider === 'hypergryph' && /^(weponbox|weaponbox|rerun_wpn)_/.test(poolId) ? '1' : context.serverId;
       const query = new URLSearchParams({ lang: context.lang ?? 'zh-cn', server_id: serverId, pool_id: poolId });
       const config = await request(`https://ef-webview.${context.provider}.com/api/content?${query}`, signal);
-      if (!config || (fallback?.pool.up6_ids.length && !config.pool.up6_ids.length)) throw new Error('Pool content unavailable or incomplete');
+      if (!config || !canRefreshPool(fallback, config)) throw new Error('Pool content unavailable or incomplete');
       const value: CachedPool = { schemaVersion: 1, fetchedAt: now(), config };
       memory.set(key, value);
       retryAfter.delete(key);

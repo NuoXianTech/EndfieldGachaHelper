@@ -87,6 +87,7 @@ export async function updatePoolData({ root = repositoryRoot, poolIds = [], fetc
       const json = await response.json();
       if (json?.code === 40402) { result.unavailable.push(id); continue; }
       const config = parseSnapshot(id, json);
+      if (!poolData.canRefreshPool(existing.get(id), config)) throw new Error(`Pool ${id}: incomplete featured roster`);
       const pool = { ...config.pool };
       delete pool.up6_ids; // Derived at runtime; not part of the official snapshot format.
       contents = JSON.stringify({ code: 0, data: { pool, timezone: json.data.timezone }, msg: '' }, null, 2) + '\n';

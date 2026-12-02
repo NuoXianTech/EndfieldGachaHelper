@@ -167,3 +167,49 @@ test('a transient bundled-file failure is retried instead of poisoning the fallb
   assert.equal(await state.resolver.resolve('special_old', context), fallback);
   assert.equal(fallbackCalls, 2);
 });
+
+test('joint_1_2_2: refreshing without the reward list preserves all four featured IDs', async () => {
+  const snapshot = require('../../../apps/desktop/public/data/pools/joint_1_2_2.json');
+  const complete = parsePoolContent(snapshot);
+  assert.equal(complete.pool.up6_ids.length, 4);
+  const incoming = structuredClone(snapshot);
+  const state = setup({ fetcher: async () => Response.json(incoming) });
+  await state.resolver.resolve('joint_1_2_2', context);
+  const persisted = [...state.stored.values()][0];
+  state.advance(86_400_001);
+  delete incoming.data.pool.rotate_reward_item_list;
+  const restarted = createPoolResolver(state.options);
+  const refreshed = await restarted.resolve('joint_1_2_2', context);
+  assert.deepEqual(refreshed.pool.up6_ids, complete.pool.up6_ids);
+  assert.deepEqual([...state.stored.values()][0], persisted);
+  // An explicit one-item roster is an authoritative change, even for the same version.
+  incoming.data.pool.rotate_reward_item_list = [snapshot.data.pool.rotate_reward_item_list[0]];
+  state.advance(300_001);
+  assert.equal((await restarted.resolve('joint_1_2_2', context)).pool.up6_ids.length, 1);
+});
+
+test('an older installation with four UPs already cached as one recovers from its bundled snapshot', async () => {
+  const snapshot = require('../../../apps/desktop/public/data/pools/joint_1_2_2.json');
+  const partial = structuredClone(snapshot);
+  delete partial.data.pool.rotate_reward_item_list;
+  const complete = parsePoolContent(snapshot);
+  const state = setup({
+    read: async () => ({ schemaVersion: 1, fetchedAt: 1_000_000_000, config: parsePoolContent(partial) }),
+    fallback: async () => complete, fetcher: async () => Response.json(partial),
+  });
+  assert.deepEqual((await state.resolver.resolve('joint_1_2_2', context)).pool.up6_ids, complete.pool.up6_ids);
+  assert.equal(state.stored.size, 0);
+});
+
+test('a version change must be explicit and newer to replace a known roster without a list', () => {
+  const { canRefreshPool } = require('../dist');
+  const snapshot = structuredClone(require('../../../apps/desktop/public/data/pools/joint_1_2_2.json'));
+  snapshot.data.pool.version_num = '9';
+  const known = parsePoolContent(snapshot);
+  delete snapshot.data.pool.rotate_reward_item_list;
+  for (const version of [undefined, '8', '9', '10']) {
+    if (version === undefined) delete snapshot.data.pool.version_num;
+    else snapshot.data.pool.version_num = version;
+    assert.equal(canRefreshPool(known, parsePoolContent(snapshot)), version === '10');
+  }
+});

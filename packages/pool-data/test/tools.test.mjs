@@ -134,3 +134,16 @@ test('official refresh preserves unavailable and malformed snapshots and imports
   assert.equal(await readFile(path.join(root, poolDirectory, 'weapon_new.json'), 'utf8'), before);
   await assert.rejects(updatePoolData({ root, poolIds: ['../unsafe'], fetcher }), /Invalid pool ID/);
 });
+
+test('maintenance refresh preserves the committed joint snapshot when only the multi-UP field is missing', async context => {
+  const root = await workspace(context);
+  const id = 'joint_1_2_2';
+  const raw = await readFile(path.join(repositoryRoot, poolDirectory, `${id}.json`), 'utf8');
+  const file = path.join(root, poolDirectory, `${id}.json`);
+  await writeFile(file, raw);
+  const partial = JSON.parse(raw);
+  delete partial.data.pool.rotate_reward_item_list;
+  const result = await updatePoolData({ root, fetcher: async () => Response.json(partial) });
+  assert.equal(result.failed[0]?.id, id);
+  assert.equal(await readFile(file, 'utf8'), raw);
+});
