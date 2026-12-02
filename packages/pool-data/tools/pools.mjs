@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import poolData from '../dist/index.js';
 
 export const repositoryRoot = fileURLToPath(new URL('../../../', import.meta.url));
-export const poolDirectory = 'apps/desktop/public/data/pools';
+export const poolDirectory = 'apps/desktop/public/game/pools';
 
 function validatePoolId(id) {
   if (typeof id !== 'string' || id.length > 160 || !/^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(id)) {

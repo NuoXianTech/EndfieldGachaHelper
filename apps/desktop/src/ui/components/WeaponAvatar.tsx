@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 
 export type WeaponAvatarProps = {
-  /** 武器ID（对应 public/wpnimg/<id>.png） */
+  /** 武器ID（对应 public/game/portraits/weapons/<id>.png） */
   weaponId?: string | undefined;
   /** 稀有度（用于边框/高亮样式） */
   rarity?: number | undefined;
@@ -78,7 +78,7 @@ export function WeaponAvatar({
     );
   }
 
-  const imagePath = `/wpnimg/${weaponId}.png`;
+  const imagePath = `/game/portraits/weapons/${weaponId}.png`;
 
   const borderClass = (() => {
     if (isUp) return 'border-orange-500 ';

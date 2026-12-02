@@ -481,13 +481,13 @@ export function StatsPage() {
           <span>{t('stats.ui.cumulativeConsume')}</span>
           {categoryFilter !== 'weapon' ? (
             <span>
-              <img src="/efimg/gameEntryId=926.png" alt={t('stats.ui.originium')} />
+              <img src="/game/currencies/gameEntryId=926.png" alt={t('stats.ui.originium')} />
               {characterCrystalConsumedAll.toLocaleString(i18n.language)}
             </span>
           ) : null}
           {categoryFilter !== 'character' ? (
             <span>
-              <img src="/efimg/gameEntryId=930.png" alt={t('stats.ui.armoryQuota')} />
+              <img src="/game/currencies/gameEntryId=930.png" alt={t('stats.ui.armoryQuota')} />
               {weaponQuotaConsumedAll.toLocaleString(i18n.language)}
             </span>
           ) : null}

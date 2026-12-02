@@ -8,7 +8,7 @@ dist-ssr
 .cache
 *.tsbuildinfo
 
-# generated from apps/desktop/public/data/pools/*.json
+# generated from apps/desktop/public/game/pools/*.json
 /apps/desktop/src/generated/pool-avatars.ts
 
 # env files

@@ -14,7 +14,7 @@ it('every supported post-1.0 banner avatar points to a local PNG', async () => {
     const ids = getPoolAvatarIds(poolId, category, null);
     expect(ids.length, poolId).toBeGreaterThan(0);
     for (const id of ids) {
-      const contents = await readFile(new URL(`../../public/${category === 'character' ? 'charimg' : 'wpnimg'}/${id}.png`, import.meta.url));
+      const contents = await readFile(new URL(`../../public/${category === 'character' ? 'game/portraits/characters' : 'game/portraits/weapons'}/${id}.png`, import.meta.url));
       expect(contents.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
     }
   }

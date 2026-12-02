@@ -794,7 +794,7 @@ export function PoolGroupCard({
             {group.armoryQuota > 0 && (
               <span className="flex items-center gap-1 text-sm drop-shadow-sm">
                 <img
-                  src="/efimg/gameEntryId=930.png"
+                  src="/game/currencies/gameEntryId=930.png"
                   alt={t('stats.ui.armoryQuota')}
                   className="w-4 h-4"
                   onError={(e) => {
@@ -1086,7 +1086,7 @@ export function FixedPoolCard({
         {isStandardPool && armoryQuota > 0 && (
           <span className="flex items-center gap-1 text-sm">
             <img
-              src="/efimg/gameEntryId=930.png"
+              src="/game/currencies/gameEntryId=930.png"
               alt={t('stats.ui.armoryQuota')}
               className="w-4 h-4"
               onError={(e) => {

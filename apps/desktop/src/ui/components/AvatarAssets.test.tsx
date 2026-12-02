@@ -30,10 +30,10 @@ it.each([
 ])('renders the local banner portrait for %s when full metadata is missing', (poolId, itemId) => {
   const view = render(<PoolGroupCard group={characterGroup(poolId)} showFiveStars={false} defaultExpanded={false} />);
   const header = view.container.querySelector('button')!;
-  expect(header.querySelector('img')?.getAttribute('src')).toBe(`/charimg/${itemId}.png`);
+  expect(header.querySelector('img')?.getAttribute('src')).toBe(`/game/portraits/characters/${itemId}.png`);
   expect(header.getAttribute('aria-expanded')).toBe('false');
   fireEvent.click(header);
-  expect(header.querySelector('img')?.getAttribute('src')).toBe(`/charimg/${itemId}.png`);
+  expect(header.querySelector('img')?.getAttribute('src')).toBe(`/game/portraits/characters/${itemId}.png`);
 });
 
 it('renders all multi-UP header portraits and lets live IDs override the display fallback', () => {
@@ -44,7 +44,7 @@ it('renders all multi-UP header portraits and lets live IDs override the display
   view.rerender(<PoolGroupCard group={characterGroup('joint_1_2_2', poolConfig)} showFiveStars={false} />);
   const images = view.container.querySelector('button')!.querySelectorAll('img');
   expect(images).toHaveLength(1);
-  expect(images[0]?.getAttribute('src')).toBe('/charimg/chr_0037_minghe.png');
+  expect(images[0]?.getAttribute('src')).toBe('/game/portraits/characters/chr_0037_minghe.png');
 });
 
 it('renders an archived weapon banner portrait without full metadata', () => {
@@ -52,7 +52,7 @@ it('renders an archived weapon banner portrait without full metadata', () => {
     poolId: 'weponbox_1_4_1', poolName: 'Archived weapon banner', poolConfig: null, itemCount: 0, sessions: [],
     status: calculateWeaponPoolStatus([], null),
   }} showFiveStars={false} />);
-  expect(view.container.querySelector('button img')?.getAttribute('src')).toBe('/wpnimg/wpn_funnel_0016.png');
+  expect(view.container.querySelector('button img')?.getAttribute('src')).toBe('/game/portraits/weapons/wpn_funnel_0016.png');
 });
 
 it('keeps unknown banner headers unknown instead of borrowing a pulled character', () => {
@@ -65,14 +65,14 @@ it('retries the character image when changing to another item after a load failu
   fireEvent.error(view.container.querySelector('img')!);
   expect(view.container.querySelector('img')).toBeNull();
   view.rerender(<CharacterAvatar charId="chr_0016_laevat" />);
-  expect(view.container.querySelector('img')?.getAttribute('src')).toBe('/charimg/chr_0016_laevat.png');
+  expect(view.container.querySelector('img')?.getAttribute('src')).toBe('/game/portraits/characters/chr_0016_laevat.png');
 });
 
 it('retries the weapon image when changing to another item after a load failure', () => {
   const view = render(<WeaponAvatar weaponId="wpn_missing" />);
   fireEvent.error(view.container.querySelector('img')!);
   view.rerender(<WeaponAvatar weaponId="wpn_sword_0025" />);
-  expect(view.container.querySelector('img')?.getAttribute('src')).toBe('/wpnimg/wpn_sword_0025.png');
+  expect(view.container.querySelector('img')?.getAttribute('src')).toBe('/game/portraits/weapons/wpn_sword_0025.png');
   fireEvent.load(view.container.querySelector('img')!);
   expect(view.container.querySelector('img')?.className).toContain('opacity-100');
 });
@@ -85,5 +85,5 @@ it('shows a local portrait for a free pull even when pool metadata is unavailabl
       rarity: 6, isNew: true, gachaTs: '1', seqId: '1', charId: 'chr_0037_minghe', itemName: 'Operator', isFree: true,
     },
   }} />);
-  expect(view.container.querySelector('img')?.getAttribute('src')).toBe('/charimg/chr_0037_minghe.png');
+  expect(view.container.querySelector('img')?.getAttribute('src')).toBe('/game/portraits/characters/chr_0037_minghe.png');
 });

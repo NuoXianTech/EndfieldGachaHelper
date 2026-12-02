@@ -23,10 +23,10 @@ it('does not invent normal-banner cumulative rewards for rerun weapons', () => {
 });
 
 it('loads bundled pool metadata and recognizes the featured item for every pool', async () => {
-  const directory = new URL('../../public/data/pools/', import.meta.url);
+  const directory = new URL('../../public/game/pools/', import.meta.url);
   const files = (await readdir(directory)).filter(file => file.endsWith('.json'));
   const fetchMock = vi.fn(async (url: string) => {
-    expect(url).toMatch(/^\/data\/pools\/[a-z0-9_]+\.json$/);
+    expect(url).toMatch(/^\/game\/pools\/[a-z0-9_]+\.json$/);
     return new Response(await readFile(new URL(url.split('/').at(-1)!, directory), 'utf8'), { status: 200 });
   });
   vi.stubGlobal('fetch', fetchMock);

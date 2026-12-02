@@ -62,7 +62,7 @@ test('generation keeps raw snapshots intact and updates both consumers after add
   assert.equal(api.getBundledPoolConfig('__proto__'), null);
   assert.equal(api.getBundledPoolConfig('missing'), null);
 
-  const imageFile = path.join(root, 'apps/desktop/public/charimg/chr_featured.png');
+  const imageFile = path.join(root, 'apps/desktop/public/game/portraits/characters/chr_featured.png');
   await mkdir(path.dirname(imageFile), { recursive: true });
   await writeFile(imageFile, 'image fixture');
   await unlink(firstFile);

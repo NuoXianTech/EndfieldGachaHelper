@@ -32,7 +32,7 @@ const catalog = createPoolResolver({
     await db.execute('INSERT OR REPLACE INTO pool_metadata (cache_key, data) VALUES ($1, $2)', [key, JSON.stringify(value)]);
   },
   fallback: async poolId => {
-    const response = await fetch(`/data/pools/${encodeURIComponent(poolId)}.json`);
+    const response = await fetch(`/game/pools/${encodeURIComponent(poolId)}.json`);
     return response.ok ? parsePoolContent(await response.json()) : null;
   },
   onError: (poolId, error) => console.warn(`[poolCatalog] ${poolId}: using cached/bundled metadata when available`, error),

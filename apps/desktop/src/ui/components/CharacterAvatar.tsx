@@ -81,7 +81,7 @@ export function CharacterAvatar({
   }
 
   // 显示角色头像
-  const imagePath = `/charimg/${charId}.png`;
+  const imagePath = `/game/portraits/characters/${charId}.png`;
 
   const borderClass = (() => {
     if (isUp) return 'border-orange-500 ';

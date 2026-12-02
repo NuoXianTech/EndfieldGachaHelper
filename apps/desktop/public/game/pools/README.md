@@ -1,6 +1,6 @@
 # 卡池元数据
 
-`apps/desktop/public/data/pools` 是内置卡池资料的唯一维护位置，每个卡池一个 `<poolId>.json`，直接使用官方响应格式并提交到 Git。运行时通过官方接口获取新卡池，内置资料用于离线或官方不再提供旧池资料时兜底。桌面和 API 共用 `packages/pool-data` 的解析、UP 判断与刷新规则。
+`apps/desktop/public/game/pools` 是内置卡池资料的唯一维护位置，每个卡池一个 `<poolId>.json`，直接使用官方响应格式并提交到 Git。运行时通过官方接口获取新卡池，内置资料用于离线或官方不再提供旧池资料时兜底。桌面和 API 共用 `packages/pool-data` 的解析、UP 判断与刷新规则。
 
 ## 在线获取和缓存
 
@@ -31,7 +31,7 @@ npm run pools:assets:check
 
 1. 复制同类卡池的 JSON，文件名就是官方卡池 ID。保留官方 ID 的原始拼写，例如 `weponbox_1_0_1`，不要改为 `weaponbox_1_0_1`。
 2. 保留 `{ code: 0, data: { pool, timezone }, msg: "" }` 结构，在 `data.pool` 中填写名称、分类、物品列表和展示信息。单 UP 使用 `up6_name`，联合/特殊多 UP 池使用 `rotate_reward_item_list` 中的“角色名的信物”；名称必须唯一对应 `all` 中的六星物品。程序统一解析为物品 ID，无需手工维护 `up6_ids`。
-3. 角色头像放在 `apps/desktop/public/charimg/<itemId>.png`，武器头像放在 `apps/desktop/public/wpnimg/<itemId>.png`，文件名必须与物品 ID 对应。卡池不再显示背景图，无需维护 `public/content` 素材。
+3. 角色头像放在 `apps/desktop/public/game/portraits/characters/<itemId>.png`，武器头像放在 `apps/desktop/public/game/portraits/weapons/<itemId>.png`，文件名必须与物品 ID 对应。卡池不再显示背景图，无需维护 `public/content` 素材。
 4. 在仓库根目录执行：
 
    ```sh
@@ -43,9 +43,9 @@ npm run pools:assets:check
    npm run test -w @efgachahelper/desktop
    ```
 
-提交 `apps/desktop/public/data/pools` 中的 JSON、新增图片和更新后的 `apps/api/src/generated/pool-catalog.ts`。桌面标题头像映射仍由构建生成，被 Git 忽略。共享解析器变更时提升包版本，运行 `npm run api:refresh-pools`，更新后端依赖版本并在后端目录运行 `npm install`，一并提交 vendor 归档和锁文件。
+提交 `apps/desktop/public/game/pools` 中的 JSON、新增图片和更新后的 `apps/api/src/generated/pool-catalog.ts`。桌面标题头像映射仍由构建生成，被 Git 忽略。共享解析器变更时提升包版本，运行 `npm run api:refresh-pools`，更新后端依赖版本并在后端目录运行 `npm install`，一并提交 vendor 归档和锁文件。
 
-`pools:assets:check` 运行共享包的资源测试，检查卡池引用的头像是否缺失，并验证 `charimg`、`wpnimg` 中的全部 PNG；`test:pools` 和共享包完整测试也会执行这些检查。头像库独立于内置卡池快照维护：在线同步可能返回快照尚未收录的角色，不能因当前快照未引用某个角色就删除其头像。界面从本地头像库加载图片，不加载卡池背景图。
+`pools:assets:check` 运行共享包的资源测试，检查卡池引用的头像是否缺失，并验证 `game/portraits/characters`、`game/portraits/weapons` 中的全部 PNG；`test:pools` 和共享包完整测试也会执行这些检查。头像库独立于内置卡池快照维护：在线同步可能返回快照尚未收录的角色，不能因当前快照未引用某个角色就删除其头像。界面从本地头像库加载图片，不加载卡池背景图。
 
 卡池标题优先使用解析后的 `up6_ids`，直接读取本地角色/武器头像；官方完整资料不可用时，使用本目录自动生成的标题头像映射，多 UP 池显示多个头像。无需另外手工维护头像与卡池 ID 对照。
 
@@ -84,7 +84,7 @@ npm run pools:assets:check
 
 生成和更新入口统一位于 `packages/pool-data/tools/pools.mjs`。根目录的 `pools:generate`、`pools:check`、`pools:update`、`pools:assets:check` 和 `test:pools` 命令继续可用，实际工作由共享包执行。
 
-- 桌面直接通过 `/data/pools/<poolId>.json` 按需加载本目录的 JSON；它们是受版本控制的源文件，构建不会覆盖或清理这些文件。
+- 桌面直接通过 `/game/pools/<poolId>.json` 按需加载本目录的 JSON；它们是受版本控制的源文件，构建不会覆盖或清理这些文件。
 - API：`apps/api/src/generated/pool-catalog.ts`，编译进入 `apps/api/dist/generated/pool-catalog.js`。生产运行无需仓库的 `data` 目录或桌面 `public` 目录，只需正常 API 构建产物及其依赖。
 - 标题头像映射：`apps/desktop/src/generated/pool-avatars.ts`，由卡池 UP ID 自动生成，和其他生成产物一样不提交。
 - 桌面 build、Tauri build 和 `npm run dev` 会在启动前生成桌面资料。API 使用已提交的内嵌资料，独立安装、构建和启动均不访问桌面或仓库根目录。

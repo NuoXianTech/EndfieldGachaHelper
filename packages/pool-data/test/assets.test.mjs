@@ -9,14 +9,14 @@ test('bundled pools and the complete local portrait library have valid PNG asset
   const publicDirectory = path.join(repositoryRoot, 'apps/desktop/public');
   const files = new Set();
   for (const { pool } of catalog.values()) {
-    const directory = pool.pool_gacha_type === 'char' ? 'charimg' : 'wpnimg';
+    const directory = pool.pool_gacha_type === 'char' ? 'game/portraits/characters' : 'game/portraits/weapons';
     for (const item of pool.all) {
       assert.match(item.id, /^(?:chr|wpn)_[a-z0-9_]+$/, `Invalid portrait ID: ${item.id}`);
       files.add(path.join(directory, `${item.id}.png`));
     }
   }
   // Online records may refer to items not present in any bundled pool.
-  for (const directory of ['charimg', 'wpnimg']) {
+  for (const directory of ['game/portraits/characters', 'game/portraits/weapons']) {
     for (const file of await readdir(path.join(publicDirectory, directory))) {
       if (file.endsWith('.png')) files.add(path.join(directory, file));
     }
