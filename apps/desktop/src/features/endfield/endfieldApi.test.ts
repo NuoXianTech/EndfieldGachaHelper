@@ -177,3 +177,20 @@ it('fetches both official rerun totals even with no local pulls, and isolates a 
   expect(partial.rerunCounts).toEqual({ character: result.rerunCounts.character, weapon: null });
   expect(partial.failedPools).toEqual([]);
 });
+
+
+it('reports uncertain coverage when weapon discovery fails and the compatibility page is empty', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  let fallbackRequests = 0;
+  const fetcher: FetchLike = input => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+    if (url.pathname.endsWith('/weapon/pool')) return Promise.reject(new Error('offline'));
+    if (url.pathname.endsWith('/record/weapon') && !url.searchParams.has('pool_id')) fallbackRequests++;
+    const data = url.pathname.endsWith('/char/meta') ? { tabs: [{ poolType: 'E_CharacterGachaPoolType_Special' }] }
+      : url.pathname.endsWith('/rerun-counts') ? [] : { list: [], hasMore: false };
+    return Promise.resolve(Response.json({ code: 0, data }));
+  };
+  const result = await fetchAllGachaRecords('fixture', { fetcher, categorySwitchDelayMs: 0 });
+  expect(fallbackRequests).toBe(1);
+  expect(result.unconfirmedCategories).toEqual(['weapon']);
+});

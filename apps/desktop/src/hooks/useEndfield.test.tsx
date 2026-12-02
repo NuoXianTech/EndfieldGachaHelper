@@ -49,7 +49,7 @@ beforeEach(() => {
   mocks.fetchRecords.mockResolvedValue({
     character: { E_CharacterGachaPoolType_Special: records },
     weapon: { E_WeaponGachaPoolType_All: [] },
-    rerunCounts: { character: [], weapon: [] }, poolIds: [], failedPools: [],
+    rerunCounts: { character: [], weapon: [] }, poolIds: [], unconfirmedCategories: [], failedPools: [],
   });
   mocks.saveCharacters.mockResolvedValue(150);
   mocks.saveWeapons.mockResolvedValue(0);
@@ -59,7 +59,7 @@ afterEach(cleanup);
 
 it('shows a string database error after fetching more than 100 records and allows retry', async () => {
   const error = 'error returned from database: (code: 5) database is locked';
-  localStorage.setItem('efgh.gachaHistoryVersion.fixture-account', '1');
+  localStorage.setItem('efgh.gachaHistoryVersion.fixture-account', '2');
   mocks.saveCharacters.mockRejectedValueOnce(error);
   const { result } = renderHook(useGachaSync);
 
@@ -88,7 +88,7 @@ it('repairs old partial history before enabling incremental sync for that accoun
     existingCharSeqIdsByPool: {},
     existingWeaponSeqIdsByPool: { E_WeaponGachaPoolType_All: new Set() },
   }));
-  expect(localStorage.getItem('efgh.gachaHistoryVersion.fixture-account')).toBe('1');
+  expect(localStorage.getItem('efgh.gachaHistoryVersion.fixture-account')).toBe('2');
 
   await act(async () => { await result.current.syncRecords('fixture-account'); });
   expect(mocks.fetchRecords).toHaveBeenLastCalledWith('fixture-u8', expect.objectContaining({
@@ -100,7 +100,7 @@ it('repairs old partial history before enabling incremental sync for that accoun
 it('does not mark history complete while any official pool failed', async () => {
   mocks.fetchRecords.mockResolvedValueOnce({
     character: {}, weapon: { E_WeaponGachaPoolType_All: [] },
-    rerunCounts: { character: [], weapon: [] }, poolIds: [], failedPools: ['E_CharacterGachaPoolType_Special'],
+    rerunCounts: { character: [], weapon: [] }, poolIds: [], unconfirmedCategories: [], failedPools: ['E_CharacterGachaPoolType_Special'],
   });
   const { result } = renderHook(useGachaSync);
   await act(async () => { await result.current.syncRecords('fixture-account'); });
@@ -119,7 +119,7 @@ it('keeps discovered pool names in live progress and the partial failure result'
     options.onProgress?.('weapon', 'weponbox_1_5_1', 1, 1, 0);
     started();
     await pending;
-    return { character: {}, weapon: { E_WeaponGachaPoolType_All: [] }, rerunCounts: { character: [], weapon: [] }, poolIds: [], failedPools: ['weponbox_1_5_1'] };
+    return { character: {}, weapon: { E_WeaponGachaPoolType_All: [] }, rerunCounts: { character: [], weapon: [] }, poolIds: [], unconfirmedCategories: [], failedPools: ['weponbox_1_5_1'] };
   });
   const { result } = renderHook(useGachaSync);
   let sync!: Promise<number>;
@@ -129,18 +129,37 @@ it('keeps discovered pool names in live progress and the partial failure result'
   });
   expect(result.current.progress).toMatchObject({ status: 'fetching_records', poolType: 'weponbox_1_5_1', poolNames });
   await act(async () => { finish(); await sync; });
-  expect(result.current.progress).toMatchObject({ status: 'done', failedPools: ['weponbox_1_5_1'], poolNames });
+  expect(result.current.progress).toMatchObject({ status: 'done', unconfirmedCategories: [], failedPools: ['weponbox_1_5_1'], poolNames });
 });
 
 it('saves available official counts under the selected UID and reports only the unavailable category', async () => {
   const counts = [{ poolId: 'rerun_a', poolName: 'A', totalPullCount: 71 }];
   mocks.fetchRecords.mockResolvedValueOnce({
-    character: {}, weapon: { E_WeaponGachaPoolType_All: [] }, poolIds: [], failedPools: [],
+    character: {}, weapon: { E_WeaponGachaPoolType_All: [] }, poolIds: [], unconfirmedCategories: [], failedPools: [],
     rerunCounts: { character: counts, weapon: null },
   });
   const { result } = renderHook(useGachaSync);
   await act(async () => { await result.current.syncRecords('fixture-account'); });
   expect(mocks.saveRerunCounts).toHaveBeenCalledTimes(1);
   expect(mocks.saveRerunCounts).toHaveBeenCalledWith('fixture-account', 'character', counts, expect.any(Number));
-  expect(result.current.progress).toMatchObject({ status: 'done', recordsFetched: 0, failedPools: [], missingRerunCounts: ['weapon'] });
+  expect(result.current.progress).toMatchObject({ status: 'done', recordsFetched: 0, unconfirmedCategories: [], failedPools: [], missingRerunCounts: ['weapon'] });
+});
+
+
+it('repairs an old completion marker and scans past existing records after unconfirmed discovery', async () => {
+  const key = 'efgh.gachaHistoryVersion.fixture-account';
+  localStorage.setItem(key, '1');
+  mocks.fetchRecords.mockResolvedValueOnce({ character: {}, weapon: { E_WeaponGachaPoolType_All: [] },
+    rerunCounts: { character: [], weapon: [] }, poolIds: [], failedPools: [], unconfirmedCategories: ['weapon'] });
+  const { result } = renderHook(useGachaSync);
+  await act(async () => { await result.current.syncRecords('fixture-account'); });
+  expect(result.current.progress.unconfirmedCategories).toEqual(['weapon']);
+  expect(localStorage.getItem(key)).toBeNull();
+  await act(async () => { await result.current.syncRecords('fixture-account'); });
+  for (const call of mocks.fetchRecords.mock.calls) {
+    const options = call[1] as FetchAllGachaOptions;
+    expect(options.existingCharSeqIdsByPool).toEqual({});
+    expect(options.existingWeaponSeqIdsByPool?.E_WeaponGachaPoolType_All?.size).toBe(0);
+  }
+  expect(localStorage.getItem(key)).toBe('2');
 });

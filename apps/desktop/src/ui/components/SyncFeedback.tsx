@@ -99,7 +99,8 @@ export function SyncFeedback({
   }
 
   if (progress.status === 'done') {
-    const incomplete = !!progress.failedPools?.length;
+    const unconfirmed = progress.unconfirmedCategories ?? [];
+    const incomplete = !!progress.failedPools?.length || unconfirmed.length > 0;
     const missingCounts = progress.missingRerunCounts ?? [];
     return (
       <StatusNotice
@@ -110,11 +111,16 @@ export function SyncFeedback({
         onDismiss={onDismiss}
         actions={incomplete || missingCounts.length ? retry : null}
       >
-        {incomplete ? (
+        {progress.failedPools?.length ? (
           <p className="border-l-2 border-brand-ink pl-3 text-sm leading-relaxed text-fg-1 [overflow-wrap:anywhere]">
             {progress.failedPools?.map(poolLabel).join('、')}
           </p>
         ) : null}
+        {unconfirmed.length > 0 && (
+          <p className="text-sm text-fg-1">{t('sync.unconfirmedDiscovery', {
+            categories: unconfirmed.map(category => t(`sync.categories.${category}`)).join(' / '),
+          })}</p>
+        )}
         {missingCounts.length > 0 && (
           <p className="text-sm text-fg-1">{t('sync.rerunCountsUnavailable', {
             categories: missingCounts.map(category => t(`sync.categories.${category}`)).join(' / '),

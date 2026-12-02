@@ -113,3 +113,13 @@ it('distinguishes unavailable rerun counts from saved gacha records', () => {
   fireEvent.click(screen.getByRole('button', { name: '重试' }));
   expect(fixture.sync).toHaveBeenCalledWith('test-account');
 });
+
+
+it('shows partial coverage with retry when discovery falls back successfully', () => {
+  fixture.progress = { status: 'done', recordsFetched: 0, failedPools: [], unconfirmedCategories: ['weapon'] };
+  openPage();
+  expect(screen.getByText('部分卡池同步未完成，请重试')).toBeTruthy();
+  expect(screen.getByText(/无法确认武器的完整卡池列表/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '重试' }));
+  expect(fixture.sync).toHaveBeenCalledWith('test-account');
+});

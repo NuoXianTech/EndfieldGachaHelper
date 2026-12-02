@@ -76,6 +76,7 @@ export type SyncProgress = {
   error?: string;
   failedPools?: string[];
   missingRerunCounts?: GachaCategory[];
+  unconfirmedCategories?: GachaCategory[];
 };
 
 const defaultOptions = { fetcher: tauriFetcher };
@@ -306,7 +307,8 @@ export function useGachaSync() {
       // 2. 构建已存在记录的 seqId 集合（用于增量同步）
       // 旧版可能在道具奖励处写入中断，已有的最新记录不代表历史完整。
       // 首次修复同步完整拉取一次；仅在全部卡池保存成功后启用增量停止。
-      const historyComplete = localStorage.getItem(historyVersionKey) === '1';
+      // v1 did not distinguish successful fallback reads from confirmed discovery.
+      const historyComplete = localStorage.getItem(historyVersionKey) === '2';
       const existingCharSeqIdsByPool = historyComplete ? await buildExistingCharSeqIdsByPool(uid) : {};
       const existingWeaponSeqIds = historyComplete ? await buildExistingWeaponSeqIds(uid) : new Set<string>();
 
@@ -406,11 +408,14 @@ export function useGachaSync() {
         await loadPoolConfig(poolId, getPoolContext(account), controller.signal);
       notifyStorageChange({ reason: 'poolMetadataUpdated', keys: ['rerunCounts'] });
 
-      if (allRecords.failedPools.length === 0) localStorage.setItem(historyVersionKey, '1');
+      if (!allRecords.failedPools.length && !allRecords.unconfirmedCategories.length) {
+        localStorage.setItem(historyVersionKey, '2');
+      }
       const totalAdded = charAdded + weaponAdded;
       setProgress({
         status: 'done',
         failedPools: allRecords.failedPools,
+        unconfirmedCategories: allRecords.unconfirmedCategories,
         missingRerunCounts,
         poolNames,
         charRecordsFetched: charAdded,

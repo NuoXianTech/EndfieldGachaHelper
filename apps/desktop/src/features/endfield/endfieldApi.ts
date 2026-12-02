@@ -434,6 +434,7 @@ export async function smartDelay(minMs: number = 800, maxMs: number = 1500): Pro
 }
 
 export type FetchAllPoolRecordsOptions = EndfieldClientOptions & {
+  onUnconfirmedDiscovery?: () => void;
   onPoolFailure?: (poolId: string, error: unknown) => void;
   onPoolNames?: (names: Record<string, string>) => void;
   weaponPoolId?: string;
@@ -613,7 +614,7 @@ async function fetchRecordData(path: 'char/meta' | 'weapon/pool' | 'char/rerun-c
   return json.data;
 }
 
-export async function discoverCharPoolTypes(token: string, options?: EndfieldClientOptions): Promise<EndFieldCharPoolType[]> {
+export async function discoverCharPoolTypes(token: string, options?: EndfieldClientOptions, onUnconfirmed?: () => void): Promise<EndFieldCharPoolType[]> {
   try {
     const data = await fetchRecordData('char/meta', token, options) as { tabs?: unknown };
     if (!Array.isArray(data.tabs)) throw new Error('Missing character pool tabs');
@@ -622,9 +623,11 @@ export async function discoverCharPoolTypes(token: string, options?: EndfieldCli
       return typeof value === 'string' && /^E_CharacterGachaPoolType_[A-Za-z]+$/.test(value) ? [value] : [];
     });
     if (!types.length) throw new Error('Empty character pool tabs');
+    if (types.length !== data.tabs.length) onUnconfirmed?.();
     return [...new Set(types)] as EndFieldCharPoolType[];
   } catch (error) {
     throwIfAborted(options?.signal);
+    onUnconfirmed?.();
     console.warn('[endfield] 卡池类型获取失败，使用内置类型', error);
     return [...END_FIELD_CHAR_POOL_TYPES];
   }
@@ -675,7 +678,7 @@ export async function fetchAllCharPools(
   const onPoolProgress = options?.onPoolProgress;
 
   const result = {} as Record<EndFieldCharPoolType, EndFieldCharInfo[]>;
-  const poolTypes = await discoverCharPoolTypes(u8Token, options);
+  const poolTypes = await discoverCharPoolTypes(u8Token, options, options?.onUnconfirmedDiscovery);
   
   for (let i = 0; i < poolTypes.length; i++) {
     throwIfAborted(options?.signal);
@@ -749,6 +752,7 @@ export async function fetchAllWeaponPools(
   }
   
   const pools = await discoverWeaponPools(u8Token, options);
+  if (pools === null) options?.onUnconfirmedDiscovery?.();
   options?.onDiscovered?.(pools?.map(pool => pool.poolId) ?? []);
   options?.onPoolNames?.(Object.fromEntries((pools ?? []).filter(pool => pool.poolName).map(pool => [pool.poolId, pool.poolName])));
   const rerun = pools?.filter(pool => pool.poolType === 'rerun' || pool.poolId.startsWith('rerun_')).map(pool => pool.poolId) ?? [];
@@ -817,6 +821,7 @@ async function fetchRerunCounts(
 }
 
 export type AllGachaRecords = {
+  unconfirmedCategories: GachaCategory[];
   rerunCounts: Record<GachaCategory, RerunCount[] | null>;
   failedPools: string[];
   poolIds: string[];
@@ -824,7 +829,7 @@ export type AllGachaRecords = {
   weapon: Record<EndFieldWeaponPoolType, EndFieldWeaponInfo[]>;
 };
 
-export type FetchAllGachaOptions = Omit<FetchAllPoolRecordsOptions, 'onProgress' | 'existingSeqIds'> & {
+export type FetchAllGachaOptions = Omit<FetchAllPoolRecordsOptions, 'onProgress' | 'existingSeqIds' | 'onUnconfirmedDiscovery'> & {
   poolSwitchMinDelayMs?: number;
   poolSwitchMaxDelayMs?: number;
   /** 类别切换之间的延迟 (ms)，默认 2000 */
@@ -844,6 +849,7 @@ export async function fetchAllGachaRecords(
 ): Promise<AllGachaRecords> {
   const categorySwitchDelayMs = options?.categorySwitchDelayMs ?? 2000;
   const failedPools: string[] = [];
+  const unconfirmedCategories: GachaCategory[] = [];
   const onPoolFailure = (poolId: string, error: unknown) => {
     failedPools.push(poolId);
     options?.onPoolFailure?.(poolId, error);
@@ -861,6 +867,7 @@ export async function fetchAllGachaRecords(
   
   // 1. 拉取角色池
   const charPoolOptions: FetchAllCharPoolsOptions = {
+    onUnconfirmedDiscovery: () => unconfirmedCategories.push('character'),
     ...baseOptions,
     onPoolFailure,
     ...(options?.minDelayMs !== undefined && { minDelayMs: options.minDelayMs }),
@@ -881,6 +888,7 @@ export async function fetchAllGachaRecords(
 
   // 2. 拉取武器池
   const weaponPoolOptions: FetchAllWeaponPoolsOptions = {
+    onUnconfirmedDiscovery: () => unconfirmedCategories.push('weapon'),
     ...baseOptions,
     onPoolFailure,
     ...(options?.onPoolNames !== undefined && { onPoolNames: options.onPoolNames }),
@@ -899,6 +907,7 @@ export async function fetchAllGachaRecords(
   const weaponCounts = await fetchRerunCounts('weapon', u8Token, baseOptions);
   throwIfAborted(options?.signal);
   return {
+    unconfirmedCategories,
     rerunCounts: { character: characterCounts, weapon: weaponCounts },
     failedPools,
     poolIds: [...new Set([...weaponPoolIds, ...Object.values(charRecords).flat().map(record => record.poolId)])],
