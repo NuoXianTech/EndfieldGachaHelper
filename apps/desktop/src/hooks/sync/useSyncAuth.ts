@@ -4,15 +4,10 @@
  */
 
 import { useCallback, useState } from 'react';
-import type { CloudGachaRecord } from '@efgachahelper/shared';
 import { DEFAULT_SYNC_CONFIG } from '@efgachahelper/shared';
 import { syncApi, SyncApiError } from '../../lib/syncApi';
-import {
-  dbGetGachaRecords,
-  dbSaveGachaRecords,
-  dbSaveWeaponRecords,
-  dbGetWeaponRecords,
-} from '../../lib/db';
+import { dbResetUploadAcknowledgements } from '../../lib/db';
+import { syncAccountRecords } from './accountRecords';
 import {
   getAccounts,
   parseAccountKey,
@@ -28,12 +23,6 @@ import {
   clearForceFullDownload,
   ensureLocalAccountExists,
 } from './config';
-import {
-  dbGachaRecordToCloud,
-  dbWeaponRecordToCloud,
-  cloudToDBGachaRecord,
-  cloudToDBWeaponRecord,
-} from './converters';
 import { useSyncConfig } from './useSyncConfig';
 import {
   clearDownloadCursors,
@@ -204,7 +193,7 @@ export function useSyncAuth() {
 
   /**
    * 执行完整的数据同步（增量同步）
-   * 1. 上传本地新增数据到云端（只上传自上次同步以来的新记录）
+   * 1. 上传尚未由当前云账号确认的本地记录
    * 2. 从云端下载数据合并到本地
    */
   const manualSync = useCallback(async (): Promise<{
@@ -231,7 +220,7 @@ export function useSyncAuth() {
 
     // 记录同步开始时间，只有全部成功后才更新 lastSyncAt
     const syncStartTime = new Date().toISOString();
-    // 增量边界：优先使用 lastCheckedAt（即使无变化也推进），兼容旧数据回退到 lastSyncAt
+    // 仅旧库首次对账用原时间边界判断本地与云端同一条记录的优先级。
     const cursorIso = config.lastCheckedAt ?? config.lastSyncAt;
     const cursorTimestamp = cursorIso ? new Date(cursorIso).getTime() : 0;
     let anyNewUploadedToCloud = 0;
@@ -263,84 +252,20 @@ export function useSyncAuth() {
             : baseServerId;
         const hgUid = getAccountHgUid(account) ?? undefined;
 
-        // 获取本地角色记录
-        const localGachaRecords = await dbGetGachaRecords(uid);
-        // 获取本地武器记录
-        const localWeaponRecords = await dbGetWeaponRecords(uid);
-        const localRecordsEmpty = localGachaRecords.length === 0 && localWeaponRecords.length === 0;
-
-        // 增量上传：只上传 fetched_at 大于上次同步时间的记录
-        const lastSyncTimestamp = cursorTimestamp;
-
-        // 筛选新增的角色记录并按 seqId 去重
-        const newGachaRecords = new Map<string, (typeof localGachaRecords)[0]>();
-        for (const record of localGachaRecords) {
-          // 只上传在上次同步之后获取的记录
-          if (record.fetched_at > lastSyncTimestamp && !newGachaRecords.has(record.seq_id)) {
-            newGachaRecords.set(record.seq_id, record);
-          }
-        }
-
-        // 筛选新增的武器记录并按 seqId 去重
-        const newWeaponRecords = new Map<string, (typeof localWeaponRecords)[0]>();
-        for (const record of localWeaponRecords) {
-          if (record.fetched_at > lastSyncTimestamp && !newWeaponRecords.has(record.seq_id)) {
-            newWeaponRecords.set(record.seq_id, record);
-          }
-        }
-
-        // 转换为云端格式（只包含新增记录）
-        const cloudRecords: CloudGachaRecord[] = [
-          ...Array.from(newGachaRecords.values()).map(dbGachaRecordToCloud),
-          ...Array.from(newWeaponRecords.values()).map(dbWeaponRecordToCloud),
-        ];
-
-        if (cloudRecords.length > 0) {
-          // 上传到云端
-          const uploadResult = await syncApi.uploadRecords(config.accessToken, {
-            uid: cloudUid,
-            region,
-            ...(hgUid ? { hgUid } : {}),
-            records: cloudRecords,
-          });
-
-          anyNewUploadedToCloud += uploadResult.uploaded;
-          result.uploaded.characters += uploadResult.uploadedByCategory.character;
-          result.uploaded.weapons += uploadResult.uploadedByCategory.weapon;
-        }
-
-        // 从云端下载（增量）
         const key = downloadCursorKey(config.user.id, uid);
-        const serverCursor = getDownloadCursor(key);
-        const shouldForceFullDownload = localRecordsEmpty || forceFullDownloadUids.has(uid);
-        const downloadParams: { uid: string; region: string; since?: string } = {
-          uid: cloudUid,
-          region,
-          ...(serverCursor && !shouldForceFullDownload ? { since: serverCursor } : {}),
-        };
-        const downloadResult = await syncApi.downloadRecords(config.accessToken, downloadParams);
-
-        // 分离角色和武器记录
-        const downloadedCharRecords = downloadResult.records
-          .filter((r) => r.category === 'character')
-          .map((r) => cloudToDBGachaRecord(r, uid));
-        const downloadedWeaponRecords = downloadResult.records
-          .filter((r) => r.category === 'weapon')
-          .map((r) => cloudToDBWeaponRecord(r, uid));
-
-        // 幂等合并新增和修正；写入失败时保留原下载游标以便重试。
-        if (downloadedCharRecords.length > 0) {
-          const added = await dbSaveGachaRecords(downloadedCharRecords);
-          result.downloaded.characters += added;
-          anyLocalRecordsAdded += added;
-        }
-        if (downloadedWeaponRecords.length > 0) {
-          const added = await dbSaveWeaponRecords(downloadedWeaponRecords);
-          result.downloaded.weapons += added;
-          anyLocalRecordsAdded += added;
-        }
-
-        cursors[key] = downloadResult.lastSyncAt;
+        const synced = await syncAccountRecords({
+          uid, cloudUid, region, ...(hgUid ? { hgUid } : {}),
+          accessToken: config.accessToken, cloudUser: config.user.id,
+          serverCursor: getDownloadCursor(key), forceFullDownload: forceFullDownloadUids.has(uid),
+          legacyCutoff: cursorTimestamp,
+        });
+        result.uploaded.characters += synced.uploaded.characters;
+        result.uploaded.weapons += synced.uploaded.weapons;
+        result.downloaded.characters += synced.downloaded.characters;
+        result.downloaded.weapons += synced.downloaded.weapons;
+        anyNewUploadedToCloud += synced.uploaded.characters + synced.uploaded.weapons;
+        anyLocalRecordsAdded += synced.downloaded.characters + synced.downloaded.weapons;
+        cursors[key] = synced.serverCursor;
         // 若本轮已完成该 uid 的全量下载，则清理一次性标记
         if (forceFullDownloadUids.has(uid)) {
           completedFullDownloads.push(uid);
@@ -350,7 +275,7 @@ export function useSyncAuth() {
       saveDownloadCursors(cursors);
       completedFullDownloads.forEach(clearForceFullDownload);
       // 只有全部成功后才更新同步时间
-      // lastCheckedAt：只要本轮同步成功就推进（避免增量边界长期停滞导致重复筛选/重复上传）
+      // lastCheckedAt 记录最近一次成功检查。
       // lastSyncAt：仅当本轮确实发生“数据变化”（新增上传到云端 或 新增下载到本地）才更新，用于 UI 展示
       updateSyncConfig({
         lastCheckedAt: syncStartTime,
@@ -400,6 +325,7 @@ export function useSyncAuth() {
       const result = await syncApi.deleteAllCloudData(config.accessToken);
       // 删除成功后，清除本地的同步时间记录
       if (result.deleted) {
+        if (config.user) await dbResetUploadAcknowledgements(config.user.id);
         clearDownloadCursors();
         updateSyncConfig({
           lastSyncAt: null,
@@ -415,7 +341,7 @@ export function useSyncAuth() {
     } finally {
       setLoading(false);
     }
-  }, [isLoggedIn, config.accessToken]);
+  }, [isLoggedIn, config.accessToken, config.user]);
 
   /**
    * 注销账号

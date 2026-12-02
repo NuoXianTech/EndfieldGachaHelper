@@ -12,17 +12,21 @@ import { downloadCursorKey, getDownloadCursor, saveDownloadCursors } from './dow
 
 const mocks = vi.hoisted(() => ({
   download: vi.fn(),
+  upload: vi.fn(),
+  readChar: vi.fn(),
+  acknowledge: vi.fn(),
   merge: vi.fn(),
   accounts: vi.fn(),
   status: vi.fn(),
   saveAccount: vi.fn(),
 }));
 vi.mock('../../lib/syncApi', () => ({
-  syncApi: { downloadRecords: mocks.download, getSyncStatus: mocks.status },
+  syncApi: { uploadRecords: mocks.upload, downloadRecords: mocks.download, getSyncStatus: mocks.status },
   SyncApiError: class extends Error {},
 }));
 vi.mock('../../lib/db', () => ({
-  dbGetGachaRecords: () => Promise.resolve([{ fetched_at: 0 }]),
+  dbGetGachaRecords: mocks.readChar,
+  dbAcknowledgeUploads: mocks.acknowledge,
   dbGetWeaponRecords: () => Promise.resolve([]),
   dbSaveGachaRecords: mocks.merge,
   dbSaveWeaponRecords: mocks.merge,
@@ -43,6 +47,7 @@ const next = '2026-11-29T01:00:00.000Z';
 const key = (account: string) => downloadCursorKey('cloud-user', account);
 beforeEach(() => {
   localStorage.clear();
+  mocks.readChar.mockResolvedValue([{ fetched_at: 0, upload_state: 'cloud:cloud-user' }]);
   saveSyncConfig({
     ...DEFAULT_SYNC_CONFIG,
     user: { id: 'cloud-user', email: 'test@example.com' },
@@ -149,4 +154,17 @@ it('preserves string errors returned by the Tauri SQL plugin', async () => {
   });
   expect(getSyncConfig().syncError).toBe('同步失败：error returned from database: disk is full');
   expect(getDownloadCursor(key('A'))).toBe(previous);
+});
+
+
+it('uploads an old imported record exactly once across two successful syncs', async () => {
+  const row = { char_id: 'fixture', record_uid: 'A_char_42', seq_id: '42', fetched_at: 200, upload_state: 'local:fixture' };
+  mocks.accounts.mockResolvedValue([{ uid: 'A' }]);
+  mocks.readChar.mockImplementation(() => Promise.resolve([{ ...row }]));
+  mocks.upload.mockResolvedValue({ uploaded: 1, uploadedByCategory: { character: 1, weapon: 0 } });
+  mocks.acknowledge.mockImplementation(() => { row.upload_state = 'cloud:cloud-user'; });
+  const { result } = renderHook(useSyncAuth);
+  for (let i = 0; i < 2; i++) await act(async () => { expect((await result.current.manualSync()).success).toBe(true); });
+  expect(mocks.upload).toHaveBeenCalledTimes(1);
+  expect(mocks.upload.mock.calls[0]?.[1]).toMatchObject({ records: [{ seqId: '42', fetchedAt: 200 }] });
 });

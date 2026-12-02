@@ -2,7 +2,7 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import Database from '@tauri-apps/plugin-sql';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dbSaveGachaRecords, dbSaveWeaponRecords, dbGetAccounts, dbRemoveAccount, dbSaveAccount, closeDB, getDB } from './db';
+import { dbAcknowledgeUploads, dbGetGachaRecords, dbSaveGachaRecords, dbSaveWeaponRecords, dbGetAccounts, dbRemoveAccount, dbSaveAccount, closeDB, getDB } from './db';
 import type { CloudGachaRecord } from '@efgachahelper/shared';
 import { cloudToDBGachaRecord, cloudToDBWeaponRecord } from '../hooks/sync/converters';
 import { fetchAllCharPoolRecords, fetchAllWeaponPoolRecords, type FetchLike } from '../features/endfield/endfieldApi';
@@ -246,4 +246,25 @@ it('keeps last official counts across reopen, overlapping syncs, empty responses
     { ...row, category: 'weapon', fetchedAt: 200 },
   ]);
   expect((await readRerunCounts('B')).map(entry => entry.totalPullCount)).toEqual([70]);
+});
+
+
+it('upgrades existing rows and prevents stale upload receipts or downloads from losing a concurrent edit', async () => {
+  const original = cloudToDBGachaRecord(cloudRecord, 'A');
+  await dbSaveGachaRecords([original]);
+  // Reopen a database created without the new column, with a real record present.
+  sqlite.exec('ALTER TABLE gacha_records DROP COLUMN upload_state; ALTER TABLE weapon_records DROP COLUMN upload_state');
+  const database = await getDB();
+  vi.spyOn(database, 'close').mockResolvedValueOnce(true);
+  await closeDB();
+  const [legacy] = await dbGetGachaRecords('A');
+  expect(legacy?.upload_state).toBeNull();
+  await dbSaveGachaRecords([{ ...original, char_name: 'local edit' }]);
+  const pending = await dbGetGachaRecords('A');
+  await dbAcknowledgeUploads('A', 'user', 'character', [legacy!]);
+  await dbSaveGachaRecords([original], 'user');
+  expect(await dbGetGachaRecords('A')).toEqual(pending);
+  await dbSaveGachaRecords([{ ...original, char_name: 'newer local edit' }]);
+  await dbAcknowledgeUploads('A', 'user', 'character', pending);
+  expect((await dbGetGachaRecords('A'))[0]?.upload_state).toMatch(/^local:/);
 });

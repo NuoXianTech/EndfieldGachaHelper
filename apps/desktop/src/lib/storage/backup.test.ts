@@ -3,6 +3,8 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import Database from '@tauri-apps/plugin-sql';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { closeDB, getDB, dbRemoveAccount } from '../db';
+import { syncApi } from '../syncApi';
+import { syncAccountRecords } from '../../hooks/sync/accountRecords';
 import { exportData, importData } from './exportJson';
 import { exportAllRecordsToCSV, importRecordsFromCSV } from './exportCsv';
 import { clearGachaRecords, getGachaRecords } from './gachaRecords';
@@ -159,11 +161,36 @@ it('keeps records from different accounts separate even when their sequence IDs 
 
 it('uses only native fields and can still read databases with additional optional columns', async () => {
   for (const table of ['gacha_records', 'weapon_records']) {
-    expect(sqlite.prepare(`PRAGMA table_info(${table})`).all()).toHaveLength(13);
+    expect(sqlite.prepare(`PRAGMA table_info(${table})`).all().map(col => col.name)).toContain('upload_state');
     sqlite.exec(`ALTER TABLE ${table} ADD COLUMN retired_note TEXT`);
   }
   await importData(backup);
   sqlite.exec("UPDATE gacha_records SET retired_note = 'older installation'");
   expect((await exportData()).records).toEqual(backup.records);
   expect((await exportData()).weaponRecords).toEqual(backup.weaponRecords);
+});
+
+it('uploads restored history after retry, and reconciles pre-upgrade rows without overwriting a cloud correction', async () => {
+  await importData(backup);
+  const uid = '1:100';
+  // Simulate a persisted record from the pre-receipt schema.
+  sqlite.exec('UPDATE weapon_records SET upload_state = NULL');
+  const options = { uid, cloudUid: '100', region: '1', cloudUser: 'cloud', accessToken: 'fixture',
+    forceFullDownload: false, serverCursor: '2026-01-02T00:00:00.000Z', legacyCutoff: 300 };
+  const remoteWeapon = { recordUid: 'remote', category: 'weapon' as const, seqId: backup.weaponRecords[0]!.seqId,
+    poolId: 'weaponbox_fixture', poolName: 'Remote', itemId: 'weapon', itemName: 'Cloud correction', rarity: 6,
+    isNew: false, gachaTs: '1', fetchedAt: 210, weaponType: 'sword' };
+  const download = vi.spyOn(syncApi, 'downloadRecords').mockResolvedValue({ records: [remoteWeapon], total: 1, lastSyncAt: '2026-01-03T00:00:00.000Z' });
+  const upload = vi.spyOn(syncApi, 'uploadRecords').mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValue({ uploaded: 1, skipped: 0, total: 1, uploadedByCategory: { character: 1, weapon: 0 } });
+  await expect(syncAccountRecords(options)).rejects.toThrow('offline');
+  expect(download.mock.calls[0]?.[1]).not.toHaveProperty('since');
+  const recovered = await syncAccountRecords(options);
+  expect(recovered.uploaded).toEqual({ characters: 1, weapons: 0 });
+  expect(upload.mock.calls[1]?.[1].records.map(record => [record.category, record.fetchedAt])).toEqual([['character', 200]]);
+  expect((await getWeaponRecords(uid))[0]?.weaponName).toBe('Cloud correction');
+  await importData(backup);
+  await syncAccountRecords(options);
+  expect(upload).toHaveBeenCalledTimes(2);
+  expect(download.mock.calls.at(-1)?.[1].since).toBe(options.serverCursor);
 });

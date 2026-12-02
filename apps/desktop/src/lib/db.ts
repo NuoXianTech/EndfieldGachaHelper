@@ -122,6 +122,14 @@ async function initTables(db: Database): Promise<void> {
     )
   `);
 
+  // NULL is a legacy row. New local writes and their pending marker are atomic.
+  for (const table of ['gacha_records', 'weapon_records']) {
+    const columns = await db.select<Array<{ name: string }>>(`PRAGMA table_info(${table})`);
+    if (!columns.some(column => column.name === 'upload_state')) {
+      await db.execute(`ALTER TABLE ${table} ADD COLUMN upload_state TEXT`);
+    }
+  }
+
   // 创建索引
   // 独立建索引也会升级已存在的表；CREATE TABLE IF NOT EXISTS 不会补齐表内约束。
   // 若旧数据存在冲突则让初始化失败并保留数据，不静默删除记录。
@@ -221,6 +229,7 @@ export type DBGachaRecord = {
   seq_id: string;
   fetched_at: number;
   category: string;
+  upload_state?: string | null;
 };
 
 /**
@@ -244,8 +253,8 @@ export async function dbGetGachaRecords(uid?: string): Promise<DBGachaRecord[]> 
  * 批量保存角色抽卡记录
  * @returns 实际新增或修正的记录数量；写入失败向调用者抛出异常。
  */
-export function dbSaveGachaRecords(records: DBGachaRecord[]): Promise<number> {
-  return saveRecords(records);
+export function dbSaveGachaRecords(records: DBGachaRecord[], cloudUser?: string): Promise<number> {
+  return saveRecords(records, cloudUser);
 }
 
 /**
@@ -272,6 +281,7 @@ export type DBWeaponRecord = {
   seq_id: string;
   fetched_at: number;
   category: string;
+  upload_state?: string | null;
 };
 
 /**
@@ -295,8 +305,8 @@ export async function dbGetWeaponRecords(uid?: string): Promise<DBWeaponRecord[]
  * 批量保存武器抽卡记录
  * @returns 实际新增或修正的记录数量；写入失败向调用者抛出异常。
  */
-export function dbSaveWeaponRecords(records: DBWeaponRecord[]): Promise<number> {
-  return saveRecords(records);
+export function dbSaveWeaponRecords(records: DBWeaponRecord[], cloudUser?: string): Promise<number> {
+  return saveRecords(records, cloudUser);
 }
 
 /**
@@ -309,6 +319,7 @@ export async function dbClearWeaponRecords(uid: string): Promise<void> {
 
 async function saveRecords(
   records: ReadonlyArray<DBGachaRecord | DBWeaponRecord>,
+  cloudUser?: string,
 ): Promise<number> {
   if (!records.length) return 0;
   const database = await getDB();
@@ -342,21 +353,40 @@ async function saveRecords(
     const differences = mutable
       .map((field) => table + '.' + field + ' IS NOT excluded.' + field)
       .join(' OR ');
+    const cloudState = cloudUser === undefined ? null : `cloud:${cloudUser}`;
+    const stateExpression = cloudState === null ? "'local:' || hex(randomblob(16))" : `$${values.length + 1}`;
+    // Do not overwrite a newer pending local edit with a download in flight.
+    const canMerge = cloudState === null ? '' : ` AND (${table}.upload_state IS NULL OR ${table}.upload_state = excluded.upload_state)`;
+    const params = fields.map((_, i) => '$' + (i + 1)).join(',');
     const result = await database.execute(
-      'INSERT INTO ' +
-        table +
-        ' (' +
-        fields.join(',') +
-        ') VALUES (' +
-        fields.map((_, i) => '$' + (i + 1)).join(',') +
-        ')' +
-        ' ON CONFLICT(uid,seq_id) DO UPDATE SET ' +
-        assignments +
-        ' WHERE ' +
-        differences,
-      values,
+      `INSERT INTO ${table} (${fields.join(',')},upload_state) VALUES (${params},${stateExpression})
+       ON CONFLICT(uid,seq_id) DO UPDATE SET ${assignments},upload_state=excluded.upload_state
+       WHERE (${differences})${canMerge}`,
+      cloudState === null ? values : [...values, cloudState],
     );
     changed += result.rowsAffected;
   }
   return changed;
+}
+
+/** Confirm only the exact row version observed by this upload. */
+export async function dbAcknowledgeUploads(
+  uid: string, cloudUser: string, category: 'character' | 'weapon',
+  rows: ReadonlyArray<{ seq_id: string; upload_state?: string | null }>,
+): Promise<void> {
+  if (!rows.length) return;
+  const table = category === 'character' ? 'gacha_records' : 'weapon_records';
+  const db = await getDB();
+  const versions = rows.map(row => [row.seq_id, row.upload_state ?? '']);
+  await db.execute(`UPDATE ${table} SET upload_state = $1 WHERE uid = $2
+    AND (seq_id, COALESCE(upload_state, '')) IN (
+      SELECT value ->> 0, value ->> 1 FROM json_each($3)
+    )`, [`cloud:${cloudUser}`, uid, JSON.stringify(versions)]);
+}
+
+export async function dbResetUploadAcknowledgements(cloudUser: string) {
+  const db = await getDB();
+  for (const table of ['gacha_records', 'weapon_records']) {
+    await db.execute(`UPDATE ${table} SET upload_state = NULL WHERE upload_state = $1`, [`cloud:${cloudUser}`]);
+  }
 }
