@@ -1,6 +1,7 @@
 export { RecordsPage } from './RecordsPage';
 export { SyncPage } from './SyncPage';
 export { StatsPage } from './StatsPage/index';
+export { PoolArchivePage } from './PoolArchivePage';
 export { AccountPage } from './AccountPage';
 export { SettingsPage } from './SettingsPage';
 export { CloudSyncPage } from './CloudSyncPage';

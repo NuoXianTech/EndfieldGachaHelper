@@ -49,6 +49,7 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('./theme', () => ({ useTheme: () => 'dark', setTheme: vi.fn() }));
 vi.mock('./pages/StatsPage', () => ({ StatsPage: () => <div>Statistics content</div> }));
+vi.mock('./pages/PoolArchivePage', () => ({ default: () => <div>Banner archive content</div> }));
 vi.mock('./pages/TrayMenuPage', () => ({ TrayMenuPage: () => <div>Tray menu content</div> }));
 vi.mock('./components', () => {
   const Container = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
@@ -101,8 +102,17 @@ it('keeps one automatic scheduler while navigating into and out of cloud sync', 
   );
   expect(screen.getByText('Statistics content')).toBeTruthy();
   expect(updates.render).toHaveBeenCalled();
+  const statsLink = screen.getByRole('link', { name: 'nav.stats' });
+  const archiveLink = screen.getByRole('link', { name: 'nav.pools' });
+  expect(statsLink.parentElement?.nextElementSibling?.contains(archiveLink)).toBe(true);
   await advance(2000);
   expect(sync.manualSync).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(archiveLink);
+  await settleRoute();
+  expect(screen.getByText('Banner archive content')).toBeTruthy();
+  expect(screen.queryByText('Statistics content')).toBeNull();
+  expect(archiveLink.getAttribute('aria-current')).toBe('page');
 
   fireEvent.click(screen.getByRole('link', { name: 'nav.cloudSync' }));
   await settleRoute();

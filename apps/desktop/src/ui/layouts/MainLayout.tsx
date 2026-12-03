@@ -9,6 +9,7 @@ import {
   History,
   RefreshCw,
   BarChart3,
+  Archive,
   Settings,
   UserPlus,
   ChevronRight,
@@ -47,6 +48,7 @@ import { Select } from '../components/Select';
 
 const navItems = [
   { path: '/stats', label: 'nav.stats', icon: BarChart3, hint: 'overviewHint' },
+  { path: '/pools', label: 'nav.pools', icon: Archive, hint: 'poolsHint' },
   { path: '/records', label: 'nav.records', icon: History, hint: 'recordsHint' },
   { path: '/sync', label: 'nav.sync', icon: RefreshCw, hint: 'syncHint' },
   { path: '/leaderboard', label: 'nav.leaderboard', icon: Trophy, hint: 'leaderboardHint' },
@@ -181,9 +183,9 @@ export function MainLayout() {
             </button>
           </div>
           <nav className="grid gap-1">
-            {navItems.map(({ path, label, icon: Icon }, index) => (
+            {navItems.map(({ path, label, icon: Icon }) => (
               <div key={path}>
-                {index === 4 ? (
+                {path === '/account' ? (
                   <div
                     className={`mb-3 mt-5 border-t border-white/10 px-3 pt-4 text-xs text-gray-400 ${sidebarText}`}
                   >
@@ -335,7 +337,7 @@ export function MainLayout() {
                       {t(`workspace.${current.hint}`)}
                     </p>
                   </div>
-                  {['/stats', '/records'].includes(location.pathname) ? (
+                  {['/stats', '/pools', '/records'].includes(location.pathname) ? (
                     <div className="flex shrink-0 gap-2.5">
                       <Button
                         variant="secondary"

@@ -6,6 +6,7 @@ import { MainLayout } from './layouts/MainLayout';
 import { StatsPage } from './pages/StatsPage';
 
 const RecordsPage = lazy(() => import('./pages/RecordsPage'));
+const PoolArchivePage = lazy(() => import('./pages/PoolArchivePage'));
 const SyncPage = lazy(() => import('./pages/SyncPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const CloudSyncPage = lazy(() => import('./pages/CloudSyncPage'));
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/records" element={<RecordsPage />} />
           <Route path="/sync" element={<SyncPage />} />
           <Route path="/stats" element={<StatsPage />} />
+          <Route path="/pools" element={<PoolArchivePage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/cloud-sync" element={<CloudSyncPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
