@@ -8,7 +8,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useTranslation } from 'react-i18next';
-import { Minus, Square, X, Copy, Hexagon } from 'lucide-react';
+import { Minus, Square, X, Copy } from 'lucide-react';
 
 export type TitleBarProps = {
   /** 点击关闭按钮的回调，用于触发关闭确认逻辑 */
@@ -113,9 +113,12 @@ export function TitleBar({ onCloseClick }: TitleBarProps = {}) {
       >
         {/* Logo 和标题 */}
         <div className="pointer-events-none flex items-center gap-2.5">
-          <div className="grid size-4.5 place-items-center bg-brand text-black">
-            <Hexagon size={14} strokeWidth={2.5} />
-          </div>
+          <img
+            src="/icon.png"
+            alt=""
+            draggable={false}
+            className="size-4.5 shrink-0 object-contain"
+          />
           <span className="text-[11px] font-semibold tracking-wide text-white/90">
             {t('app.title')}
           </span>
