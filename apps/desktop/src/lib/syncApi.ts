@@ -34,7 +34,7 @@ function getEnvApiUrl(): string | null {
   const v: unknown = import.meta.env?.VITE_API_URL;
   return typeof v === 'string' && v.trim().length > 0 ? v : null;
 }
-const DEFAULT_API_URL = getEnvApiUrl() ?? 'http://localhost:3011/api';
+const DEFAULT_API_URL = getEnvApiUrl() ?? 'https://nuoxiana.cn/efgacha/api';
 
 function getApiBaseUrl(): string {
   try {
