@@ -1,6 +1,6 @@
 [package]
 name = "efgachahelper"
-version = "0.5.2"
+version = "0.1.0"
 description = "终末地抽卡助手（桌面端）"
 authors = ["EFGachaHelper"]
 edition = "2021"
