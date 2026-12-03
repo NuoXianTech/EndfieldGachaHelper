@@ -13,7 +13,14 @@ import {
 import { ApiExcludeController } from '@nestjs/swagger';
 import { AdminGuard, type AdminRequest } from './admin.guard';
 import { AdminService } from './admin.service';
-import { AdminConfirmDto, AdminListDto, AdminRankingDto, AdminStateDto } from './dto/admin.dto';
+import {
+  AdminConfirmDto,
+  AdminListDto,
+  AdminRankingDto,
+  AdminStateDto,
+  AdminRegistrationDto,
+} from './dto/admin.dto';
+import { RegistrationService } from '../registration/registration.service';
 import { LeaderboardService } from '../leaderboard/leaderboard.service';
 import { LeaderboardType } from '../leaderboard/dto/leaderboard.dto';
 
@@ -24,12 +31,22 @@ export class AdminController {
   constructor(
     private readonly admin: AdminService,
     private readonly leaderboard: LeaderboardService,
+    private readonly registration: RegistrationService,
   ) {}
   private actor(req: AdminRequest) {
     return { username: req.admin.username, ip: req.ip };
   }
   @Get('overview') overview() {
     return this.admin.overview();
+  }
+  @Get('settings/registration') registrationSettings() {
+    return this.registration.adminSettings();
+  }
+  @Put('settings/registration') updateRegistration(
+    @Body() dto: AdminRegistrationDto,
+    @Req() req: AdminRequest,
+  ) {
+    return this.registration.update(dto, this.actor(req));
   }
   @Get('users') users(@Query() query: AdminListDto) {
     return this.admin.users(query);

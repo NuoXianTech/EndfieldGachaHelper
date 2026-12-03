@@ -11,7 +11,7 @@
     "typecheck": "npm run prisma:generate && tsc -p tsconfig.json --noEmit && tsc -p admin/tsconfig.json",
     "lint": "eslint .",
     "test": "npm run build && node --test test/*.test.cjs",
-    "test:integration": "npm run build && node --test test/integration/*.test.cjs",
+    "test:integration": "npm run build && node --test --test-concurrency=1 test/integration/*.test.cjs",
     "package": "npm run build && node scripts/package.mjs",
     "prisma:generate": "prisma generate",
     "db:deploy": "prisma migrate deploy",

@@ -6,11 +6,13 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { RegistrationModule } from '../registration/registration.module';
 
 @Module({
   imports: [
     JwtModule.register({}),
     MailModule,
+    RegistrationModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 15 }]),
   ],
   controllers: [AuthController],

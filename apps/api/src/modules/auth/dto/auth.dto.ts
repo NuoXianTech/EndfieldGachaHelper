@@ -1,6 +1,22 @@
-import { IsEmail, IsString, MinLength, IsIn, Length, MaxLength, Matches } from 'class-validator';
+import {
+  IsEmail,
+  IsString,
+  MinLength,
+  IsIn,
+  Length,
+  MaxLength,
+  Matches,
+  IsOptional,
+} from 'class-validator';
 
-export class SendCodeDto {
+class TurnstileDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  turnstileToken?: string;
+}
+
+export class SendCodeDto extends TurnstileDto {
   @IsEmail()
   @MaxLength(191)
   email!: string;
@@ -8,7 +24,7 @@ export class SendCodeDto {
   type!: 'register' | 'reset';
 }
 
-export class RegisterDto {
+export class RegisterDto extends TurnstileDto {
   @IsEmail()
   @MaxLength(191)
   email!: string;
@@ -22,7 +38,7 @@ export class RegisterDto {
   code!: string;
 }
 
-export class LoginDto {
+export class LoginDto extends TurnstileDto {
   @IsEmail()
   @MaxLength(191)
   email!: string;
@@ -32,7 +48,7 @@ export class LoginDto {
   password!: string;
 }
 
-export class ResetPasswordDto {
+export class ResetPasswordDto extends TurnstileDto {
   @IsEmail()
   @MaxLength(191)
   email!: string;
@@ -55,4 +71,9 @@ export class CheckEmailDto {
   @IsEmail()
   @MaxLength(191)
   email!: string;
+}
+
+export class TurnstilePageDto {
+  @IsIn(['register', 'login', 'reset'])
+  action: 'register' | 'login' | 'reset' = 'register';
 }

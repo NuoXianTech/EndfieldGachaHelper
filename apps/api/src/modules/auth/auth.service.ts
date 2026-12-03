@@ -13,6 +13,7 @@ import type { StringValue } from 'ms';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
+import { RegistrationService } from '../registration/registration.service';
 
 type Tokens = {
   accessToken: string;
@@ -26,6 +27,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly mail: MailService,
+    private readonly registration: RegistrationService,
   ) {}
 
   private accessSecret() {
@@ -101,7 +103,13 @@ export class AuthService {
   }
 
   // 发送验证码
-  async sendVerificationCode(email: string, type: 'register' | 'reset') {
+  async sendVerificationCode(
+    email: string,
+    type: 'register' | 'reset',
+    turnstileToken?: string,
+    ip?: string,
+  ) {
+    await this.registration.authorize(type, turnstileToken, ip);
     email = email.trim().toLowerCase();
     // 检查用户是否存在
     const existingUser = await this.prisma.user.findUnique({ where: { email } });
@@ -177,7 +185,14 @@ export class AuthService {
     return { registered: !!user };
   }
 
-  async register(email: string, password: string, code: string) {
+  async register(
+    email: string,
+    password: string,
+    code: string,
+    turnstileToken?: string,
+    ip?: string,
+  ) {
+    await this.registration.authorize('register', turnstileToken, ip);
     email = email.trim().toLowerCase();
     const codeId = await this.verifyCode(email, code, 'register');
     if (await this.prisma.user.findUnique({ where: { email } }))
@@ -192,7 +207,14 @@ export class AuthService {
       return { user, ...(await this.issueTokens(user.id, user.email, tx)) };
     });
   }
-  async resetPassword(email: string, code: string, newPassword: string) {
+  async resetPassword(
+    email: string,
+    code: string,
+    newPassword: string,
+    turnstileToken?: string,
+    ip?: string,
+  ) {
+    await this.registration.authorize('reset', turnstileToken, ip);
     email = email.trim().toLowerCase();
     const codeId = await this.verifyCode(email, code, 'reset');
     const passwordHash = await argon2.hash(newPassword);
@@ -214,7 +236,8 @@ export class AuthService {
     return { ok: true, message: '密码重置成功' };
   }
 
-  async login(email: string, password: string) {
+  async login(email: string, password: string, turnstileToken?: string, ip?: string) {
+    await this.registration.authorize('login', turnstileToken, ip);
     email = email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.disabledAt) throw new UnauthorizedException('邮箱或密码错误或账号不可用');

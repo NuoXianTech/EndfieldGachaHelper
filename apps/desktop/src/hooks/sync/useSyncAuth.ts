@@ -45,20 +45,23 @@ export function useSyncAuth() {
   }, []);
 
   // 发送验证码
-  const sendCode = useCallback(async (email: string, type: 'register' | 'reset') => {
-    setLoading(true);
-    setError(null);
-    try {
-      await syncApi.sendCode({ email, type });
-      return true;
-    } catch (e) {
-      const message = e instanceof SyncApiError ? e.message : '发送验证码失败';
-      setError(message);
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const sendCode = useCallback(
+    async (email: string, type: 'register' | 'reset', turnstileToken?: string) => {
+      setLoading(true);
+      setError(null);
+      try {
+        await syncApi.sendCode({ email, type, ...(turnstileToken ? { turnstileToken } : {}) });
+        return true;
+      } catch (e) {
+        const message = e instanceof SyncApiError ? e.message : '发送验证码失败';
+        setError(message);
+        return false;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
   // 检查邮箱
   const checkEmail = useCallback(async (email: string) => {
@@ -71,37 +74,49 @@ export function useSyncAuth() {
   }, []);
 
   // 注册
-  const register = useCallback(async (email: string, password: string, code: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await syncApi.register({ email, password, code });
-      clearDownloadCursors();
-      saveSyncConfig({
-        user: result.user,
-        accessToken: result.accessToken,
-        refreshToken: result.refreshToken,
-        autoSync: false,
-        lastSyncAt: null,
-        lastCheckedAt: null,
-        syncError: null,
-      });
-      return true;
-    } catch (e) {
-      const message = e instanceof SyncApiError ? e.message : '注册失败';
-      setError(message);
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const register = useCallback(
+    async (email: string, password: string, code: string, turnstileToken?: string) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await syncApi.register({
+          email,
+          password,
+          code,
+          ...(turnstileToken ? { turnstileToken } : {}),
+        });
+        clearDownloadCursors();
+        saveSyncConfig({
+          user: result.user,
+          accessToken: result.accessToken,
+          refreshToken: result.refreshToken,
+          autoSync: false,
+          lastSyncAt: null,
+          lastCheckedAt: null,
+          syncError: null,
+        });
+        return true;
+      } catch (e) {
+        const message = e instanceof SyncApiError ? e.message : '注册失败';
+        setError(message);
+        return false;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
   // 登录
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string, turnstileToken?: string) => {
     setLoading(true);
     setError(null);
     try {
-      const result = await syncApi.login({ email, password });
+      const result = await syncApi.login({
+        email,
+        password,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      });
       clearDownloadCursors();
       saveSyncConfig({
         user: result.user,
@@ -123,20 +138,28 @@ export function useSyncAuth() {
   }, []);
 
   // 重置密码
-  const resetPassword = useCallback(async (email: string, code: string, newPassword: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      await syncApi.resetPassword({ email, code, newPassword });
-      return true;
-    } catch (e) {
-      const message = e instanceof SyncApiError ? e.message : '重置密码失败';
-      setError(message);
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const resetPassword = useCallback(
+    async (email: string, code: string, newPassword: string, turnstileToken?: string) => {
+      setLoading(true);
+      setError(null);
+      try {
+        await syncApi.resetPassword({
+          email,
+          code,
+          newPassword,
+          ...(turnstileToken ? { turnstileToken } : {}),
+        });
+        return true;
+      } catch (e) {
+        const message = e instanceof SyncApiError ? e.message : '重置密码失败';
+        setError(message);
+        return false;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
   // 登出
   const logout = useCallback(async () => {
@@ -254,9 +277,14 @@ export function useSyncAuth() {
 
         const key = downloadCursorKey(config.user.id, uid);
         const synced = await syncAccountRecords({
-          uid, cloudUid, region, ...(hgUid ? { hgUid } : {}),
-          accessToken: config.accessToken, cloudUser: config.user.id,
-          serverCursor: getDownloadCursor(key), forceFullDownload: forceFullDownloadUids.has(uid),
+          uid,
+          cloudUid,
+          region,
+          ...(hgUid ? { hgUid } : {}),
+          accessToken: config.accessToken,
+          cloudUser: config.user.id,
+          serverCursor: getDownloadCursor(key),
+          forceFullDownload: forceFullDownloadUids.has(uid),
           legacyCutoff: cursorTimestamp,
         });
         result.uploaded.characters += synced.uploaded.characters;

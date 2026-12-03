@@ -44,6 +44,35 @@ export function validateEnvironment(env: Record<string, unknown>): Record<string
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error('PORT must be a valid TCP port');
   const smtpKeys = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'];
+  const turnstileKeys = ['TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY', 'TURNSTILE_HOSTNAMES'];
+  const turnstile = turnstileKeys.map((key) => env[key]);
+  if (turnstile.some((value) => value !== undefined && value !== '')) {
+    if (
+      turnstile.some(
+        (value) => typeof value !== 'string' || !value.trim() || /CHANGE_ME/.test(value),
+      )
+    )
+      throw new Error(
+        'Configure all TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY and TURNSTILE_HOSTNAMES, or leave all three empty',
+      );
+    for (const key of turnstileKeys.slice(0, 2)) {
+      if (!/^[A-Za-z0-9_-]{1,256}$/.test(String(env[key]).trim()))
+        throw new Error(`${key} must be a valid Turnstile key`);
+    }
+    const hosts = String(env.TURNSTILE_HOSTNAMES)
+      .split(',')
+      .map((host) => host.trim());
+    if (
+      hosts.some(
+        (host) =>
+          host.length > 253 ||
+          !host.split('.').every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label)),
+      )
+    )
+      throw new Error(
+        'TURNSTILE_HOSTNAMES must contain exact hostnames without protocol, port, path or wildcards',
+      );
+  }
   const smtp = smtpKeys.map((key) => env[key]);
   if (
     smtp.some((value) => typeof value === 'string' && value.trim()) &&

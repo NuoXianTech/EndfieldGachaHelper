@@ -178,6 +178,14 @@ model AdminSession {
   @@index([expiresAt])
 }
 
+model RegistrationPolicy {
+  id                    String  @id
+  registrationEnabled   Boolean @default(true)
+  turnstileEnabled      Boolean @default(false)
+  loginTurnstileEnabled Boolean @default(false)
+  resetTurnstileEnabled Boolean @default(false)
+}
+
 model AdminAuditLog {
   id         String   @id @default(cuid())
   actor      String

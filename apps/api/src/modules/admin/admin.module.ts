@@ -6,9 +6,14 @@ import { AdminAuthController } from './admin-auth.controller';
 import { AdminGuard } from './admin.guard';
 import { AdminService } from './admin.service';
 import { AdminController } from './admin.controller';
+import { RegistrationModule } from '../registration/registration.module';
 
 @Module({
-  imports: [LeaderboardModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 5 }])],
+  imports: [
+    LeaderboardModule,
+    RegistrationModule,
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 5 }]),
+  ],
   controllers: [AdminAuthController, AdminController],
   providers: [AdminAuthService, AdminGuard, AdminService, ThrottlerGuard],
 })

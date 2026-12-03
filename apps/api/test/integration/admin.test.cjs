@@ -19,6 +19,7 @@ test(
     const { PrismaService } = require('../../dist/modules/prisma/prisma.service');
     const { AuthService } = require('../../dist/modules/auth/auth.service');
     const { AdminService } = require('../../dist/modules/admin/admin.service');
+    const { RegistrationService } = require('../../dist/modules/registration/registration.service');
     const { MailService } = require('../../dist/modules/mail/mail.service');
     const { JwtService } = require('@nestjs/jwt');
     const { ConfigService } = require('@nestjs/config');
@@ -84,6 +85,57 @@ test(
     const cookie = cookieHeader.split(';')[0];
     const csrf = login.json().csrfToken;
     const headers = { ...basicHeaders, cookie, 'x-csrf-token': csrf };
+    const registration = await app.get(RegistrationService).policy();
+    assert.equal(
+      (
+        await send(
+          'PUT',
+          'settings/registration',
+          {
+            registrationEnabled: false,
+            turnstileEnabled: false,
+            loginTurnstileEnabled: false,
+            resetTurnstileEnabled: false,
+          },
+          { ...basicHeaders, cookie },
+        )
+      ).statusCode,
+      403,
+    );
+    try {
+      const updated = await send(
+        'PUT',
+        'settings/registration',
+        {
+          registrationEnabled: false,
+          turnstileEnabled: false,
+          loginTurnstileEnabled: false,
+          resetTurnstileEnabled: false,
+        },
+        headers,
+      );
+      assert.equal(updated.statusCode, 200, updated.body);
+      assert.equal(
+        (await prisma.registrationPolicy.findUnique({ where: { id: 'registration' } }))
+          .registrationEnabled,
+        false,
+      );
+      assert.equal(
+        (await app.inject({ method: 'GET', url: '/api/auth/config' })).json().registrationEnabled,
+        false,
+      );
+      await assert.rejects(auth.sendVerificationCode(email, 'register'), /关闭注册/);
+      await assert.rejects(auth.register(email, 'password-123', '123456'), /关闭注册/);
+      assert.ok(
+        await prisma.adminAuditLog.findFirst({
+          where: { action: 'registration.update', actor: 'integration-admin' },
+        }),
+      );
+    } finally {
+      await app
+        .get(RegistrationService)
+        .update(registration, { username: 'integration-admin', ip: '127.0.0.1' });
+    }
     assert.ok(!login.body.includes(password));
     assert.equal((await send('GET', 'auth/session', undefined, headers)).statusCode, 200);
     assert.equal(
@@ -154,6 +206,7 @@ test(
       app.get(JwtService),
       config,
       app.get(MailService),
+      app.get(RegistrationService),
     );
     await assert.rejects(
       racingAuth.resetPassword(email, resetCode, 'reset-password-123'),

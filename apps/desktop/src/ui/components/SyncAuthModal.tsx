@@ -12,6 +12,8 @@ import { Checkbox } from './Checkbox';
 import { Button } from './Button';
 import { LegalModal } from './LegalModal';
 import { useSyncAuth } from '../../hooks/useSync';
+import { useRegistrationPolicy } from '../../hooks/sync/useRegistrationPolicy';
+import { RegistrationChallenge } from './RegistrationChallenge';
 
 type AuthMode = 'login' | 'register' | 'reset';
 
@@ -31,6 +33,34 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
 
   // 当前模式
   const [mode, setMode] = useState<AuthMode>(initialMode);
+  const registration = useRegistrationPolicy();
+  const { refresh: refreshRegistration, policy } = registration;
+  const registrationAllowed =
+    !registration.loading && registration.policy?.registrationEnabled === true;
+  const policyReady = !registration.loading && policy !== null;
+  const authAllowed = policyReady && (mode !== 'register' || registrationAllowed);
+  const challengeFlag = {
+    register: 'turnstileEnabled',
+    login: 'loginTurnstileEnabled',
+    reset: 'resetTurnstileEnabled',
+  } as const;
+  const needsChallenge = policy?.[challengeFlag[mode]] === true;
+  const [challengeRevision, setChallengeRevision] = useState(0);
+  const challengeContext = JSON.stringify([
+    registration.apiUrl,
+    registration.revision,
+    challengeRevision,
+    mode,
+  ]);
+  const [challenge, setChallenge] = useState({ context: '', token: '', policy });
+  const turnstileToken =
+    challenge.context === challengeContext && challenge.policy === policy ? challenge.token : '';
+  const setTurnstileToken = useCallback(
+    (token: string) => {
+      setChallenge({ context: challengeContext, token, policy });
+    },
+    [challengeContext, policy],
+  );
 
   // 表单状态
   const [email, setEmail] = useState('');
@@ -69,6 +99,7 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
 
       setTimeout(() => {
         setMode(newMode);
+        setChallengeRevision((value) => value + 1);
         // 只清除特定字段
         setCode('');
         setCodeSent(false);
@@ -98,7 +129,8 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
 
   // 发送验证码
   const handleSendCode = useCallback(async () => {
-    if (!email || sendingCode || countdown > 0) return;
+    if (!email || loading || sendingCode || countdown > 0) return;
+    if (!authAllowed || (needsChallenge && !turnstileToken)) return;
 
     // 简单的邮箱格式验证
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -106,35 +138,48 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
     }
 
     setSendingCode(true);
-    const success = await sendCode(email, mode === 'register' ? 'register' : 'reset');
+    const token = needsChallenge ? turnstileToken : undefined;
+    setTurnstileToken('');
+    const success = await sendCode(email, mode === 'register' ? 'register' : 'reset', token);
+    setChallengeRevision((value) => value + 1);
     setSendingCode(false);
+    if (!success) refreshRegistration();
 
     if (success) {
       setCodeSent(true);
       setCountdown(60);
     }
-  }, [email, sendingCode, countdown, sendCode, mode]);
+  }, [
+    email,
+    loading,
+    sendingCode,
+    countdown,
+    sendCode,
+    mode,
+    authAllowed,
+    needsChallenge,
+    turnstileToken,
+    refreshRegistration,
+    setTurnstileToken,
+  ]);
 
   // 提交表单
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
-      if (loading) return;
+      if (loading || sendingCode || !authAllowed || (needsChallenge && !turnstileToken)) return;
+      if (mode !== 'login' && password !== confirmPassword) return;
 
       let success = false;
+      const token = needsChallenge ? turnstileToken : undefined;
+      setTurnstileToken('');
 
       if (mode === 'login') {
-        success = await login(email, password);
+        success = await login(email, password, token);
       } else if (mode === 'register') {
-        if (password !== confirmPassword) {
-          return;
-        }
-        success = await register(email, password, code);
+        success = await register(email, password, code, token);
       } else if (mode === 'reset') {
-        if (password !== confirmPassword) {
-          return;
-        }
-        success = await resetPassword(email, code, password);
+        success = await resetPassword(email, code, password, token);
         if (success) {
           // 重置成功后切换到登录
           switchMode('login');
@@ -142,6 +187,8 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
         }
       }
 
+      setChallengeRevision((value) => value + 1);
+      if (!success) refreshRegistration();
       if (success) {
         onOpenChange(false);
       }
@@ -153,11 +200,17 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
       confirmPassword,
       code,
       loading,
+      sendingCode,
       login,
       register,
       resetPassword,
       switchMode,
       onOpenChange,
+      authAllowed,
+      needsChallenge,
+      turnstileToken,
+      refreshRegistration,
+      setTurnstileToken,
     ],
   );
 
@@ -168,7 +221,13 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
   const isCodeValid = mode === 'login' || code.length === 6;
   const isTermsValid = agreedToTerms; // 所有模式都需要勾选协议
   const canSubmit =
-    isEmailValid && isPasswordValid && isConfirmValid && isCodeValid && isTermsValid;
+    isEmailValid &&
+    isPasswordValid &&
+    isConfirmValid &&
+    isCodeValid &&
+    isTermsValid &&
+    authAllowed &&
+    (!needsChallenge || !!turnstileToken);
 
   // 打开协议弹窗
   const openLegalModal = useCallback((tab: 'terms' | 'privacy') => {
@@ -230,6 +289,22 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
               }}
               className="space-y-4"
             >
+              {registration.loading ? (
+                <p role="status" className="text-xs text-fg-2">
+                  {t('syncAuth.policyLoading', '正在获取认证设置…')}
+                </p>
+              ) : registration.error ? (
+                <div role="alert" className="text-sm text-red-500">
+                  {t('syncAuth.policyFailed', '无法获取认证设置，请重试。')}
+                  <button type="button" className="ml-2 underline" onClick={registration.refresh}>
+                    {t('common.retry', '重试')}
+                  </button>
+                </div>
+              ) : mode !== 'reset' && !registrationAllowed ? (
+                <p role="status" className="text-sm text-fg-2">
+                  {t('syncAuth.registrationClosed', '服务端暂未开放注册，已有账号可正常登录。')}
+                </p>
+              ) : null}
               {/* 邮箱 */}
               <Input
                 type="email"
@@ -273,7 +348,14 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
                       onClick={() => {
                         void handleSendCode();
                       }}
-                      disabled={!isEmailValid || sendingCode || countdown > 0}
+                      disabled={
+                        !isEmailValid ||
+                        loading ||
+                        sendingCode ||
+                        countdown > 0 ||
+                        !authAllowed ||
+                        (needsChallenge && !turnstileToken)
+                      }
                       className="shrink-0 min-w-[100px]"
                     >
                       {sendingCode ? (
@@ -347,6 +429,15 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
                 />
               )}
 
+              {needsChallenge && authAllowed && (
+                <RegistrationChallenge
+                  key={challengeContext}
+                  apiUrl={registration.apiUrl}
+                  action={mode}
+                  onToken={setTurnstileToken}
+                />
+              )}
+
               {/* 用户协议同意 */}
               <div className="flex items-start gap-2.5">
                 <span className="mt-0.5">
@@ -412,7 +503,7 @@ function SyncAuthContent({ open, onOpenChange, initialMode = 'login' }: SyncAuth
                     type="button"
                     onClick={() => switchMode('register')}
                     className="text-brand-ink hover:text-brand-hover transition-colors"
-                    disabled={isAnimating}
+                    disabled={isAnimating || !registrationAllowed}
                   >
                     {t('syncAuth.goRegister', '没有账号？立即注册')}
                   </button>

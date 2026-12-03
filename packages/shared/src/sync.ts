@@ -39,12 +39,12 @@ export type CheckEmailResponse = {
 };
 
 // 同步状态
-export type SyncStatus = 
-  | 'not_logged_in'     // 未登录同步账号
-  | 'disabled'          // 已登录但未启用同步
-  | 'enabled'           // 已启用同步
-  | 'syncing'           // 正在同步中
-  | 'error';            // 同步服务连接异常
+export type SyncStatus =
+  | 'not_logged_in' // 未登录同步账号
+  | 'disabled' // 已登录但未启用同步
+  | 'enabled' // 已启用同步
+  | 'syncing' // 正在同步中
+  | 'error'; // 同步服务连接异常
 
 // 本地存储的同步配置
 export type SyncConfig = {
@@ -79,26 +79,39 @@ export const DEFAULT_SYNC_CONFIG: SyncConfig = {
 };
 
 // API 请求类型
+export type RegistrationPolicy = {
+  registrationEnabled: boolean;
+  turnstileEnabled: boolean;
+  loginTurnstileEnabled: boolean;
+  resetTurnstileEnabled: boolean;
+};
+
+export type AuthAction = 'register' | 'login' | 'reset';
+
 export type SendCodeRequest = {
   email: string;
   type: 'register' | 'reset';
+  turnstileToken?: string;
 };
 
 export type RegisterRequest = {
   email: string;
   password: string;
   code: string;
+  turnstileToken?: string;
 };
 
 export type LoginRequest = {
   email: string;
   password: string;
+  turnstileToken?: string;
 };
 
 export type ResetPasswordRequest = {
   email: string;
   code: string;
   newPassword: string;
+  turnstileToken?: string;
 };
 
 export type RefreshRequest = {

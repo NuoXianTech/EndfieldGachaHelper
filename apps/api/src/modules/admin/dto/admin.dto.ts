@@ -30,6 +30,12 @@ export class AdminStateDto {
 export class AdminRankingDto {
   @IsBoolean() blocked!: boolean;
 }
+export class AdminRegistrationDto {
+  @IsBoolean() registrationEnabled!: boolean;
+  @IsBoolean() turnstileEnabled!: boolean;
+  @IsBoolean() loginTurnstileEnabled!: boolean;
+  @IsBoolean() resetTurnstileEnabled!: boolean;
+}
 export class AdminConfirmDto {
   @IsString() @MinLength(1) @MaxLength(191) confirmation!: string;
 }

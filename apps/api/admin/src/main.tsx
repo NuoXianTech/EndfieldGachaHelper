@@ -15,6 +15,7 @@ import {
   X,
   Menu,
   LockKeyhole,
+  ShieldCheck,
 } from 'lucide-react';
 import { api, ApiError, setCsrf } from './api';
 import { Button, ConfirmAction, Loading } from './components';
@@ -29,12 +30,14 @@ import {
 } from './pages';
 import type { Account, Action, Session } from './types';
 import './style.css';
+import { RegistrationPage } from './RegistrationPage';
 
 const navigation = [
   { id: 'overview', label: '运行总览', Icon: Activity },
   { id: 'users', label: '用户管理', Icon: Users },
   { id: 'accounts', label: '云端档案', Icon: Database },
   { id: 'rankings', label: '排行榜', Icon: Trophy },
+  { id: 'registration', label: '认证设置', Icon: ShieldCheck },
   { id: 'logs', label: '操作日志', Icon: ScrollText },
 ] as const;
 type Section = (typeof navigation)[number]['id'];
@@ -339,6 +342,8 @@ function App() {
             <AccountsPage {...props} openAccount={setAccount} />
           ) : section === 'rankings' ? (
             <RankingPage {...props} />
+          ) : section === 'registration' ? (
+            <RegistrationPage {...props} />
           ) : (
             <LogsPage {...props} />
           )}

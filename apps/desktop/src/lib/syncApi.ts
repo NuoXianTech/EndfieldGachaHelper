@@ -6,6 +6,7 @@
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
 import type {
   AuthResponse,
+  RegistrationPolicy,
   RefreshResponse,
   OkResponse,
   CheckEmailResponse,
@@ -245,9 +246,10 @@ async function request<T>(
     method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
     body?: unknown;
     accessToken?: string;
+    signal?: AbortSignal;
   } = {},
 ): Promise<T> {
-  const { method = 'GET', body, accessToken } = options;
+  const { method = 'GET', body, accessToken, signal } = options;
   const url = `${getApiUrl()}${endpoint}`;
 
   const doRequest = async (token?: string): Promise<T> => {
@@ -264,6 +266,7 @@ async function request<T>(
     const fetchOptions: RequestInit = {
       method,
       headers,
+      ...(signal ? { signal } : {}),
     };
 
     if (body) {
@@ -324,6 +327,24 @@ async function request<T>(
  * 同步 API 客户端
  */
 export const syncApi = {
+  async getRegistrationPolicy(signal?: AbortSignal): Promise<RegistrationPolicy> {
+    const result = await request<RegistrationPolicy>('/auth/config', signal ? { signal } : {});
+    if (
+      typeof result?.registrationEnabled !== 'boolean' ||
+      typeof result.turnstileEnabled !== 'boolean' ||
+      (result.loginTurnstileEnabled !== undefined &&
+        typeof result.loginTurnstileEnabled !== 'boolean') ||
+      (result.resetTurnstileEnabled !== undefined &&
+        typeof result.resetTurnstileEnabled !== 'boolean')
+    )
+      throw new SyncApiError(502, '认证配置响应异常');
+    // Older servers support registration verification only.
+    return {
+      ...result,
+      loginTurnstileEnabled: result.loginTurnstileEnabled ?? false,
+      resetTurnstileEnabled: result.resetTurnstileEnabled ?? false,
+    };
+  },
   /**
    * 发送验证码
    */

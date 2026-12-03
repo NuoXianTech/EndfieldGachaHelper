@@ -198,6 +198,11 @@ const resources = {
       // 同步认证弹窗
       syncAuth: {
         loginTitle: '登录同步账号',
+        policyLoading: '正在获取认证设置…',
+        policyFailed: '无法获取认证设置，请重试。',
+        registrationClosed: '服务端暂未开放注册，已有账号可正常登录。',
+        turnstileTitle: '人机验证',
+        turnstileFailed: '验证未完成或已过期，请重试。',
         registerTitle: '注册同步账号',
         resetTitle: '重置密码',
         loginDesc: '登录后可将抽卡记录同步到云端',
@@ -839,6 +844,11 @@ const resources = {
       // Sync auth modal
       syncAuth: {
         loginTitle: 'Login to Sync Account',
+        policyLoading: 'Loading authentication settings…',
+        policyFailed: 'Could not load authentication settings. Please try again.',
+        registrationClosed: 'Registration is currently closed. Existing accounts can still log in.',
+        turnstileTitle: 'Human verification',
+        turnstileFailed: 'Verification is incomplete or expired. Please try again.',
         registerTitle: 'Register Sync Account',
         resetTitle: 'Reset Password',
         loginDesc: 'Log in to sync your gacha records to the cloud',
@@ -1488,6 +1498,11 @@ const resources = {
       // Sync auth modal
       syncAuth: {
         loginTitle: '同期アカウントにログイン',
+        policyLoading: '認証設定を取得しています…',
+        policyFailed: '認証設定を取得できません。もう一度お試しください。',
+        registrationClosed: '現在、新規登録は停止中です。既存のアカウントはログインできます。',
+        turnstileTitle: '人間認証',
+        turnstileFailed: '認証が未完了または期限切れです。もう一度お試しください。',
         registerTitle: '同期アカウントを登録',
         resetTitle: 'パスワードをリセット',
         loginDesc: 'ログインするとガチャ記録をクラウドに同期できます',
