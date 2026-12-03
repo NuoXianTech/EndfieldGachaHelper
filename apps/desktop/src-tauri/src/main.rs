@@ -4,7 +4,6 @@ mod distribution;
 
 use serde::Serialize;
 use tauri::{
-    image::Image,
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder,
     WindowEvent,
@@ -277,13 +276,8 @@ fn main() {
             is_portable
         ])
         .setup(|app| {
-            // 加载托盘图标
-            let icon = Image::from_path("icons/icon.png")
-                .or_else(|_| Image::from_path("icons/32x32.png"))
-                .unwrap_or_else(|_| {
-                    // 如果找不到图标文件，使用默认图标
-                    app.default_window_icon().cloned().unwrap()
-                });
+            // 使用内置图标，确保便携版从任意工作目录启动时都保持一致。
+            let icon = app.default_window_icon().cloned().expect("缺少内置应用图标");
 
             // 创建托盘图标（不使用原生菜单）
             let _tray = TrayIconBuilder::new()

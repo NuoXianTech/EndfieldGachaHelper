@@ -16,9 +16,9 @@
     "lint": "eslint .",
     "prelint": "npm run pools:generate --prefix ../.. -- --target=desktop",
     "tauri": "tauri",
-    "icons:generate": "tauri icon -o src-tauri/icons public/app-icon.svg",
-    "tauri:dev": "npm run icons:generate && tauri dev",
-    "tauri:build": "npm run icons:generate && tauri build"
+    "icons:generate": "tauri icon -o src-tauri/icons public/icon.png",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
   },
   "dependencies": {
     "@efgachahelper/pool-data": "*",

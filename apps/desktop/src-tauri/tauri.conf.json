@@ -4,8 +4,8 @@
   "version": "0.5.2",
   "identifier": "com.efgachahelper.dev",
   "build": {
-    "beforeDevCommand": "npm run dev",
-    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run icons:generate && npm run dev",
+    "beforeBuildCommand": "npm run icons:generate && npm run build",
     "devUrl": "http://localhost:5273",
     "frontendDist": "../dist"
   },

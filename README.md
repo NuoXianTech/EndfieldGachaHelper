@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="apps/desktop/public/app-icon.svg" width="128" alt="Logo"/>
+  <img src="apps/desktop/public/icon.png" width="128" alt="Logo"/>
 
   <h1>终末地抽卡助手</h1>
 
@@ -84,6 +84,8 @@ npm run dev:api
 # 构建 Tauri 桌面应用
 npm run tauri:build -w @efgachahelper/desktop
 ```
+
+应用图标统一使用 `apps/desktop/public/icon.png`。Tauri 开发和构建时会自动生成原生图标；更换图片后，需要重新构建并替换便携包中的 EXE。
 
 ## 目录结构
 
