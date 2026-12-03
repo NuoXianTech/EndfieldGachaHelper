@@ -15,6 +15,7 @@ import { formatDateShort, parseDate } from '../../../lib/dateUtils';
 import { CharacterAvatar, WeaponAvatar } from '../../components';
 import type { TimelineEntry } from './timeline';
 import { ArchiveMark } from '../../components/ArchiveMark';
+import journeyStyles from './SixStarJourney.module.css';
 
 const rarityStyles: Record<number, { fill: string; stroke: string; text: string }> = {
   6: { fill: 'bg-[#d38b43]', stroke: 'stroke-[#d38b43]', text: 'text-[#b77d3b]' },
@@ -84,11 +85,19 @@ export function RecordAvatar({ record }: { record: UnifiedGachaRecord }) {
 export function SixStarJourney({ entries }: { entries: TimelineEntry[] }) {
   const { t } = useTranslation();
   const visible = entries.slice(-6);
+  const byDate = new Map<string, { timestamp: string; count: number }>();
+  for (const entry of visible) {
+    const date = formatDateShort(entry.record.gachaTs);
+    const group = byDate.get(date);
+    if (group) group.count += 1;
+    else byDate.set(date, { timestamp: entry.record.gachaTs, count: 1 });
+  }
+  const days = Array.from(byDate, ([date, group]) => ({ date, ...group }));
   const maximum = Math.max(80, ...visible.map((item) => Math.ceil((item.pulls ?? 0) / 20) * 20));
   const points = visible.map((entry, i) => ({
     entry,
     x: ((i + 0.5) / visible.length) * 100,
-    y: 82 - ((entry.pulls ?? 0) / maximum) * 60,
+    y: 78 - ((entry.pulls ?? 0) / maximum) * 54,
   }));
   const line = points.map((point) => `${point.x * 7},${point.y * 2}`).join(' ');
   return (
@@ -106,77 +115,104 @@ export function SixStarJourney({ entries }: { entries: TimelineEntry[] }) {
       {visible.length ? (
         <div className="px-4 sm:px-5">
           <div className="mt-5 text-xs text-fg-2">{t('workspace.interval')}</div>
-          <div className="relative mt-2.5 h-52 pb-8 pl-5 2xl:h-60">
-            <div className="relative h-full">
-              <div
-                className="absolute -left-5 bottom-[18%] top-[22%] flex flex-col justify-between text-xs text-fg-2"
-                aria-hidden="true"
-              >
+          <div className={`mt-2.5 pb-3 ${journeyStyles.chart}`}>
+            <div className="pl-5">
+              <div className="relative h-60 2xl:h-64">
                 {[maximum, maximum / 2, 0].map((value) => (
-                  <span key={value}>{value}</span>
+                  <span
+                    key={value}
+                    className="absolute -left-5 -translate-y-1/2 text-xs text-fg-2"
+                    style={{ top: `${78 - (value / maximum) * 54}%` }}
+                    aria-hidden="true"
+                  >
+                    {value}
+                  </span>
+                ))}
+                <div
+                  className="absolute inset-x-0 bottom-[22%] top-[24%] flex flex-col justify-between [&>i]:w-full [&>i]:border-t [&>i]:border-dashed [&>i]:border-border"
+                  aria-hidden="true"
+                >
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <svg
+                  className="absolute inset-0 size-full overflow-visible"
+                  viewBox="0 0 700 200"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <polyline
+                    points={line}
+                    fill="none"
+                    stroke="var(--chart-line)"
+                    strokeWidth="2"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
+                {points.map(({ entry, x, y }) => (
+                  <Link
+                    key={entry.record.recordUid}
+                    className={`absolute z-1 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center no-underline [&>div]:outline-2 [&>div]:outline-bg-1 hover:[&>div]:outline-fg-2 ${journeyStyles.point}`}
+                    style={{ left: `${x}%`, top: `${y}%`, width: `${100 / visible.length}%` }}
+                    to={`/records?rarity=6&search=${encodeURIComponent(entry.record.itemName)}`}
+                    aria-label={t('workspace.viewRecord', { name: entry.record.itemName })}
+                    title={entry.record.itemName}
+                  >
+                    <span
+                      className={`absolute bottom-[calc(100%+5px)] whitespace-nowrap rounded-sm bg-bg-1 px-1 font-display text-lg font-medium text-fg-0 ${journeyStyles.pulls}`}
+                    >
+                      {entry.pulls ?? t('workspace.free')}
+                      {entry.pulls !== null ? (
+                        <small className="ml-1 font-sans text-xs font-normal text-fg-2">
+                          {t('stats.pulls')}
+                        </small>
+                      ) : null}
+                    </span>
+                    <RecordAvatar record={entry.record} />
+                    <span
+                      className="absolute top-[calc(100%+5px)] truncate rounded-sm bg-bg-1 px-1 text-center text-xs text-fg-1"
+                      style={{ maxWidth: 'min(5rem, calc(100% - 8px))' }}
+                    >
+                      {entry.record.itemName}
+                    </span>
+                  </Link>
                 ))}
               </div>
               <div
-                className="absolute inset-x-0 bottom-[18%] top-[22%] flex flex-col justify-between [&>i]:w-full [&>i]:border-t [&>i]:border-dashed [&>i]:border-border"
-                aria-hidden="true"
+                className="grid items-start"
+                style={{ gridTemplateColumns: `repeat(${visible.length}, minmax(0, 1fr))` }}
               >
-                <i />
-                <i />
-                <i />
+                {days.map((day) => (
+                  <div
+                    key={day.date}
+                    className="min-w-0 px-1"
+                    style={{ gridColumn: `span ${day.count}` }}
+                  >
+                    <div
+                      className="mb-2 h-1.5 rounded-b-sm border-x border-b border-border"
+                      aria-hidden="true"
+                    />
+                    <time
+                      className="block whitespace-nowrap text-center text-xs text-fg-2"
+                      dateTime={parseDate(day.timestamp)?.toISOString()}
+                      aria-label={day.date}
+                      title={day.date}
+                    >
+                      <span className={journeyStyles.fullDate}>{day.date}</span>
+                      <span className={journeyStyles.compactDate} aria-hidden="true">
+                        <span>{parseDate(day.timestamp)?.getFullYear()}</span>
+                        <span>
+                          {parseDate(day.timestamp)?.toLocaleDateString(undefined, {
+                            month: '2-digit',
+                            day: '2-digit',
+                          }) ?? '-'}
+                        </span>
+                      </span>
+                    </time>
+                  </div>
+                ))}
               </div>
-              <svg
-                className="absolute inset-0 size-full overflow-visible"
-                viewBox="0 0 700 200"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <polyline
-                  points={line}
-                  fill="none"
-                  stroke="var(--chart-line)"
-                  strokeWidth="2"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-              {points.map(({ entry, x, y }) => (
-                <Link
-                  key={entry.record.recordUid}
-                  className="absolute z-1 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center no-underline [&>div]:outline-2 [&>div]:outline-bg-1 hover:[&>div]:outline-fg-2 max-sm:[&>div]:h-8.5 max-sm:[&>div]:w-8"
-                  style={{ left: `${x}%`, top: `${y}%` }}
-                  to={`/records?rarity=6&search=${encodeURIComponent(entry.record.itemName)}`}
-                  aria-label={t('workspace.viewRecord', { name: entry.record.itemName })}
-                >
-                  <span className="absolute bottom-[calc(100%+5px)] whitespace-nowrap font-display text-lg font-medium text-fg-0 max-sm:text-base">
-                    {entry.pulls ?? t('workspace.free')}
-                    {entry.pulls !== null ? (
-                      <small className="ml-1 font-sans text-xs font-normal text-fg-2">
-                        {t('stats.pulls')}
-                      </small>
-                    ) : null}
-                  </span>
-                  <RecordAvatar record={entry.record} />
-                  <span className="absolute top-[calc(100%+5px)] max-w-20 truncate text-xs text-fg-1 max-sm:max-w-13 max-sm:text-xs">
-                    {entry.record.itemName}
-                  </span>
-                </Link>
-              ))}
-            </div>
-            <div className="absolute bottom-1.5 left-5 right-0 flex text-xs text-fg-2">
-              {visible.map(({ record }) => (
-                <span
-                  key={record.recordUid}
-                  className="min-w-0 flex-1 text-center"
-                  title={formatDateShort(record.gachaTs)}
-                >
-                  <span className="hidden sm:inline">{formatDateShort(record.gachaTs)}</span>
-                  <span className="sm:hidden">
-                    {parseDate(record.gachaTs)?.toLocaleDateString(undefined, {
-                      month: '2-digit',
-                      day: '2-digit',
-                    }) ?? '-'}
-                  </span>
-                </span>
-              ))}
             </div>
           </div>
           <p className="border-t border-border py-3 text-xs leading-relaxed text-fg-2">

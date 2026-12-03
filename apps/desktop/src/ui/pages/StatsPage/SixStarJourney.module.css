@@ -1,0 +1,40 @@
+.chart {
+  container-type: inline-size;
+}
+
+.compactDate {
+  display: none;
+}
+
+@container (max-width: 640px) {
+  .fullDate {
+    display: none;
+  }
+
+  .compactDate {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .compactDate > :first-child {
+    font-size: 10px;
+  }
+}
+
+@container (max-width: 520px) {
+  .point > div {
+    width: 32px;
+    height: 32px;
+  }
+
+  .pulls {
+    padding-inline: 2px;
+    font-size: 16px;
+  }
+
+  .pulls > small {
+    margin-left: 2px;
+    font-size: 10px;
+  }
+}
