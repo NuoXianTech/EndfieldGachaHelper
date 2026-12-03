@@ -15,9 +15,6 @@ import {
   ChevronRight,
   User,
   Cloud,
-  CloudOff,
-  AlertCircle,
-  Loader2,
   Info,
   PanelLeftClose,
   PanelLeftOpen,
@@ -29,7 +26,7 @@ import {
 } from 'lucide-react';
 import { setTheme, useTheme } from '../theme';
 import { useAccounts } from '../../hooks/useEndfield';
-import { useSyncConfig, useSyncHealth } from '../../hooks/useSync';
+import { useSyncHealth } from '../../hooks/useSync';
 import { useAutoSync } from '../../hooks/sync/useAutoSync';
 import { useTray } from '../../hooks/useTray';
 import {
@@ -41,7 +38,6 @@ import {
   Button,
 } from '../components';
 import { PageLoading } from '../components/PageLoading';
-import { formatDistanceToNow } from '../../lib/dateUtils';
 import { getSidebarCollapsed, parseAccountKey, setSidebarCollapsed } from '../../lib/storage';
 import { useUpdate } from '../../hooks/update';
 import { Select } from '../components/Select';
@@ -65,7 +61,6 @@ export function MainLayout() {
   const navigate = useNavigate();
   const outlet = useOutlet();
   const { activeAccount, accounts = [], activeUid, selectAccount } = useAccounts();
-  const { status, lastSyncAt } = useSyncConfig();
   const { hasUpdate } = useUpdate();
   useSyncHealth();
   useAutoSync();
@@ -79,20 +74,6 @@ export function MainLayout() {
     (activeAccount
       ? parseAccountKey(activeAccount.uid)?.roleId || activeAccount.uid
       : t('account.addAccount'));
-  const syncLabel =
-    status === 'enabled'
-      ? lastSyncAt
-        ? t('syncStatus.lastSync', { time: formatDistanceToNow(lastSyncAt) })
-        : t('syncStatus.enabled')
-      : t(`syncStatus.${status === 'not_logged_in' ? 'notLoggedIn' : status}`);
-  const SyncIcon =
-    status === 'syncing'
-      ? Loader2
-      : status === 'error'
-        ? AlertCircle
-        : status === 'not_logged_in'
-          ? CloudOff
-          : Cloud;
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -213,7 +194,7 @@ export function MainLayout() {
               </div>
             ))}
           </nav>
-          <div className="mt-auto pt-6">
+          <div className="mt-auto pt-6 [@media(max-height:850px)]:pt-2">
             <div
               className={`border-t border-white/15 px-2 py-5 text-gray-400 [@media(max-height:850px)]:hidden ${sidebarText}`}
             >
@@ -239,19 +220,6 @@ export function MainLayout() {
                   {activeAccount?.channelName || t('account.noAccountTip')}
                 </small>
               </span>
-            </NavLink>
-            <NavLink
-              to="/cloud-sync"
-              className={`flex items-center gap-2 px-2 py-2 text-[10px] ${status === 'error' ? 'text-red-300' : 'text-gray-400'}`}
-              title={syncLabel}
-              aria-label={syncLabel}
-              onClick={() => setMobileNavOpen(false)}
-            >
-              <SyncIcon
-                size={15}
-                className={`shrink-0 ${status === 'syncing' ? 'animate-spin' : ''}`}
-              />
-              <span className={`truncate ${sidebarText}`}>{syncLabel}</span>
             </NavLink>
           </div>
         </aside>
