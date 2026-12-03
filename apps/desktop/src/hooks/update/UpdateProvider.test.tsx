@@ -11,21 +11,15 @@ const fixture = vi.hoisted(() => ({
   status: 'idle',
   info: null as UpdateInfo | null,
   error: null as string | null,
-  errorStage: null as 'check' | 'download' | 'restart' | null,
   check: vi.fn<() => Promise<void>>(),
-  invoke: vi.fn(),
 }));
-vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => fixture.native, invoke: fixture.invoke }));
+vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => fixture.native }));
 vi.mock('../useUpdater', () => ({
   useUpdater: () => ({
     status: fixture.status,
     updateInfo: fixture.info,
-    progress: 0,
     error: fixture.error,
-    errorStage: fixture.errorStage,
     checkForUpdate: fixture.check,
-    downloadAndInstall: vi.fn(),
-    restartApp: vi.fn(),
   }),
 }));
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -44,9 +38,7 @@ beforeEach(() => {
   fixture.status = 'idle';
   fixture.info = null;
   fixture.error = null;
-  fixture.errorStage = null;
   fixture.check.mockReset().mockResolvedValue();
-  fixture.invoke.mockReset().mockResolvedValue(false);
   localStorage.clear();
 });
 afterEach(() => {
@@ -73,56 +65,45 @@ it('keeps one startup check and reschedules periodic checks after a manual check
   expect(vi.getTimerCount()).toBe(0);
 });
 
-it('preserves a dismissed update notice but shows the ready-to-restart notice', async () => {
+it('preserves a dismissed release notice but shows a different new release', async () => {
   const view = renderHook(() => useUpdate(), { wrapper });
   await advance(1000);
-  fixture.info = { version: '9.9.9' };
+  fixture.info = {
+    version: '9.9.9',
+    url: 'https://github.com/NuoXianTech/EndfieldGachaHelper/releases/tag/v9.9.9',
+  };
   fixture.status = 'available';
   view.rerender();
   expect(view.result.current.toastOpen).toBe(true);
   act(() => view.result.current.setToastOpen(false));
   view.rerender();
   expect(view.result.current.toastOpen).toBe(false);
-  fixture.status = 'downloading';
-  view.rerender();
-  expect(view.result.current.toastOpen).toBe(false);
-  fixture.status = 'ready';
+  fixture.info = {
+    version: '10.0.0',
+    url: 'https://github.com/NuoXianTech/EndfieldGachaHelper/releases/tag/v10.0.0',
+  };
   view.rerender();
   expect(view.result.current.toastOpen).toBe(true);
 });
 
-it('does not invoke native updater services in a browser', async () => {
+it('does not run background checks in a browser preview', async () => {
   fixture.native = false;
   renderHook(() => useUpdate(), { wrapper });
   await advance(60_000);
   expect(fixture.check).not.toHaveBeenCalled();
-  expect(fixture.invoke).not.toHaveBeenCalled();
 });
 
-it('shows manual check and download errors, while keeping background check failures quiet', async () => {
+it('shows manual check errors while keeping background check failures quiet', async () => {
   const view = renderHook(() => useUpdate(), { wrapper });
   await advance(1000);
   fixture.status = 'error';
   fixture.error = 'network error';
-  fixture.errorStage = 'check';
   view.rerender();
   expect(view.result.current.toastOpen).toBe(false);
   await act(() => view.result.current.checkForUpdate('manual'));
   expect(view.result.current.toastOpen).toBe(true);
   act(() => view.result.current.setToastOpen(false));
   expect(view.result.current.toastOpen).toBe(false);
-  fixture.status = 'available';
-  fixture.info = { version: '0.6.0' };
-  view.rerender();
-  act(() => view.result.current.setToastOpen(false));
-  fixture.status = 'error';
-  fixture.errorStage = 'download';
-  view.rerender();
-  expect(view.result.current.toastOpen).toBe(true);
-  act(() => view.result.current.setToastOpen(false));
-  fixture.errorStage = 'restart';
-  view.rerender();
-  expect(view.result.current.toastOpen).toBe(true);
 });
 
 it('keeps an explicit toast retry visible through checking and its no-update result', () => {

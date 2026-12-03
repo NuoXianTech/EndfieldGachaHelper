@@ -133,7 +133,7 @@ export function AboutPage() {
             <div>
               <h2 className="text-base font-semibold">{t('about.versionUpdate', '版本更新')}</h2>
               <p className="text-sm text-fg-1">
-                {t('about.versionUpdateDesc', '检查并安装最新版本')}
+                {t('about.versionUpdateDesc', '检查 GitHub 最新版本，前往发布页下载')}
               </p>
             </div>
           </div>

@@ -86,4 +86,4 @@ npm test
 
 真实 MySQL 集成测试使用单独的测试数据库：设置 `DATABASE_URL` 指向名称以 `_test` 结尾的专用库，设置 `RUN_DB_TESTS=1`，执行 `npm run db:deploy` 和 `npm run test:integration`。测试创建隔离账号、验证认证/同步/排行行为，结束后清理测试账号。
 
-桌面自动更新的安装包、签名和 latest.json 单独发布，与本进程生命周期无关。签名私钥不能上传服务端。
+桌面端直接检查 GitHub Releases 的最新正式版本，提示用户前往发布页手动下载。后端无需托管更新清单、安装包或签名私钥。

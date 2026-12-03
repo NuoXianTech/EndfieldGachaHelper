@@ -6,6 +6,7 @@ import App from './App';
 const sync = vi.hoisted(() => ({
   manualSync: vi.fn<() => Promise<{ success: boolean }>>(),
 }));
+const updates = vi.hoisted(() => ({ render: vi.fn() }));
 
 vi.mock('../hooks/sync/config', () => ({ AUTO_SYNC_INTERVAL: 300_000 }));
 vi.mock('../hooks/sync/useSyncConfig', () => ({
@@ -31,7 +32,10 @@ vi.mock('../hooks/useSync', async () => ({
 vi.mock('../hooks/useEndfield', () => ({ useAccounts: () => ({ activeAccount: null }) }));
 vi.mock('../hooks/useTray', () => ({ useTray: () => ({ showCloseConfirm: false }) }));
 vi.mock('../hooks/update', () => ({
-  UpdateProvider: ({ children }: { children: ReactNode }) => children,
+  UpdateProvider: ({ children }: { children: ReactNode }) => {
+    updates.render();
+    return children;
+  },
   useUpdate: () => ({ hasUpdate: false }),
 }));
 vi.mock('../lib/storage', () => ({
@@ -96,6 +100,7 @@ it('keeps one automatic scheduler while navigating into and out of cloud sync', 
     </StrictMode>,
   );
   expect(screen.getByText('Statistics content')).toBeTruthy();
+  expect(updates.render).toHaveBeenCalled();
   await advance(2000);
   expect(sync.manualSync).toHaveBeenCalledTimes(1);
 
@@ -112,7 +117,7 @@ it('keeps one automatic scheduler while navigating into and out of cloud sync', 
   expect(sync.manualSync).toHaveBeenCalledTimes(2);
 });
 
-it('does not start automatic sync in the standalone tray route', async () => {
+it('does not start sync or update checking in the standalone tray route', async () => {
   window.history.replaceState(null, '', '/tray-menu');
   render(
     <StrictMode>
@@ -123,4 +128,5 @@ it('does not start automatic sync in the standalone tray route', async () => {
   expect(screen.getByText('Tray menu content')).toBeTruthy();
   await advance(600_000);
   expect(sync.manualSync).not.toHaveBeenCalled();
+  expect(updates.render).not.toHaveBeenCalled();
 });

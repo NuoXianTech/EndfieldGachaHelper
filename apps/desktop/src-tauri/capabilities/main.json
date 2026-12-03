@@ -27,6 +27,7 @@
     {
       "identifier": "http:allow-fetch",
       "allow": [
+        { "url": "https://api.github.com/repos/NuoXianTech/EndfieldGachaHelper/releases/latest" },
         { "url": "https://as.hypergryph.com/**" },
         { "url": "https://as.gryphline.com/**" },
         { "url": "https://binding-api-account-prod.hypergryph.com/**" },
@@ -47,6 +48,7 @@
     {
       "identifier": "http:allow-fetch-cancel",
       "allow": [
+        { "url": "https://api.github.com/repos/NuoXianTech/EndfieldGachaHelper/releases/latest" },
         { "url": "https://as.hypergryph.com/**" },
         { "url": "https://as.gryphline.com/**" },
         { "url": "https://binding-api-account-prod.hypergryph.com/**" },
@@ -67,6 +69,7 @@
     {
       "identifier": "http:allow-fetch-read-body",
       "allow": [
+        { "url": "https://api.github.com/repos/NuoXianTech/EndfieldGachaHelper/releases/latest" },
         { "url": "https://as.hypergryph.com/**" },
         { "url": "https://as.gryphline.com/**" },
         { "url": "https://binding-api-account-prod.hypergryph.com/**" },
@@ -87,6 +90,7 @@
     {
       "identifier": "http:allow-fetch-send",
       "allow": [
+        { "url": "https://api.github.com/repos/NuoXianTech/EndfieldGachaHelper/releases/latest" },
         { "url": "https://as.hypergryph.com/**" },
         { "url": "https://as.gryphline.com/**" },
         { "url": "https://binding-api-account-prod.hypergryph.com/**" },
@@ -126,10 +130,7 @@
     "sql:allow-execute",
     "sql:allow-select",
     "sql:allow-close",
-    "updater:default",
-    "process:default",
-    "process:allow-restart",
+    "process:allow-exit",
     "core:webview:allow-create-webview-window"
   ]
 }
-

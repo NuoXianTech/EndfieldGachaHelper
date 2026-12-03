@@ -1,7 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod distribution;
-
 use serde::Serialize;
 use tauri::{
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -248,14 +246,6 @@ fn prepare_db_path(app: AppHandle) -> Result<String, String> {
     Ok(format!("sqlite:{}", db_path))
 }
 
-/// Tauri 命令：按当前可执行文件的位置判断安装版与便携版。
-#[tauri::command]
-fn is_portable() -> bool {
-    std::env::current_exe()
-        .map(|executable| distribution::is_portable_executable(&executable))
-        .unwrap_or(true)
-}
-
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_http::init())
@@ -263,7 +253,6 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_sql::Builder::default().build())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             close_tray_menu,
@@ -272,8 +261,7 @@ fn main() {
             quit_app,
             toggle_sync,
             set_auto_sync,
-            prepare_db_path,
-            is_portable
+            prepare_db_path
         ])
         .setup(|app| {
             // 使用内置图标，确保便携版从任意工作目录启动时都保持一致。

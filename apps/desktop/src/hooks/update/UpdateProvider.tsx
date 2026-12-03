@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { invoke, isTauri } from '@tauri-apps/api/core';
+import { isTauri } from '@tauri-apps/api/core';
 import { useUpdater } from '../useUpdater';
 import { UpdateContext, type UpdateCheckSource } from './UpdateContext';
 
@@ -9,8 +9,7 @@ type Props = { children: React.ReactNode; startupDelayMs?: number };
 
 export function UpdateProvider({ children, startupDelayMs = 2500 }: Props) {
   const updater = useUpdater();
-  const { status, updateInfo, error, errorStage, checkForUpdate: check } = updater;
-  const [isPortable, setIsPortable] = useState(false);
+  const { status, updateInfo, error, checkForUpdate: check } = updater;
   const [lastCheckedAt, setLastCheckedAt] = useState<number | null>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_LAST_CHECKED_AT);
     const value = saved ? Number(saved) : NaN;
@@ -22,24 +21,9 @@ export function UpdateProvider({ children, startupDelayMs = 2500 }: Props) {
   const [forceToast, setForceToast] = useState(false);
   const checking = useRef(false);
 
-  useEffect(() => {
-    if (!isTauri()) return;
-    let disposed = false;
-    void invoke<boolean>('is_portable')
-      .then((value) => {
-        if (!disposed) setIsPortable(value);
-      })
-      .catch(() => {
-        if (!disposed) setIsPortable(true);
-      });
-    return () => {
-      disposed = true;
-    };
-  }, []);
-
   const checkForUpdate = useCallback(
     async (nextSource: UpdateCheckSource = 'manual') => {
-      if (checking.current || status === 'checking' || status === 'downloading') return;
+      if (checking.current || status === 'checking') return;
       checking.current = true;
       setSource(nextSource);
       const time = Date.now();
@@ -66,14 +50,7 @@ export function UpdateProvider({ children, startupDelayMs = 2500 }: Props) {
   }, [startupDelayMs]);
 
   useEffect(() => {
-    if (
-      !isTauri() ||
-      !started ||
-      !lastCheckedAt ||
-      status === 'checking' ||
-      status === 'downloading'
-    )
-      return;
+    if (!isTauri() || !started || !lastCheckedAt || status === 'checking') return;
     const timer = setTimeout(
       () => {
         void checkForUpdate('auto');
@@ -83,21 +60,18 @@ export function UpdateProvider({ children, startupDelayMs = 2500 }: Props) {
     return () => clearTimeout(timer);
   }, [started, lastCheckedAt, status, checkForUpdate]);
 
-  const hasUpdate = status === 'available' || status === 'downloading' || status === 'ready';
-  const showError =
-    status === 'error' &&
-    (source === 'manual' || errorStage === 'download' || errorStage === 'restart');
+  const hasUpdate = status === 'available';
+  const showError = status === 'error' && source === 'manual';
   const toastKey = showError
-    ? `error:${lastCheckedAt}:${errorStage}:${error}`
+    ? `error:${lastCheckedAt}:${error}`
     : hasUpdate
-      ? `${status === 'ready' ? 'ready' : 'available'}:${updateInfo?.version ?? ''}`
+      ? `available:${updateInfo?.version ?? ''}`
       : null;
   const toastOpen =
     (hasUpdate ||
       showError ||
       (forceToast && (status === 'checking' || status === 'not-available'))) &&
-    (forceToast ||
-      ((showError || source === 'auto' || status === 'ready') && dismissedToast !== toastKey));
+    (forceToast || ((showError || source === 'auto') && dismissedToast !== toastKey));
   const setToastOpen = useCallback(
     (open: boolean) => {
       setForceToast(open);
@@ -110,7 +84,6 @@ export function UpdateProvider({ children, startupDelayMs = 2500 }: Props) {
     <UpdateContext.Provider
       value={{
         ...updater,
-        isPortable,
         hasUpdate,
         lastCheckedAt,
         nextAutoCheckAt: lastCheckedAt ? lastCheckedAt + TWELVE_HOURS_MS : null,
