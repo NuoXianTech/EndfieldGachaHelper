@@ -99,10 +99,9 @@ npm run tauri:build -w @efgachahelper/desktop
 │   │       ├── currencies/      # 嵌晶玉、武库配额图标
 │   │       └── pools/           # 中文卡池快照
 │   └── api/         # NestJS 后端 API
-├── packages/
-│   ├── shared/      # 共享类型定义
-│   └── pool-data/   # 卡池解析、缓存、维护工具与校验测试
-└── infra/           # 基础设施脚本
+└── packages/
+    ├── shared/      # 共享类型定义
+    └── pool-data/   # 卡池解析、缓存、维护工具与校验测试
 ```
 
 ## 免责声明
