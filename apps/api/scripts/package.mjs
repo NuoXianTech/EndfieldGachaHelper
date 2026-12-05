@@ -86,7 +86,10 @@ async function main() {
     .replace(/\.\d+Z$/, 'Z');
   const directory = path.join(apiRoot, 'releases', stamp);
   await stageServer({ output: path.join(directory, 'server') });
-  const archive = path.join(directory, 'EndfieldGachaHelper-server.tar.gz');
+  const { version } = JSON.parse(
+    await readFile(path.join(directory, 'server', 'package.json'), 'utf8'),
+  );
+  const archive = path.join(directory, `EndfieldGachaHelper-server_${version}.tar.gz`);
   const result = spawnSync('tar', ['-czf', archive, '-C', directory, 'server'], {
     stdio: 'inherit',
   });

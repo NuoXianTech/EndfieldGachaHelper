@@ -247,6 +247,17 @@ fn prepare_db_path(app: AppHandle) -> Result<String, String> {
 }
 
 fn main() {
+    let mut context = tauri::generate_context!();
+    // 以 EXE 旁的标记文件启用便携模式，不受启动时工作目录影响。
+    if std::env::current_exe()
+        .map(|executable| executable.with_file_name("portable.flag").is_file())
+        .unwrap_or(false)
+    {
+        context.config_mut().app.app_directories_override = Some(
+            tauri::utils::config::AppDirectoriesOverride::Root("./userdata".into()),
+        );
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_fs::init())
@@ -325,7 +336,7 @@ fn main() {
                 _ => {}
             }
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("启动 Tauri 应用失败");
 }
 

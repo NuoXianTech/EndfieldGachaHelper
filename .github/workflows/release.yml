@@ -1,0 +1,201 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag to build (for example, v0.1.0 or v0.1.0-beta.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  desktop:
+    name: Windows x64 installer and portable archive
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - name: Validate the release version
+        id: version
+        working-directory: apps/desktop
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const semver = require('semver');
+          const tag = process.env.RELEASE_TAG;
+          const version = tag.slice(1);
+          if (!tag.startsWith('v') || semver.valid(version) !== version) {
+            throw new Error('Expected vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-prerelease');
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,
+            `version=${version}\nprerelease=${semver.prerelease(version) !== null}\n`);
+          NODE
+
+      # Tauri and Vite both read apps/desktop/package.json for the app version.
+      - name: Set the app version from the tag
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: npm version "$RELEASE_VERSION" --workspace @efgachahelper/desktop --no-git-tag-version --allow-same-version --ignore-scripts
+
+      - run: npm run test:pools
+      - run: npm test --workspace @efgachahelper/desktop
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+
+      - name: Build the portable executable
+        uses: tauri-apps/tauri-action@v1
+        with:
+          projectPath: apps/desktop
+          args: --target x86_64-pc-windows-msvc --no-bundle -- --locked
+          uploadPlainBinary: true
+
+      - name: Package the portable application
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $portableDirectory = 'release-assets/portable'
+          New-Item -ItemType Directory -Path $portableDirectory -Force | Out-Null
+          Copy-Item 'apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/efgachahelper.exe' "$portableDirectory/EndfieldGachaHelper.exe"
+          New-Item -ItemType File -Path "$portableDirectory/portable.flag" -Force | Out-Null
+          Compress-Archive -LiteralPath "$portableDirectory/EndfieldGachaHelper.exe", "$portableDirectory/portable.flag" -DestinationPath "release-assets/EndfieldGachaHelper_${env:RELEASE_VERSION}_windows-x64-portable.zip" -CompressionLevel Optimal
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-desktop-windows-x64-portable
+          path: release-assets/*-portable.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Build the installer
+        uses: tauri-apps/tauri-action@v1
+        with:
+          projectPath: apps/desktop
+          args: --target x86_64-pc-windows-msvc --bundles nsis -- --locked
+          uploadWorkflowArtifacts: true
+          workflowArtifactNamePattern: release-desktop-[platform]-[arch]-[bundle]
+
+  server:
+    name: Server deployment archive
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - run: npm ci
+      - name: Set the server version from the tag
+        run: npm version "${RELEASE_TAG#v}" --no-git-tag-version --allow-same-version --ignore-scripts
+
+      # npm test already builds the API and admin console.
+      - run: npm test
+      - name: Package the compiled server
+        run: |
+          node scripts/package.mjs
+          mkdir -p release-assets
+          cp releases/*/EndfieldGachaHelper-server_*.tar.gz release-assets/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-server
+          path: apps/api/release-assets/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    name: Publish release notes and packages
+    needs: [desktop, server]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Generate release notes from commits
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: .github/cliff.toml
+          args: --current --strip header
+        env:
+          OUTPUT: release-notes.md
+
+      - name: Generate checksums
+        working-directory: release-assets
+        run: sha256sum ./*.exe ./*-portable.zip ./EndfieldGachaHelper-server_*.tar.gz > SHA256SUMS
+
+      - name: Publish the GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: EndfieldGachaHelper ${{ env.RELEASE_TAG }}
+          body_path: release-notes.md
+          prerelease: ${{ needs.desktop.outputs.prerelease == 'true' }}
+          make_latest: ${{ needs.desktop.outputs.prerelease == 'true' && 'false' || 'legacy' }}
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/*.exe
+            release-assets/*-portable.zip
+            release-assets/EndfieldGachaHelper-server_*.tar.gz
+            release-assets/SHA256SUMS

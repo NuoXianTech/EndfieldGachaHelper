@@ -20,7 +20,7 @@ npm run start:dev
 
 ## 部署
 
-在本机执行 `npm run package`，只上传 `releases/<时间>/EndfieldGachaHelper-server.tar.gz`。也可以直接上传此目录，排除 `node_modules`、`.env`、`.cache` 和 `releases`。
+在本机执行 `npm run package`，只上传 `releases/<时间>/EndfieldGachaHelper-server_<版本>.tar.gz`。文件名中的版本读取包内 `package.json`，同时生成同名 `.sha256` 校验文件。GitHub 发布工作流会先将服务端 `package.json` 和锁文件的版本同步为发布标签对应的版本，例如 `v0.1.0` 生成 `EndfieldGachaHelper-server_0.1.0.tar.gz`。也可以直接上传此目录，排除 `node_modules`、`.env`、`.cache` 和 `releases`。
 
 在服务器解压后的 `server` 目录执行：
 
